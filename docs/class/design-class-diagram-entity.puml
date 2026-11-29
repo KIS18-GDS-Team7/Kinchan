@@ -31,7 +31,7 @@ class "User\n従業員" as user {
   $val(- deleted_at : datetime,                削除日時)
   '---Method---'
   + update_profile(name : string, user_id : string, password : string [0..1])
-  + delete_user()
+  $val(+ delete_user(), 削除済みにする (論理削除、ADR-0013)。行は消さない)
   + grant_master_data_manager()
   + revoke_master_data_manager()
   + grant_attendance_manager()

@@ -147,6 +147,9 @@ user "1" -- "0..*" attendCorHist
 user "1" --- "0..*" attendRec
 attendCorReq "0..*" -- "0..1" attendRec
 attendCorHist "0..*" -- "1" attendRec
+' 修正履歴の根拠 (UC-313 備考 5) は、申請への関連で表す
+' 申請につながっていれば「勤怠修正申請に基づく」(UC-208)、つながっていなければ「勤怠管理者の直接修正」(UC-210)
+attendCorHist "0..1" -right- "0..1" attendCorReq
 attendRec "1" -- "0..*" punch
 
 ' ノート

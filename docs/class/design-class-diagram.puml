@@ -57,6 +57,7 @@ class "AttendanceRecord\n勤怠記録" as attendRec {
 class "Punch\n打刻" as punch {
   $val(- type : PunchType,     打刻種類)
   $val(- punchedAt : datetime, 打刻日時)
+  $val(- deletedAt : datetime, 削除日時)
 }
 
 ' 概念クラス図の属性「修正後の勤怠」は属性にせず、CorrectedPunch との関連で持つ。

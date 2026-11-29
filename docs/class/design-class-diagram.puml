@@ -66,9 +66,11 @@ class "AttendanceRecord\n勤怠記録" as attendRec {
 }
 
 class "Punch\n打刻" as punch {
-  $val(- type : PunchType,     打刻種類)
-  $val(- punchedAt : datetime, 打刻日時)
-  $val(- deletedAt : datetime, 削除日時)
+  $val(- type : PunchType,      打刻種類)
+  $val(- punchedAt : datetime,  打刻日時)
+  ' 修正 (UC-208・210) で置き換えられた日時。打刻だけを削除する UC は無いので、削除日時ではなく置換日時とする
+  ' 置き換えた打刻を残す形は、打刻を論理削除にする前提 (#144 で未決)
+  $val(- replacedAt : datetime, 置換日時)
 }
 
 ' 概念クラス図の属性「修正後の勤怠」は属性にせず、CorrectedPunch との関連で持つ。
@@ -80,9 +82,9 @@ class "AttendanceCorrectionRequest\n勤怠修正申請" as attendCorReq {
   $val(- rejectionReason : string,                   却下理由)
 }
 
+' 修正前内容は属性にせず、この修正で置き換えた Punch への関連で持つ
 class "AttendanceCorrectionHistory\n勤怠修正履歴" as attendCorHist {
   $val(- corrector : User,          修正者)
-  $val(- previousContent : string,  修正前内容)
   $val(- correctedAt : datetime,    修正日時)
   $val(- correctionReason : string, 修正理由)
 }
@@ -161,6 +163,9 @@ attendCorHist "0..*" -- "1" attendRec
 ' 申請につながっていれば「勤怠修正申請に基づく」(UC-208)、つながっていなければ「勤怠管理者の直接修正」(UC-210)
 attendCorHist "0..1" -right- "0..1" attendCorReq
 attendRec "1" -- "0..*" punch
+' 修正前の内容: この修正で置き換えた打刻 (replacedAt が入った Punch)
+' 修正前に打刻が無かった日は 0 件 (UC-210 備考 7)。置き換えられていない打刻は、どの履歴にもつながらない
+attendCorHist "0..1" -- "0..*" punch
 
 ' ノート
 note "処理状態メモ\n却下：勤怠管理者\n取り下げ：従業員" as statMemo

@@ -23,7 +23,7 @@ skinparam ranksep 80
 
 class "User\n従業員" as user {
   $val(- name : string,                         氏名)
-  $val(- userId : string,                       従業員ID)
+  $val(- userId : string,                       ユーザーID)
   $val(- password : string,                     パスワード)
   $val(- attendanceStatus : AttendanceStatus,   勤務ステータス)
   ' deleted : bool ではなく、削除日時と一緒に扱う形で

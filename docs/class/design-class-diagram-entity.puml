@@ -22,12 +22,12 @@ skinparam ranksep 80
 ' ##### 概念クラス図から移植してきた奴ら ##### '
 
 class "User\n従業員" as user {
-  $val(- name : string,                         氏名)
-  $val(- userId : string,                       ユーザーID)
-  $val(- password : string,                     パスワード)
-  $val(- attendanceStatus : AttendanceStatus,   勤務ステータス)
+  $val(- name : string,                        氏名)
+  $val(- user_id : string,                     ユーザーID)
+  $val(- password : string,                    パスワード)
+  $val(- attendance_status : AttendanceStatus, 勤務ステータス)
   ' deleted : bool ではなく、削除日時と一緒に扱う形で
-  $val(- deletedAt : datetime,                  削除日時)
+  $val(- deleted_at : datetime,                削除日時)
 }
 
 ' 権限: 概念クラス図では、見やすさのために Role (権限) を親にして、マスタ管理者と勤怠管理者を汎化で描いていた
@@ -39,93 +39,93 @@ class "AttendanceManager\n勤怠管理者" as attendMgr
 
 class "OrganizationUnit\n所属単位" as orgUnit {
   $val(- name : string, 名称)
-  ' - deletedAt : datetime
+  ' - deleted_at : datetime
 }
 
 class "ShiftPreferencePeriod\nシフト対象受付期間" as shiftPrefPeriod {
-  $val(- targetStartDate : date,       対象期間開始日)
-  $val(- targetEndDate : date,         対象期間終了日)
-  $val(- acceptanceStartAt : datetime, 受付期間開始日時)
-  $val(- acceptanceEndAt : datetime,   受付期間終了日時)
+  $val(- target_start_date : date,       対象期間開始日)
+  $val(- target_end_date : date,         対象期間終了日)
+  $val(- acceptance_start_at : datetime, 受付期間開始日時)
+  $val(- acceptance_end_at : datetime,   受付期間終了日時)
 }
 
 class "Notification\n通知" as notif {
-  $val(- content : string,                    内容)
-  $val(- createdAt : datetime,                作成日時)
+  $val(- content : string,                     内容)
+  $val(- created_at : datetime,                作成日時)
   ' 関連する対象 (UC-317 メインフロー 5) は 5 種類のクラスのどれか 1 つ。種類と ID の組で指し、関連の線は引かない
   ' シフトをまとめて公開したとき (UC-216) の通知がどれを指すかは、UC に定義が無い (TBD)
-  $val(- targetType : NotificationTargetType, 関連対象種類)
-  $val(- targetId : int,                      関連対象ID)
+  $val(- target_type : NotificationTargetType, 関連対象種類)
+  $val(- target_id : int,                      関連対象ID)
   ' 通知が確認済みかどうかのフラグ持たせるかと思ったけど、UC無いし削除済み通知残しておく理由も少ないので一旦無し
   ' 物理削除でいい気がする #144の結果で書き換えるかも
-  ' - checkedAt : datetime
+  ' - checked_at : datetime
 }
 
 class "AttendanceRecord\n勤怠記録" as attendRec {
-  $val(- targetDate : date, 対象日)
+  $val(- target_date : date, 対象日)
 }
 
 class "Punch\n打刻" as punch {
-  $val(- type : PunchType,     打刻種類)
-  $val(- punchedAt : datetime, 打刻日時)
+  $val(- type : PunchType,      打刻種類)
+  $val(- punched_at : datetime, 打刻日時)
   ' 修正 (UC-208・210) で置き換えた打刻は消さずに残す。打刻を論理削除にする前提 (#144 で未決)
-  ' 置き換えの印や日時は属性に持たない。AttendanceCorrectionHistory につながっていれば置き換え済みで、日時はその correctedAt
+  ' 置き換えの印や日時は属性に持たない。AttendanceCorrectionHistory につながっていれば置き換え済みで、日時はその corrected_at
 }
 
 ' 概念クラス図の属性「修正後の勤怠」は属性にせず、CorrectedPunch との関連で持つ。
 class "AttendanceCorrectionRequest\n勤怠修正申請" as attendCorReq {
-  $val(- targetDate : date,                          対象日)
-  $val(- requestReason : string,                     申請理由)
-  $val(- submittedAt : datetime,                     送信日時)
+  $val(- target_date : date,                         対象日)
+  $val(- request_reason : string,                    申請理由)
+  $val(- submitted_at : datetime,                    送信日時)
   $val(- status : AttendanceCorrectionRequestStatus, 処理状態)
-  $val(- rejectionReason : string,                   却下理由)
+  $val(- rejection_reason : string,                  却下理由)
 }
 
 ' 修正前内容は属性にせず、この修正で置き換えた Punch への関連で持つ
 class "AttendanceCorrectionHistory\n勤怠修正履歴" as attendCorHist {
-  $val(- corrector : User,          修正者)
-  $val(- correctedAt : datetime,    修正日時)
-  $val(- correctionReason : string, 修正理由)
+  $val(- corrector : User,           修正者)
+  $val(- corrected_at : datetime,    修正日時)
+  $val(- correction_reason : string, 修正理由)
 }
 
 class "ShiftPreference\nシフト希望" as shiftPref {
-  $val(- preferredDate : date,           希望日)
-  $val(- preferredStartTime : time,      希望開始時刻)
-  $val(- preferredEndTime : time,        希望終了時刻)
-  $val(- submittedAt : datetime,         送信日時)
+  $val(- preferred_date : date,          希望日)
+  $val(- preferred_start_time : time,    希望開始時刻)
+  $val(- preferred_end_time : time,      希望終了時刻)
+  $val(- submitted_at : datetime,        送信日時)
   $val(- status : ShiftPreferenceStatus, 処理状態)
-  $val(- rejectionReason : string,       却下理由)
+  $val(- rejection_reason : string,      却下理由)
 }
 
 class "Shift\nシフト" as shift {
-  $val(- workDate : date,      勤務日)
-  $val(- startTime : time,     開始時刻)
-  $val(- endTime : time,       終了時刻)
-  $val(- status : ShiftStatus, 状態)
-  $val(- deletedAt : datetime, 削除日時)
+  $val(- work_date : date,      勤務日)
+  $val(- start_time : time,     開始時刻)
+  $val(- end_time : time,       終了時刻)
+  $val(- status : ShiftStatus,  状態)
+  $val(- deleted_at : datetime, 削除日時)
 }
 
 class "ShiftRescheduleRequest\nシフト日時変更申請" as shiftReSchedReq {
-  $val(- newWorkDate : date,                    変更後勤務日)
-  $val(- newStartTime : time,                   変更後開始時刻)
-  $val(- newEndTime : time,                     変更後終了時刻)
-  $val(- requestReason : string,                申請理由)
-  $val(- submittedAt : datetime,                送信日時)
+  $val(- new_work_date : date,                  変更後勤務日)
+  $val(- new_start_time : time,                 変更後開始時刻)
+  $val(- new_end_time : time,                   変更後終了時刻)
+  $val(- request_reason : string,               申請理由)
+  $val(- submitted_at : datetime,               送信日時)
   $val(- status : ShiftRescheduleRequestStatus, 処理状態)
-  $val(- rejectionReason : string,              却下理由)
+  $val(- rejection_reason : string,             却下理由)
 }
 
 class "ShiftChangeHistory\nシフト変更履歴" as shiftChHist {
-  $val(- operatedAt : datetime,             操作日時)
-  $val(- operator : User,                   操作者)
-  $val(- previousWorkDate : date,           変更前勤務日)
-  $val(- previousStartTime : time,          変更前開始時刻)
-  $val(- previousEndTime : time,            変更前終了時刻)
+  $val(- operated_at : datetime,     操作日時)
+  $val(- operator : User,            操作者)
+  $val(- previous_work_date : date,  変更前勤務日)
+  $val(- previous_start_time : time, 変更前開始時刻)
+  $val(- previous_end_time : time,   変更前終了時刻)
 }
 
 ' 削除した内容は属性に写さない。Shift を論理削除で残し (#144 で未決)、Shift への関連で読む
 class "ShiftDeletionHistory\nシフト削除履歴" as shiftDelHist {
-  ' 操作日時は持たない。Shift の deletedAt と同じ値になるので、Shift 側だけに持つ
+  ' 操作日時は持たない。Shift の deleted_at と同じ値になるので、Shift 側だけに持つ
   $val(- operator : User, 操作者)
   ' 概念クラス図にあった削除理由は載せない。UC-203 に削除理由を入力するステップが無い
 }
@@ -149,12 +149,12 @@ shift "1" -- "0..*" shiftChHist
 shift "1" -- "0..1" shiftDelHist
 shift "0..*" --- "1" user
 shiftPref "0..*" -- "1" user
-shiftChHist "0..*" -- "$role(targetUser, 対象の従業員, 1)" user
-shiftDelHist "0..*" -- "$role(targetUser, 対象の従業員, 1)" user
+shiftChHist "0..*" -- "$role(target_user, 対象の従業員, 1)" user
+shiftDelHist "0..*" -- "$role(target_user, 対象の従業員, 1)" user
 
 ' 勤怠 (User の下)
 user "1" -- "0..*" attendCorReq
-user "$role(targetUser, 対象の従業員, 1)" -- "0..*" attendCorHist
+user "$role(target_user, 対象の従業員, 1)" -- "0..*" attendCorHist
 user "1" --- "0..*" attendRec
 attendCorReq "0..*" -- "0..1" attendRec
 attendCorHist "0..*" -- "1" attendRec
@@ -179,8 +179,8 @@ note "User のパスワード\nハッシュ化して保存する\nハッシュ�
 ' 修正後の打刻: 勤怠修正申請の「修正後の打刻の一覧」(UC-306) の 1 件分
 ' 申請中の内容を勤怠記録の Punch と混ぜないよう、別クラスにする。承認 (UC-208) で Punch に反映する
 class "CorrectedPunch\n修正後の打刻" as corPunch {
-  $val(- type : PunchType,     打刻種類)
-  $val(- punchedAt : datetime, 打刻日時)
+  $val(- type : PunchType,      打刻種類)
+  $val(- punched_at : datetime, 打刻日時)
 }
 
 ' 修正後の打刻の一覧が空でもよいかは UC-306 に定義が無い (TBD)
@@ -188,52 +188,52 @@ attendCorReq "1" -- "1..*" corPunch
 
 ' ごちゃつかないように列挙型として分けるやつ
 enum "PunchType\n打刻種類" as punchType {
-  $val(clockIn,    出勤)
-  $val(clockOut,   退勤)
-  $val(breakStart, 休憩開始)
-  $val(breakEnd,   休憩終了)
+  $val(CLOCK_IN,    出勤)
+  $val(CLOCK_OUT,   退勤)
+  $val(BREAK_START, 休憩開始)
+  $val(BREAK_END,   休憩終了)
 }
 
 enum "AttendanceCorrectionRequestStatus\n勤怠修正申請処理状態" as attendCorReqStat {
-  $val(pending,    未処理)
-  $val(approved,   承認済)
-  $val(rejected,   却下)
-  $val(withdrawn,  取り下げ)
+  $val(PENDING,   未処理)
+  $val(APPROVED,  承認済)
+  $val(REJECTED,  却下)
+  $val(WITHDRAWN, 取り下げ)
 }
 
 enum "ShiftRescheduleRequestStatus\nシフト日時変更申請処理状態" as shiftReschedReqStat {
-  $val(pending,    未処理)
-  $val(approved,   承認済)
-  $val(rejected,   却下)
-  $val(withdrawn,  取り下げ)
+  $val(PENDING,   未処理)
+  $val(APPROVED,  承認済)
+  $val(REJECTED,  却下)
+  $val(WITHDRAWN, 取り下げ)
 }
 
 enum "ShiftPreferenceStatus\nシフト希望処理状態" as shiftPrefStat {
-  $val(draft,      下書き)
-  $val(pending,    未処理)
-  $val(approved,   承認済)
-  $val(rejected,   却下)
-  $val(withdrawn,  取り下げ)
+  $val(DRAFT,     下書き)
+  $val(PENDING,   未処理)
+  $val(APPROVED,  承認済)
+  $val(REJECTED,  却下)
+  $val(WITHDRAWN, 取り下げ)
 }
 
 enum "ShiftStatus\nシフト状態" as shiftStat {
-  $val(draft,      下書き)
+  $val(DRAFT,     下書き)
   ' ADR-0018 と UC では、状態の値は「公開」。動作ではなく状態を表す語にするため「公開済」とする (ADR-0049)
-  $val(published,  公開済)
+  $val(PUBLISHED, 公開済)
 }
 
 enum "AttendanceStatus\n勤務ステータス" as attendStat {
-    $val(onDuty,    出勤中)
-    $val(offDuty,   退勤中)
-    $val(onBreak,   休憩中)
+  $val(ON_DUTY,  出勤中)
+  $val(OFF_DUTY, 退勤中)
+  $val(ON_BREAK, 休憩中)
 }
 
 enum "NotificationTargetType\n通知関連対象種類" as notifTargetType {
-  $val(shift,                       シフト)
-  $val(shiftPreference,             シフト希望)
-  $val(attendanceCorrectionRequest, 勤怠修正申請)
-  $val(shiftRescheduleRequest,      シフト日時変更申請)
-  $val(attendanceRecord,            勤怠記録)
+  $val(SHIFT,                         シフト)
+  $val(SHIFT_PREFERENCE,              シフト希望)
+  $val(ATTENDANCE_CORRECTION_REQUEST, 勤怠修正申請)
+  $val(SHIFT_RESCHEDULE_REQUEST,      シフト日時変更申請)
+  $val(ATTENDANCE_RECORD,             勤怠記録)
 }
 
 ' 列挙型への依存。列挙型を、使うクラスの隣に置く

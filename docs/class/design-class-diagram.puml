@@ -24,7 +24,7 @@ class "AttendanceManager\n勤怠管理者" as attendMgr
 
 class "OrganizationUnit\n所属単位" as orgUnit {
   $val(- name : string, 名称)
-' - deletedAt : datetime
+  ' - deletedAt : datetime
 }
 
 class "ShiftPreferencePeriod\nシフト対象受付期間" as shiftPrefPeriod {
@@ -38,7 +38,7 @@ class "Notification\n通知" as notif {
   $val(- content : string,     内容)
   $val(- createdAt : datetime, 作成日時)
   ' 通知が確認済みかどうかのフラグ持たせるかと思ったけど、UC無いし削除済み通知残しておく理由も少ないので一旦無し
-' - checkedAt : datetime
+  ' - checkedAt : datetime
 }
 
 class "AttendanceRecord\n勤怠記録" as attendRec {
@@ -154,37 +154,37 @@ attendCorReq "1" -- "1..*" corPunch
 
 ' ごちゃつかないように列挙型として分けるやつ
 enum "PunchType\n打刻種類" as punchType {
-    $val(clockIn,    出勤)
-    $val(clockOut,   退勤)
-    $val(breakStart, 休憩開始)
-    $val(breakEnd,   休憩終了)
+  $val(clockIn,    出勤)
+  $val(clockOut,   退勤)
+  $val(breakStart, 休憩開始)
+  $val(breakEnd,   休憩終了)
 }
 
 enum "AttendanceCorrectionRequestStatus\n勤怠修正申請処理状態" as attendCorReqStat {
-    $val(pending,    未処理)
-    $val(approved,   承認済)
-    $val(rejected,   却下)
-    $val(withdrawn,  取り下げ)
+  $val(pending,    未処理)
+  $val(approved,   承認済)
+  $val(rejected,   却下)
+  $val(withdrawn,  取り下げ)
 }
 
 enum "ShiftRescheduleRequestStatus\nシフト日時変更申請処理状態" as shiftReschedReqStat {
-    $val(pending,    未処理)
-    $val(approved,   承認済)
-    $val(rejected,   却下)
-    $val(withdrawn,  取り下げ)
+  $val(pending,    未処理)
+  $val(approved,   承認済)
+  $val(rejected,   却下)
+  $val(withdrawn,  取り下げ)
 }
 
 enum "ShiftPreferenceStatus\nシフト希望処理状態" as shiftPrefStat {
-    $val(draft,      下書き)
-    $val(pending,    未処理)
-    $val(approved,   承認済)
-    $val(rejected,   却下)
-    $val(withdrawn,  取り下げ)
+  $val(draft,      下書き)
+  $val(pending,    未処理)
+  $val(approved,   承認済)
+  $val(rejected,   却下)
+  $val(withdrawn,  取り下げ)
 }
 
 enum "ShiftStatus\nシフト状態" as shiftStat {
-    $val(draft,      下書き)
-    $val(published,  公開済)
+  $val(draft,      下書き)
+  $val(published,  公開済)
 }
 
 ' ########################## '

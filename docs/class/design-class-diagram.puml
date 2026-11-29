@@ -86,6 +86,7 @@ class "Shift\nシフト" as shift {
   $val(- startTime : time,     開始時刻)
   $val(- endTime : time,       終了時刻)
   $val(- status : ShiftStatus, 状態)
+  $val(- deletedAt : datetime, 削除日時)
 }
 
 class "ShiftRescheduleRequest\nシフト日時変更申請" as shiftReSchedReq {

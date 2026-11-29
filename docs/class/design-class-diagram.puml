@@ -216,7 +216,7 @@ enum "ShiftPreferenceStatus\nシフト希望処理状態" as shiftPrefStat {
 
 enum "ShiftStatus\nシフト状態" as shiftStat {
   $val(draft,      下書き)
-  ' ADR-0018 と UC では、状態の値は「公開」。動作ではなく状態を表す語にするため「公開済」とする (ADR は未起票)
+  ' ADR-0018 と UC では、状態の値は「公開」。動作ではなく状態を表す語にするため「公開済」とする (ADR-0049、提案)
   $val(published,  公開済)
 }
 

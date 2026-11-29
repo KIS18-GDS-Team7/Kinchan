@@ -126,8 +126,8 @@ class "ShiftChangeHistory\nシフト変更履歴" as shiftChHist {
 
 ' 削除した内容は属性に写さない。Shift を論理削除で残し (#144 で未決)、Shift への関連で読む
 class "ShiftDeletionHistory\nシフト削除履歴" as shiftDelHist {
-  $val(- operatedAt : datetime, 操作日時)
-  $val(- operator : User,       操作者)
+  ' 操作日時は持たない。Shift の deletedAt と同じ値になるので、Shift 側だけに持つ
+  $val(- operator : User, 操作者)
   ' 概念クラス図にあった削除理由は載せない。UC-203 に削除理由を入力するステップが無い
 }
 

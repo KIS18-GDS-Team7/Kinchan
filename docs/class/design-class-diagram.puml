@@ -8,6 +8,8 @@ class "User" as user {
   - name : string
   - userId : string
   - password : string
+  ' deleted : bool ではなく、削除日時と一緒に扱う形で
+  - deletedAt : datetime
 }
 
 ' 権限

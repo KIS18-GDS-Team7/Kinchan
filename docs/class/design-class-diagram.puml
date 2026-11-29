@@ -21,8 +21,9 @@ class "User\n従業員" as user {
   $val(- deletedAt : datetime, 削除日時)
 }
 
-abstract class "Role\n権限" as role
-
+' 権限: 概念クラス図では、見やすさのために Role (権限) を親にして、マスタ管理者と勤怠管理者を汎化で描いていた
+' 設計では権限の種類は増減しないので Role は置かず、User からそれぞれに 1 -- 0..1 で関連を引く
+' Role "0..2" は同じ権限を 2 つ持つ場合も許す書き方だったが、0..1 を 2 本にすると「それぞれ高々 1 つ」と読める
 class "MasterDataManager\nマスタ管理者" as masterMgr
 
 class "AttendanceManager\n勤怠管理者" as attendMgr
@@ -110,12 +111,10 @@ class "ShiftDeletionHistory\nシフト削除履歴" as shiftDelHist {
 ' 配置: User を中央に置き、上にシフト、下に勤怠を並べる
 ' 「A -- B」は B を A の 1 段下に、「A --- B」は 2 段下に、「A -right- B」は同じ段の右に置く
 
-' 汎化
-role <|-- masterMgr
-role <|-- attendMgr
-
 ' 権限・所属・通知
-role "0..2" -- "1" user
+' 権限の 2 クラスは User の 1 段上に置く。同じ段の右に置くと、Notification をまたぐ 2 本の線が重なる
+masterMgr "0..1" -- "1" user
+attendMgr "0..1" -- "1" user
 user "0..*" -- "0..1" orgUnit
 attendMgr "0..*" -- "0..*" orgUnit
 orgUnit "1" -- "0..*" shiftPrefPeriod

@@ -44,6 +44,7 @@ class "Notification\n通知" as notif {
   $val(- content : string,     内容)
   $val(- createdAt : datetime, 作成日時)
   ' 通知が確認済みかどうかのフラグ持たせるかと思ったけど、UC無いし削除済み通知残しておく理由も少ないので一旦無し
+  ' 物理削除でいい気がする #144の結果で書き換えるかも
   ' - checkedAt : datetime
 }
 

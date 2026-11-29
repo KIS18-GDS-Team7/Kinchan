@@ -116,30 +116,74 @@ class "Notification\n通知" as notif {
 }
 
 class "AttendanceRecord\n勤怠記録" as attendRec {
+  '-------Attribute-------'
   $val(- target_date : date, 対象日)
+  '--------Method---------'
+  + {static} create(user : User, target_date : date) : AttendanceRecord
+  + {static} find_by_date(user : User, target_date : date) : AttendanceRecord [0..1]
+  + {static} list_by_period(users : User[*], period_start : date, period_end : date) : AttendanceRecord[*]
+  ' 打刻が属する勤怠記録を探す。日をまたぐ勤務は、出勤打刻をした日の勤怠記録に属する (ADR-0014)
+  + {static} find_for_punch(user : User, punch_type : PunchType, punched_at : datetime) : AttendanceRecord [0..1]
+  ' 置き換えられていない打刻だけを返す。関連をたどるだけだと、修正で置き換えた打刻も混ざる
+  + list_current_punches() : Punch[*]
+  ' 1 日の休憩時間と勤務時間を、現在の打刻から分で求める (UC-211 備考 3、UC-313 備考 3)。期間の合計や残業時間は制御が求める
+  + break_minutes() : int
+  + work_minutes() : int
+  ' 修正の 2 つは、打刻の一覧をまるごと入れ替え、修正履歴を記録する。置き換えた打刻は消さず、修正履歴につなぐ
+  ' 勤怠管理者の直接修正 (UC-210)。punches は、種類と打刻日時だけを持つ、まだ勤怠記録に属していない打刻。この中で勤怠記録に付けて保存する
+  + correct(punches : Punch[*], corrector : User, correction_reason : string)
+  ' 勤怠修正申請に基づく修正 (UC-208)。打刻の一覧と修正理由は申請から読み、制御からは渡さない (ADR-0019)
+  ' 修正履歴と申請、勤怠記録と申請の関連も、この中で付ける
+  + apply_request(request : AttendanceCorrectionRequest, corrector : User)
 }
 
 class "Punch\n打刻" as punch {
+  '-------Attribute-------'
   $val(- type : PunchType,      打刻種類)
   $val(- punched_at : datetime, 打刻日時)
-  ' 修正 (UC-208・210) で置き換えた打刻は消さずに残す。打刻を論理削除にする前提 (#144 で未決)
+  ' 修正 (UC-208・210) で置き換えた打刻は消さずに残す (ADR-0054)。打刻を論理削除にする前提 (#144 で未決)
   ' 置き換えの印や日時は属性に持たない。AttendanceCorrectionHistory につながっていれば置き換え済みで、日時はその corrected_at
+  '--------Method---------'
+  + {static} create(attendance_record : AttendanceRecord, type : PunchType, punched_at : datetime) : Punch
+  ' 打刻の一覧の整合 (出勤、休憩開始と休憩終了の組、退勤の順で、打刻日時が昇順) の判定。直接修正の入力に使う (UC-210)
+  ' 申請の修正後の打刻は型が別 (CorrectedPunch) なので、同じ決まりの判定を AttendanceCorrectionRequest の is_consistent にも置く
+  + {static} is_consistent(punches : Punch[*]) : bool
 }
 
 ' 概念クラス図の属性「修正後の勤怠」は属性にせず、CorrectedPunch との関連で持つ。
 class "AttendanceCorrectionRequest\n勤怠修正申請" as attendCorReq {
+  '-------Attribute-------'
   $val(- target_date : date,                         対象日)
   $val(- request_reason : string,                    申請理由)
   $val(- submitted_at : datetime,                    送信日時)
   $val(- status : AttendanceCorrectionRequestStatus, 処理状態)
   $val(- rejection_reason : string,                  却下理由)
+  '--------Method---------'
+  + {static} create(user : User, target_date : date, corrected_punches : CorrectedPunch[*],\n      request_reason : string) : AttendanceCorrectionRequest
+  ' 同じ対象日に「未処理」の申請があれば、新しく送信できない (UC-306 メインフロー 3、Alt-3)
+  + {static} find_pending(user : User, target_date : date) : AttendanceCorrectionRequest [0..1]
+  ' users には、管理先の従業員や操作する本人を、制御が求めて渡す。期間は対象日で絞る
+  ' statuses に渡した処理状態のものだけを返す。空なら処理状態では絞らない
+  ' UC-207 で処理状態の指定が無いときは、制御が「取り下げ」以外を渡す。UC-310 では空を渡す
+  + {static} list_requests(users : User[*], statuses : AttendanceCorrectionRequestStatus[*],\n      period_start : date [0..1], period_end : date [0..1]) : AttendanceCorrectionRequest[*]
+  ' 「未処理」の間だけ、内容を入れ替えられる (UC-306 Alt-1)
+  + update_content(corrected_punches : CorrectedPunch[*], request_reason : string)
+  ' 修正後の打刻の一覧が整合しているかの判定 (UC-208・306)。決まりは Punch の is_consistent と同じ
+  + is_consistent() : bool
+  ' 処理状態は引数で渡さず、遷移ごとの操作にする。勤怠記録への反映は、制御が AttendanceRecord の apply_request を呼ぶ (UC-208)
+  + approve()
+  + reject(rejection_reason : string)
+  + withdraw()
 }
 
 ' 修正前内容は属性にせず、この修正で置き換えた Punch への関連で持つ
 class "AttendanceCorrectionHistory\n勤怠修正履歴" as attendCorHist {
+  '-------Attribute-------'
   $val(- corrector : User,           修正者)
   $val(- corrected_at : datetime,    修正日時)
   $val(- correction_reason : string, 修正理由)
+  '--------Method---------'
+  ' 操作は書かない。記録は AttendanceRecord の correct と apply_request の中で行う
 }
 
 class "ShiftPreference\nシフト希望" as shiftPref {
@@ -285,8 +329,11 @@ note "User のパスワード\nハッシュ化して保存する\nハッシュ�
 ' 修正後の打刻: 勤怠修正申請の「修正後の打刻の一覧」(UC-306) の 1 件分
 ' 申請中の内容を勤怠記録の Punch と混ぜないよう、別クラスにする。承認 (UC-208) で Punch に反映する
 class "CorrectedPunch\n修正後の打刻" as corPunch {
+  '-------Attribute-------'
   $val(- type : PunchType,      打刻種類)
   $val(- punched_at : datetime, 打刻日時)
+  '--------Method---------'
+  ' 操作は書かない。AttendanceCorrectionRequest の create と update_content に渡して作る
 }
 
 ' 修正後の打刻の一覧が空でもよいかは UC-306 に定義が無い (TBD)

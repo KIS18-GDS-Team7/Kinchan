@@ -170,7 +170,7 @@ enum "AttendanceCorrectionRequestStatus\n勤怠修正申請処理状態" as atte
     $val(withdrawn,  取り下げ)
 }
 
-enum "ShiftRescheduleRequestStatus\nシフト変更希望処理状態" as shiftReschedReqStat {
+enum "ShiftRescheduleRequestStatus\nシフト日時変更申請処理状態" as shiftReschedReqStat {
     $val(pending,    未処理)
     $val(approved,   承認済)
     $val(rejected,   却下)

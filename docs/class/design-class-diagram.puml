@@ -187,6 +187,16 @@ enum "ShiftStatus\nシフト状態" as shiftStat {
   $val(published,  公開済)
 }
 
+' 列挙型への依存。列挙型を、使うクラスの隣に置く
+shiftReSchedReq .right.> shiftReschedReqStat
+shift .right.> shiftStat
+' 左に置くと図が横に広がるので、上向きにして Shift の左の空きに置く
+shiftPref .up.> shiftPrefStat
+attendCorReq .right.> attendCorReqStat
+' Punch の右、CorrectedPunch の下に置く
+punch .right.> punchType
+corPunch ..> punchType
+
 ' ########################## '
 
 @enduml

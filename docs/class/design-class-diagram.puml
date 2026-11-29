@@ -212,6 +212,8 @@ attendCorReq .right.> attendCorReqStat
 ' Punch の右、CorrectedPunch の下に置く
 punch .right.> punchType
 corPunch ..> punchType
+' User の右には Notification があるので、左に置く
+user .left.> attendStat
 
 ' ########################## '
 

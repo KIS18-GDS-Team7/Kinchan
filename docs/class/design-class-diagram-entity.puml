@@ -111,11 +111,21 @@ class "ShiftPreference\nシフト希望" as shiftPref {
 }
 
 class "Shift\nシフト" as shift {
+  '-------Attribute-------'
   $val(- work_date : date,      勤務日)
   $val(- start_time : time,     開始時刻)
   $val(- end_time : time,       終了時刻)
   $val(- status : ShiftStatus,  状態)
   $val(- deleted_at : datetime, 削除日時)
+  '--------Method---------'
+  + {static} create(user : User, work_date : date, start_time : time, end_time : time, status : ShiftStatus) : Shift
+  + {static} find_overlapping(user : User, work_date : date, start_time : time, end_time : time, exclude : Shift [0..1]) : Shift[*]
+  + {static} list_shifts(users : User[*], period_start : date, period_end : date, status : ShiftStatus [0..1]) : Shift[*]
+  + reschedule(work_date : date, start_time : time, end_time : time, operator : User)
+  + publish()
+  + delete_shift(operator : User)
+  + is_worked() : bool
+  + is_in_progress() : bool
 }
 
 class "ShiftRescheduleRequest\nシフト日時変更申請" as shiftReSchedReq {

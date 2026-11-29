@@ -1,10 +1,7 @@
 @startuml
 
-' 日本語名を灰色で足す関数。$ja は属性の後ろに足す。$val は列挙値の名前と日本語名を空白 1 つでつなぐ
-' $val の引数は前後の空白が捨てられるので、カンマの後ろの空白で桁を揃えても図には出ない
-!unquoted function $ja($text)
-!return "<color:gray>" + $text + "</color>"
-!endfunction
+' 日本語名を灰色で足す関数。$val(属性の定義や列挙値, 日本語名) の形で呼び、2 つを空白 1 つでつないで出す
+' 引数は前後の空白が捨てられるので、カンマの後ろの空白で桁を揃えても図には出ない
 !unquoted function $val($name, $text)
 !return $name + " <color:gray>" + $text + "</color>"
 !endfunction
@@ -12,11 +9,11 @@
 ' ##### 概念クラス図から移植してきた奴ら ##### '
 
 class "User\n従業員" as user {
-  - name : string $ja(氏名)
-  - userId : string $ja(従業員ID)
-  - password : string $ja(パスワード)
+  $val(- name : string,        氏名)
+  $val(- userId : string,      従業員ID)
+  $val(- password : string,    パスワード)
   ' deleted : bool ではなく、削除日時と一緒に扱う形で
-  - deletedAt : datetime $ja(削除日時)
+  $val(- deletedAt : datetime, 削除日時)
 }
 
 abstract class "Role\n権限" as role
@@ -26,83 +23,83 @@ class "MasterDataManager\nマスタ管理者" as masterMgr
 class "AttendanceManager\n勤怠管理者" as attendMgr
 
 class "OrganizationUnit\n所属単位" as orgUnit {
-  - name : string $ja(名称)
+  $val(- name : string, 名称)
 ' - deletedAt : datetime
 }
 
 class "ShiftPreferencePeriod\nシフト対象受付期間" as shiftPrefPeriod {
-  - targetStartDate : date $ja(対象期間開始日)
-  - targetEndDate : date $ja(対象期間終了日)
-  - acceptanceStartAt : datetime $ja(受付期間開始日時)
-  - acceptanceEndAt : datetime $ja(受付期間終了日時)
+  $val(- targetStartDate : date,       対象期間開始日)
+  $val(- targetEndDate : date,         対象期間終了日)
+  $val(- acceptanceStartAt : datetime, 受付期間開始日時)
+  $val(- acceptanceEndAt : datetime,   受付期間終了日時)
 }
 
 class "Notification\n通知" as notif {
-  - content : string $ja(内容)
-  - createdAt : datetime $ja(作成日時)
+  $val(- content : string,     内容)
+  $val(- createdAt : datetime, 作成日時)
   ' 通知が確認済みかどうかのフラグ持たせるかと思ったけど、UC無いし削除済み通知残しておく理由も少ないので一旦無し
 ' - checkedAt : datetime
 }
 
 class "AttendanceRecord\n勤怠記録" as attendRec {
-  - targetDate : date $ja(対象日)
+  $val(- targetDate : date, 対象日)
 }
 
 class "Punch\n打刻" as punch {
-  - type : PunchType $ja(打刻種類)
-  - punchedAt : datetime $ja(打刻日時)
+  $val(- type : PunchType,     打刻種類)
+  $val(- punchedAt : datetime, 打刻日時)
 }
 
 ' 概念クラス図の属性「修正後の勤怠」は属性にせず、CorrectedPunch との関連で持つ。
 class "AttendanceCorrectionRequest\n勤怠修正申請" as attendCorReq {
-  - targetDate : date $ja(対象日)
-  - requestReason : string $ja(申請理由)
-  - submittedAt : datetime $ja(送信日時)
-  - status : AttendanceCorrectionRequestStatus $ja(処理状態)
-  - rejectionReason : string $ja(却下理由)
+  $val(- targetDate : date,                          対象日)
+  $val(- requestReason : string,                     申請理由)
+  $val(- submittedAt : datetime,                     送信日時)
+  $val(- status : AttendanceCorrectionRequestStatus, 処理状態)
+  $val(- rejectionReason : string,                   却下理由)
 }
 
 class "AttendanceCorrectionHistory\n勤怠修正履歴" as attendCorHist {
-  - previousContent : string $ja(修正前内容)
-  - correctedAt : datetime $ja(修正日時)
-  - correctionReason : string $ja(修正理由)
+  $val(- previousContent : string,  修正前内容)
+  $val(- correctedAt : datetime,    修正日時)
+  $val(- correctionReason : string, 修正理由)
 }
 
 class "ShiftPreference\nシフト希望" as shiftPref {
-  - preferredDate : date $ja(希望日)
-  - preferredStartTime : time $ja(希望開始時刻)
-  - preferredEndTime : time $ja(希望終了時刻)
-  - submittedAt : datetime $ja(送信日時)
-  - status : ShiftPreferenceStatus $ja(処理状態)
-  - rejectionReason : string $ja(却下理由)
+  $val(- preferredDate : date,           希望日)
+  $val(- preferredStartTime : time,      希望開始時刻)
+  $val(- preferredEndTime : time,        希望終了時刻)
+  $val(- submittedAt : datetime,         送信日時)
+  $val(- status : ShiftPreferenceStatus, 処理状態)
+  $val(- rejectionReason : string,       却下理由)
 }
 
 class "Shift\nシフト" as shift {
-  - workDate : date $ja(勤務日)
-  - startTime : time $ja(開始時刻)
-  - endTime : time $ja(終了時刻)
-  - status : ShiftStatus $ja(状態)
+  $val(- workDate : date,      勤務日)
+  $val(- startTime : time,     開始時刻)
+  $val(- endTime : time,       終了時刻)
+  $val(- status : ShiftStatus, 状態)
 }
 
 class "ShiftRescheduleRequest\nシフト日時変更申請" as shiftReSchedReq {
-  - newWorkDate : date $ja(変更後勤務日)
-  - newStartTime : time $ja(変更後開始時刻)
-  - newEndTime : time $ja(変更後終了時刻)
-  - requestReason : string $ja(申請理由)
-  - submittedAt : datetime $ja(送信日時)
-  - status : ShiftRescheduleRequestStatus $ja(処理状態)
-  - rejectionReason : string $ja(却下理由)
+  $val(- newWorkDate : date,                    変更後勤務日)
+  $val(- newStartTime : time,                   変更後開始時刻)
+  $val(- newEndTime : time,                     変更後終了時刻)
+  $val(- requestReason : string,                申請理由)
+  $val(- submittedAt : datetime,                送信日時)
+  $val(- status : ShiftRescheduleRequestStatus, 処理状態)
+  $val(- rejectionReason : string,              却下理由)
 }
 
 class "ShiftChangeHistory\nシフト変更履歴" as shiftChHist {
-  - previousContent : string $ja(変更前内容)
-  - operatedAt : datetime $ja(操作日時)
+  $val(- previousContent : string, 変更前内容)
+  $val(- operatedAt : datetime,    操作日時)
 }
 
 class "ShiftDeletionHistory\nシフト削除履歴" as shiftDelHist {
-  - operatedAt : datetime $ja(操作日時)
-  - deletedShiftDateTime : string $ja(削除シフト日時)
-  - deletionReason : string $ja(削除理由)
+  $val(- operatedAt : datetime,         操作日時)
+  $val(- deletedShiftDateTime : string, 削除シフト日時)
+  $val(- deletionReason : string,       削除理由)
 }
 
 ' 配置: User を中央に置き、上にシフト、下に勤怠を並べる
@@ -148,8 +145,8 @@ note right of attendRec : 日次の勤怠記録
 ' 修正後の打刻: 勤怠修正申請の「修正後の打刻の一覧」(UC-306) の 1 件分
 ' 申請中の内容を勤怠記録の Punch と混ぜないよう、別クラスにする。承認 (UC-208) で Punch に反映する
 class "CorrectedPunch\n修正後の打刻" as corPunch {
-  - type : PunchType $ja(打刻種類)
-  - punchedAt : datetime $ja(打刻日時)
+  $val(- type : PunchType,     打刻種類)
+  $val(- punchedAt : datetime, 打刻日時)
 }
 
 ' 修正後の打刻の一覧が空でもよいかは UC-306 に定義が無い (TBD)

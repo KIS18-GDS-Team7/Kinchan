@@ -24,6 +24,7 @@ class "AttendanceManager" as attendMgr
 ' 所属単位: 名称
 class "OrganizationUnit" as orgUnit {
   - name : string
+' - deletedAt : datetime
 }
 
 ' シフト対象受付期間: 対象期間開始日, 対象期間終了日, 受付期間開始日時, 受付期間終了日時
@@ -38,6 +39,8 @@ class "ShiftPreferencePeriod" as shiftPrefPeriod {
 class "Notification" as notif {
   - content : string
   - createdAt : datetime
+  ' 通知が確認済みかどうかのフラグ持たせるかと思ったけど、UC無いし削除済み通知残しておく理由も少ないので一旦無し
+' - checkedAt : datetime
 }
 
 ' 勤怠記録: 対象日

@@ -1,5 +1,10 @@
 @startuml
 
+' 線は折れ線にする。箱どうしの間隔の最小値は、既定 (横 35・縦 60) より広げる
+skinparam linetype polyline
+skinparam nodesep 60
+skinparam ranksep 80
+
 ' 日本語名を灰色で足す関数。$val(属性の定義や列挙値, 日本語名) の形で呼び、2 つを空白 1 つでつないで出す
 ' 引数は前後の空白が捨てられるので、カンマの後ろの空白で桁を揃えても図には出ない
 !unquoted function $val($name, $text)

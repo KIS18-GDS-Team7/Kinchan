@@ -44,8 +44,12 @@ class "ShiftPreferencePeriod\nシフト対象受付期間" as shiftPrefPeriod {
 }
 
 class "Notification\n通知" as notif {
-  $val(- content : string,     内容)
-  $val(- createdAt : datetime, 作成日時)
+  $val(- content : string,                    内容)
+  $val(- createdAt : datetime,                作成日時)
+  ' 関連する対象 (UC-317 メインフロー 5) は 5 種類のクラスのどれか 1 つ。種類と ID の組で指し、関連の線は引かない
+  ' シフトをまとめて公開したとき (UC-216) の通知がどれを指すかは、UC に定義が無い (TBD)
+  $val(- targetType : NotificationTargetType, 関連する対象の種類)
+  $val(- targetId : int,                      関連する対象の ID)
   ' 通知が確認済みかどうかのフラグ持たせるかと思ったけど、UC無いし削除済み通知残しておく理由も少ないので一旦無し
   ' 物理削除でいい気がする #144の結果で書き換えるかも
   ' - checkedAt : datetime
@@ -211,6 +215,14 @@ enum "AttendanceStatus\n勤務ステータス" as attendStat {
     $val(onBreak,   休憩中)
 }
 
+enum "NotificationTargetType\n関連する対象の種類" as notifTargetType {
+  $val(shift,                       シフト)
+  $val(shiftPreference,             シフト希望)
+  $val(attendanceCorrectionRequest, 勤怠修正申請)
+  $val(shiftRescheduleRequest,      シフト日時変更申請)
+  $val(attendanceRecord,            勤怠記録)
+}
+
 ' 列挙型への依存。列挙型を、使うクラスの隣に置く
 shiftReSchedReq .right.> shiftReschedReqStat
 shift .right.> shiftStat
@@ -222,6 +234,7 @@ punch .right.> punchType
 corPunch ..> punchType
 ' User の右には Notification があるので、左に置く
 user .left.> attendStat
+notif .right.> notifTargetType
 
 ' ########################## '
 

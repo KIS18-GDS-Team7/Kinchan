@@ -11,6 +11,12 @@ skinparam ranksep 80
 !return $name + " <color:gray>" + $text + "</color>"
 !endfunction
 
+' 関連端の名前を足す関数。$role(名前, 日本語名, 多重度) の形で呼び、名前の下の行に日本語名と多重度を出す
+' 線の中央に名前を書くと Graphviz が配置を組み直すので、端に書く。1 行にすると隣の線の名前と重なるので 2 行にする
+!unquoted function $role($name, $text, $mult)
+!return $name + "\n<color:gray>" + $text + "</color> " + $mult
+!endfunction
+
 ' 全体として、更新日時などはlog側で管理する
 
 ' ##### 概念クラス図から移植してきた奴ら ##### '
@@ -142,12 +148,12 @@ shift "1" -- "0..*" shiftChHist
 shift "1" -- "0..1" shiftDelHist
 shift "0..*" --- "1" user
 shiftPref "0..*" -- "1" user
-shiftChHist "0..*" -- "1" user
-shiftDelHist "0..*" -- "1" user
+shiftChHist "0..*" -- "$role(targetUser, 対象の従業員, 1)" user
+shiftDelHist "0..*" -- "$role(targetUser, 対象の従業員, 1)" user
 
 ' 勤怠 (User の下)
 user "1" -- "0..*" attendCorReq
-user "1" -- "0..*" attendCorHist
+user "$role(targetUser, 対象の従業員, 1)" -- "0..*" attendCorHist
 user "1" --- "0..*" attendRec
 attendCorReq "0..*" -- "0..1" attendRec
 attendCorHist "0..*" -- "1" attendRec

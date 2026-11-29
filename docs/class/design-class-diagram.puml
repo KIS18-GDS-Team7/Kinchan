@@ -9,9 +9,7 @@
 !endfunction
 
 ' ##### 概念クラス図から移植してきた奴ら ##### '
-' 各クラスの上のコメントは、概念クラス図での名前と属性 (上から順)
 
-' 従業員: 氏名, 従業員ID, パスワード
 class "User\n従業員" as user {
   - name : string $ja(氏名)
   - userId : string $ja(従業員ID)
@@ -20,22 +18,17 @@ class "User\n従業員" as user {
   - deletedAt : datetime $ja(削除日時)
 }
 
-' 権限
 abstract class "Role\n権限" as role
 
-' マスタ管理者
 class "MasterDataManager\nマスタ管理者" as masterMgr
 
-' 勤怠管理者
 class "AttendanceManager\n勤怠管理者" as attendMgr
 
-' 所属単位: 名称
 class "OrganizationUnit\n所属単位" as orgUnit {
   - name : string $ja(名称)
 ' - deletedAt : datetime
 }
 
-' シフト対象受付期間: 対象期間開始日, 対象期間終了日, 受付期間開始日時, 受付期間終了日時
 class "ShiftPreferencePeriod\nシフト対象受付期間" as shiftPrefPeriod {
   - targetStartDate : date $ja(対象期間開始日)
   - targetEndDate : date $ja(対象期間終了日)
@@ -43,7 +36,6 @@ class "ShiftPreferencePeriod\nシフト対象受付期間" as shiftPrefPeriod {
   - acceptanceEndAt : datetime $ja(受付期間終了日時)
 }
 
-' 通知: 内容, 作成日時
 class "Notification\n通知" as notif {
   - content : string $ja(内容)
   - createdAt : datetime $ja(作成日時)
@@ -51,19 +43,16 @@ class "Notification\n通知" as notif {
 ' - checkedAt : datetime
 }
 
-' 勤怠記録: 対象日
 class "AttendanceRecord\n勤怠記録" as attendRec {
   - targetDate : date $ja(対象日)
 }
 
-' 打刻: 打刻種類[出勤,退勤,休憩開始,休憩終了], 打刻日時
 class "Punch\n打刻" as punch {
   - type[clockIn, clockOut, breakStart, breakEnd] : string $jaEnum("打刻種類[出勤, 退勤, 休憩開始, 休憩終了]")
   - punchedAt : datetime $ja(打刻日時)
 }
 
-' 勤怠修正申請: 対象日, 申請理由, 送信日時, 処理状態[未処理,承認済,却下,取り下げ], 却下理由, 修正後の勤怠
-' 「修正後の勤怠」は属性にせず、CorrectedPunch との関連で持つ。概念クラス図の型 []勤怠管理 は図に無いクラス名だった
+' 概念クラス図の属性「修正後の勤怠」は属性にせず、CorrectedPunch との関連で持つ。概念クラス図の型 []勤怠管理 は図に無いクラス名だった
 class "AttendanceCorrectionRequest\n勤怠修正申請" as attendCorReq {
   - targetDate : date $ja(対象日)
   - requestReason : string $ja(申請理由)
@@ -72,14 +61,12 @@ class "AttendanceCorrectionRequest\n勤怠修正申請" as attendCorReq {
   - rejectionReason : string $ja(却下理由)
 }
 
-' 勤怠修正履歴: 修正前内容, 修正日時, 修正理由
 class "AttendanceCorrectionHistory\n勤怠修正履歴" as attendCorHist {
   - previousContent : string $ja(修正前内容)
   - correctedAt : datetime $ja(修正日時)
   - correctionReason : string $ja(修正理由)
 }
 
-' シフト希望: 希望日, 希望開始時刻, 希望終了時刻, 送信日時, 処理状態[下書き,未処理,承認済,却下,取り下げ], 却下理由
 class "ShiftPreference\nシフト希望" as shiftPref {
   - preferredDate : date $ja(希望日)
   - preferredStartTime : time $ja(希望開始時刻)
@@ -89,7 +76,6 @@ class "ShiftPreference\nシフト希望" as shiftPref {
   - rejectionReason : string $ja(却下理由)
 }
 
-' シフト: 勤務日, 開始時刻, 終了時刻, 状態[下書き,公開]
 class "Shift\nシフト" as shift {
   - workDate : date $ja(勤務日)
   - startTime : time $ja(開始時刻)
@@ -97,7 +83,6 @@ class "Shift\nシフト" as shift {
   - status[draft, published] : string $jaEnum("状態[下書き, 公開]")
 }
 
-' シフト日時変更申請: 変更後勤務日, 変更後開始時刻, 変更後終了時刻, 申請理由, 送信日時, 処理状態[未処理,承認済,却下,取り下げ], 却下理由
 class "ShiftRescheduleRequest\nシフト日時変更申請" as shiftReSchedReq {
   - newWorkDate : date $ja(変更後勤務日)
   - newStartTime : time $ja(変更後開始時刻)
@@ -108,13 +93,11 @@ class "ShiftRescheduleRequest\nシフト日時変更申請" as shiftReSchedReq {
   - rejectionReason : string $ja(却下理由)
 }
 
-' シフト変更履歴: 変更前内容, 操作日時
 class "ShiftChangeHistory\nシフト変更履歴" as shiftChHist {
   - previousContent : string $ja(変更前内容)
   - operatedAt : datetime $ja(操作日時)
 }
 
-' シフト削除履歴: 操作日時, 削除シフト日時, 削除理由
 class "ShiftDeletionHistory\nシフト削除履歴" as shiftDelHist {
   - operatedAt : datetime $ja(操作日時)
   - deletedShiftDateTime : string $ja(削除シフト日時)

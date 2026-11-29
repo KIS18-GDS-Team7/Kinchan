@@ -180,6 +180,11 @@ note "処理状態メモ\n却下：勤怠管理者\n取り下げ：従業員" as
 note right of attendRec : 日次の勤怠記録
 ' User につなぐと Graphviz が配置を組み直すので、どこにもつながないノートにする
 note "User のパスワード\nハッシュ化して保存する\nハッシュ化と照合は Django の標準の認証を使う (ADR-0033)" as userPasswordMemo
+' メソッドにつなぐノートの試し。CI でどう描かれるかを見るためのもの
+note right of user::delete_user
+  削除済みにする (論理削除、ADR-0013)
+  行は消さない
+end note
 
 ' ########################## '
 

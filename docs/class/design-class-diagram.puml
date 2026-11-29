@@ -16,11 +16,12 @@ skinparam ranksep 80
 ' ##### 概念クラス図から移植してきた奴ら ##### '
 
 class "User\n従業員" as user {
-  $val(- name : string,        氏名)
-  $val(- userId : string,      従業員ID)
-  $val(- password : string,    パスワード)
+  $val(- name : string,                         氏名)
+  $val(- userId : string,                       従業員ID)
+  $val(- password : string,                     パスワード)
+  $val(- attendanceStatus : AttendanceStatus,   勤務ステータス)
   ' deleted : bool ではなく、削除日時と一緒に扱う形で
-  $val(- deletedAt : datetime, 削除日時)
+  $val(- deletedAt : datetime,                  削除日時)
 }
 
 ' 権限: 概念クラス図では、見やすさのために Role (権限) を親にして、マスタ管理者と勤怠管理者を汎化で描いていた

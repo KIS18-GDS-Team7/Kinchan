@@ -11,6 +11,8 @@ skinparam ranksep 80
 !return $name + " <color:gray>" + $text + "</color>"
 !endfunction
 
+' 全体として、更新日時などはlog側で管理する
+
 ' ##### 概念クラス図から移植してきた奴ら ##### '
 
 class "User\n従業員" as user {

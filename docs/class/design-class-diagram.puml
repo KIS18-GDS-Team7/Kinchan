@@ -1,11 +1,8 @@
 @startuml
 
-' 属性に日本語名を灰色で足す関数。$ja は属性の後ろに、$jaEnum は列挙値を持つ属性の 2 行目に出す
+' 日本語名を灰色で足す関数
 !unquoted function $ja($text)
 !return "<color:gray>" + $text + "</color>"
-!endfunction
-!function $jaEnum($text)
-!return "\n   <color:gray>" + $text + "</color>"
 !endfunction
 
 ' ##### 概念クラス図から移植してきた奴ら ##### '
@@ -48,7 +45,7 @@ class "AttendanceRecord\n勤怠記録" as attendRec {
 }
 
 class "Punch\n打刻" as punch {
-  - type[clockIn, clockOut, breakStart, breakEnd] : string $jaEnum("打刻種類[出勤, 退勤, 休憩開始, 休憩終了]")
+  - type : PunchType $ja(打刻種類)
   - punchedAt : datetime $ja(打刻日時)
 }
 
@@ -57,7 +54,7 @@ class "AttendanceCorrectionRequest\n勤怠修正申請" as attendCorReq {
   - targetDate : date $ja(対象日)
   - requestReason : string $ja(申請理由)
   - submittedAt : datetime $ja(送信日時)
-  - status[pending, approved, rejected, withdrawn] : int $jaEnum("処理状態[未処理, 承認済, 却下, 取り下げ]")
+  - status : AttendanceCorrectionRequestStatus $ja(処理状態)
   - rejectionReason : string $ja(却下理由)
 }
 
@@ -72,7 +69,7 @@ class "ShiftPreference\nシフト希望" as shiftPref {
   - preferredStartTime : time $ja(希望開始時刻)
   - preferredEndTime : time $ja(希望終了時刻)
   - submittedAt : datetime $ja(送信日時)
-  - status[draft, pending, approved, rejected, withdrawn] : string $jaEnum("処理状態[下書き, 未処理, 承認済, 却下, 取り下げ]")
+  - status : ShiftPreferenceStatus $ja(処理状態)
   - rejectionReason : string $ja(却下理由)
 }
 
@@ -80,7 +77,7 @@ class "Shift\nシフト" as shift {
   - workDate : date $ja(勤務日)
   - startTime : time $ja(開始時刻)
   - endTime : time $ja(終了時刻)
-  - status[draft, published] : string $jaEnum("状態[下書き, 公開]")
+  - status : ShiftStatus $ja(状態)
 }
 
 class "ShiftRescheduleRequest\nシフト日時変更申請" as shiftReSchedReq {
@@ -89,7 +86,7 @@ class "ShiftRescheduleRequest\nシフト日時変更申請" as shiftReSchedReq {
   - newEndTime : time $ja(変更後終了時刻)
   - requestReason : string $ja(申請理由)
   - submittedAt : datetime $ja(送信日時)
-  - status[pending, approved, rejected, withdrawn] : string $jaEnum("処理状態[未処理, 承認済, 却下, 取り下げ]")
+  - status : ShiftRescheduleRequestStatus $ja(処理状態)
   - rejectionReason : string $ja(却下理由)
 }
 
@@ -147,12 +144,47 @@ note right of attendRec : 日次の勤怠記録
 ' 修正後の打刻: 勤怠修正申請の「修正後の打刻の一覧」(UC-306) の 1 件分
 ' 申請中の内容を勤怠記録の Punch と混ぜないよう、別クラスにする。承認 (UC-208) で Punch に反映する
 class "CorrectedPunch\n修正後の打刻" as corPunch {
-  - type[clockIn, clockOut, breakStart, breakEnd] : string $jaEnum("打刻種類[出勤, 退勤, 休憩開始, 休憩終了]")
+  - type : PunchType $ja(打刻種類)
   - punchedAt : datetime $ja(打刻日時)
 }
 
 ' 修正後の打刻の一覧が空でもよいかは UC-306 に定義が無い (TBD)
 attendCorReq "1" -- "1..*" corPunch
+
+' ごちゃつかないように列挙型として分けるやつ
+enum "PunchType\n打刻種類" as punchType {
+    clockIn     $ja(出勤)
+    clockOut    $ja(退勤)
+    breakStart  $ja(休憩開始)
+    breakEnd    $ja(休憩終了)
+}
+
+enum "AttendanceCorrectionRequestStatus\n勤怠修正申請処理状態" as attendCorReqStat {
+    pending     $ja(未処理)
+    approved    $ja(承認済)
+    rejected    $ja(却下)
+    withdrawn   $ja(取り下げ)
+}
+
+enum "ShiftRescheduleRequestStatus\nシフト変更希望処理状態" as shiftReschedReqStat {
+    pending     $ja(未処理)
+    approved    $ja(承認済)
+    rejected    $ja(却下)
+    withdrawn   $ja(取り下げ)
+}
+
+enum "ShiftPreferenceStatus\nシフト希望処理状態" as shiftPrefStat {
+    draft       $ja(下書き)
+    pending     $ja(未処理)
+    approved    $ja(承認済)
+    rejected    $ja(却下)
+    withdrawn   $ja(取り下げ)
+}
+
+enum "ShiftStatus\nシフト状態" as shiftStat {
+    draft       $ja(下書き)
+    published   $ja(公開済)
+}
 
 ' ########################## '
 

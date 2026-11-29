@@ -197,6 +197,12 @@ enum "ShiftStatus\nシフト状態" as shiftStat {
   $val(published,  公開済)
 }
 
+enum "AttendanceStatus\n勤務ステータス" as attendStat {
+    $val(onDuty,    出勤中)
+    $val(offDuty,   退勤中)
+    $val(onBreak,   休憩中)
+}
+
 ' 列挙型への依存。列挙型を、使うクラスの隣に置く
 shiftReSchedReq .right.> shiftReschedReqStat
 shift .right.> shiftStat

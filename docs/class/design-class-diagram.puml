@@ -71,6 +71,7 @@ class "AttendanceCorrectionRequest\n勤怠修正申請" as attendCorReq {
 }
 
 class "AttendanceCorrectionHistory\n勤怠修正履歴" as attendCorHist {
+  $val(- corrector : User,          修正者)
   $val(- previousContent : string,  修正前内容)
   $val(- correctedAt : datetime,    修正日時)
   $val(- correctionReason : string, 修正理由)
@@ -105,6 +106,7 @@ class "ShiftRescheduleRequest\nシフト日時変更申請" as shiftReSchedReq {
 
 class "ShiftChangeHistory\nシフト変更履歴" as shiftChHist {
   $val(- operatedAt : datetime,             操作日時)
+  $val(- operator : User,                   操作者)
   $val(- previousWorkDate : date,           変更前勤務日)
   $val(- previousStartTime : time,          変更前開始時刻)
   $val(- previousEndTime : time,            変更前終了時刻)
@@ -112,6 +114,7 @@ class "ShiftChangeHistory\nシフト変更履歴" as shiftChHist {
 
 class "ShiftDeletionHistory\nシフト削除履歴" as shiftDelHist {
   $val(- operatedAt : datetime,         操作日時)
+  $val(- operator : User,               操作者)
   $val(- deletedShiftDateTime : string, 削除シフト日時)
   $val(- deletionReason : string,       削除理由)
 }

@@ -106,8 +106,8 @@ class "ShiftRescheduleRequest\nシフト日時変更申請" as shiftReSchedReq {
 class "ShiftChangeHistory\nシフト変更履歴" as shiftChHist {
   $val(- operatedAt : datetime,             操作日時)
   $val(- previousWorkDate : date,           変更前勤務日)
-  $val(- previousstartTime : time,          変更前開始時刻)
-  $val(- previousendTime : time,            変更前終了時刻)
+  $val(- previousStartTime : time,          変更前開始時刻)
+  $val(- previousEndTime : time,            変更前終了時刻)
 }
 
 class "ShiftDeletionHistory\nシフト削除履歴" as shiftDelHist {

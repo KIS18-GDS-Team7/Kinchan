@@ -124,11 +124,11 @@ class "ShiftChangeHistory\nシフト変更履歴" as shiftChHist {
   $val(- previousEndTime : time,            変更前終了時刻)
 }
 
+' 削除した内容は属性に写さない。Shift を論理削除で残し (#144 で未決)、Shift への関連で読む
 class "ShiftDeletionHistory\nシフト削除履歴" as shiftDelHist {
-  $val(- operatedAt : datetime,         操作日時)
-  $val(- operator : User,               操作者)
-  $val(- deletedShiftDateTime : string, 削除シフト日時)
-  $val(- deletionReason : string,       削除理由)
+  $val(- operatedAt : datetime,   操作日時)
+  $val(- operator : User,         操作者)
+  $val(- deletionReason : string, 削除理由)
 }
 
 ' 配置: User を中央に置き、上にシフト、下に勤怠を並べる

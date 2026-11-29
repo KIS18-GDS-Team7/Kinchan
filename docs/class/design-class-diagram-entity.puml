@@ -32,6 +32,10 @@ class "User\n従業員" as user {
   '--------Method---------'
   + update_profile(name : string, user_id : string, password : string [0..1])
   $val(+ delete_user(), 行を消す Django の delete() と紛れるので、この名前にする)
+  ' 権限の付け外しを、この 4 つにした理由
+  ' - User の操作にする: 権限は User に付く。呼ぶ側は、権限を MasterDataManager・AttendanceManager として持つことを知らなくて済む
+  ' - update_role(role, has) の 1 つにしない: 勤怠管理者権限を外すときだけ、管理先も外す処理がある (UC-104 メインフロー 9)。外す操作の中に入れる
+  ' - 権限の種類を引数で渡さない: Role の汎化をやめたので、種類を表す型が無い。権限は 2 種類で増減しない
   + grant_master_data_manager()
   + revoke_master_data_manager()
   + grant_attendance_manager()

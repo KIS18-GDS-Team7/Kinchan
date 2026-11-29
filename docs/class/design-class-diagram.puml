@@ -1,8 +1,12 @@
 @startuml
 
-' 日本語名を灰色で足す関数
+' 日本語名を灰色で足す関数。$ja は属性の後ろに足す。$val は列挙値の名前と日本語名を空白 1 つでつなぐ
+' $val の引数は前後の空白が捨てられるので、カンマの後ろの空白で桁を揃えても図には出ない
 !unquoted function $ja($text)
 !return "<color:gray>" + $text + "</color>"
+!endfunction
+!unquoted function $val($name, $text)
+!return $name + " <color:gray>" + $text + "</color>"
 !endfunction
 
 ' ##### 概念クラス図から移植してきた奴ら ##### '
@@ -153,37 +157,37 @@ attendCorReq "1" -- "1..*" corPunch
 
 ' ごちゃつかないように列挙型として分けるやつ
 enum "PunchType\n打刻種類" as punchType {
-    clockIn     $ja(出勤)
-    clockOut    $ja(退勤)
-    breakStart  $ja(休憩開始)
-    breakEnd    $ja(休憩終了)
+    $val(clockIn,    出勤)
+    $val(clockOut,   退勤)
+    $val(breakStart, 休憩開始)
+    $val(breakEnd,   休憩終了)
 }
 
 enum "AttendanceCorrectionRequestStatus\n勤怠修正申請処理状態" as attendCorReqStat {
-    pending     $ja(未処理)
-    approved    $ja(承認済)
-    rejected    $ja(却下)
-    withdrawn   $ja(取り下げ)
+    $val(pending,    未処理)
+    $val(approved,   承認済)
+    $val(rejected,   却下)
+    $val(withdrawn,  取り下げ)
 }
 
 enum "ShiftRescheduleRequestStatus\nシフト変更希望処理状態" as shiftReschedReqStat {
-    pending     $ja(未処理)
-    approved    $ja(承認済)
-    rejected    $ja(却下)
-    withdrawn   $ja(取り下げ)
+    $val(pending,    未処理)
+    $val(approved,   承認済)
+    $val(rejected,   却下)
+    $val(withdrawn,  取り下げ)
 }
 
 enum "ShiftPreferenceStatus\nシフト希望処理状態" as shiftPrefStat {
-    draft       $ja(下書き)
-    pending     $ja(未処理)
-    approved    $ja(承認済)
-    rejected    $ja(却下)
-    withdrawn   $ja(取り下げ)
+    $val(draft,      下書き)
+    $val(pending,    未処理)
+    $val(approved,   承認済)
+    $val(rejected,   却下)
+    $val(withdrawn,  取り下げ)
 }
 
 enum "ShiftStatus\nシフト状態" as shiftStat {
-    draft       $ja(下書き)
-    published   $ja(公開済)
+    $val(draft,      下書き)
+    $val(published,  公開済)
 }
 
 ' ########################## '

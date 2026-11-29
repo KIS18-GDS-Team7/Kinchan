@@ -82,10 +82,20 @@ class "OrganizationUnit\n所属単位" as orgUnit {
 }
 
 class "ShiftPreferencePeriod\nシフト対象受付期間" as shiftPrefPeriod {
+  '-------Attribute-------'
   $val(- target_start_date : date,       対象期間開始日)
   $val(- target_end_date : date,         対象期間終了日)
   $val(- acceptance_start_at : datetime, 受付期間開始日時)
   $val(- acceptance_end_at : datetime,   受付期間終了日時)
+  '--------Method---------'
+  + {static} create(organization_unit : OrganizationUnit, target_start_date : date, target_end_date : date,\n      acceptance_start_at : datetime, acceptance_end_at : datetime) : ShiftPreferencePeriod
+  ' 指定した日を対象期間に含むものを探す。勤務日や希望日が対象期間に入るかの検証 (UC-201・202・205・213・309) と、
+  ' シフト希望の詳細に載せる対象期間の取得 (UC-204) に使う
+  + {static} find_containing(organization_unit : OrganizationUnit, date : date) : ShiftPreferencePeriod [0..1]
+  ' 同じ所属単位で、対象期間が重なるものの一覧 (UC-215)
+  + {static} list_overlapping(organization_unit : OrganizationUnit, target_start_date : date,\n      target_end_date : date) : ShiftPreferencePeriod[*]
+  ' 現在が受付期間内かの判定 (UC-307 メインフロー 7)
+  + is_accepting() : bool
 }
 
 class "Notification\n通知" as notif {
@@ -133,12 +143,28 @@ class "AttendanceCorrectionHistory\n勤怠修正履歴" as attendCorHist {
 }
 
 class "ShiftPreference\nシフト希望" as shiftPref {
+  '-------Attribute-------'
   $val(- preferred_date : date,          希望日)
   $val(- preferred_start_time : time,    希望開始時刻)
   $val(- preferred_end_time : time,      希望終了時刻)
   $val(- submitted_at : datetime,        送信日時)
   $val(- status : ShiftPreferenceStatus, 処理状態)
   $val(- rejection_reason : string,      却下理由)
+  '--------Method---------'
+  ' status は DRAFT か PENDING。PENDING のときは、送信日時に現在の日時を入れる
+  + {static} create(user : User, preferred_date : date, preferred_start_time : time, preferred_end_time : time,\n      status : ShiftPreferenceStatus) : ShiftPreference
+  ' その日の、「取り下げ」以外のシフト希望を探す (UC-307)
+  + {static} find_by_date(user : User, preferred_date : date) : ShiftPreference [0..1]
+  ' statuses に渡した処理状態のものだけを返す。空なら処理状態では絞らない
+  + {static} list_preferences(users : User[*], period_start : date [0..1], period_end : date [0..1],\n      statuses : ShiftPreferenceStatus[*]) : ShiftPreference[*]
+  + update_times(preferred_start_time : time, preferred_end_time : time)
+  ' 処理状態を「未処理」にする (UC-307)。「下書き」から送信するときは、送信日時を入れる
+  ' すでに「未処理」のシフト希望を送信し直したときに送信日時を更新するかは、UC-307 に定義が無い (TBD)
+  + submit()
+  ' 承認で登録したシフトを受け取り、関連を付ける。シフトの登録は、制御が Shift の create を呼ぶ (UC-205)
+  + approve(shift : Shift)
+  + reject(rejection_reason : string)
+  + withdraw()
 }
 
 class "Shift\nシフト" as shift {
@@ -150,16 +176,25 @@ class "Shift\nシフト" as shift {
   $val(- deleted_at : datetime, 削除日時)
   '--------Method---------'
   + {static} create(user : User, work_date : date, start_time : time, end_time : time, status : ShiftStatus) : Shift
-  + {static} find_overlapping(user : User, work_date : date, start_time : time, end_time : time, exclude : Shift [0..1]) : Shift[*]
-  + {static} list_shifts(users : User[*], period_start : date, period_end : date, status : ShiftStatus [0..1]) : Shift[*]
+  ' 検索の 2 つは、削除済みのシフトを返さない。削除済みのシフトは、申請や削除履歴からの関連でだけ読む (UC-213 Alt-2)
+  ' 同じ従業員の、時刻が重なるシフトの一覧。exclude には変更するシフト自身を渡す (UC-201・202・205・212・213・309)
+  ' 従業員には下書きを提示しないので、UC-309 では status に PUBLISHED を渡す。渡さなければ状態では絞らない
+  + {static} list_overlapping(user : User, work_date : date, start_time : time, end_time : time,\n      exclude : Shift [0..1], status : ShiftStatus [0..1]) : Shift[*]
+  ' users には、管理先や所属単位の従業員を、制御が求めて渡す
+  ' 期間は、渡さなければその側では絞らない (UC-103 は period_start に翌日だけを渡す)
+  + {static} list_shifts(users : User[*], period_start : date [0..1], period_end : date [0..1], status : ShiftStatus [0..1]) : Shift[*]
+  ' 変更履歴と削除履歴の記録は、reschedule と delete_shift の中で行う。操作者はそのために受け取る (UC-202 備考 6、UC-203 備考 4)
   + reschedule(work_date : date, start_time : time, end_time : time, operator : User)
   + publish()
+  ' 名前の理由は ADR-0052
   + delete_shift(operator : User)
+  ' シフトの時刻と現在時刻から判定する。打刻は見ない (UC-202 備考 2)
   + is_worked() : bool
   + is_in_progress() : bool
 }
 
 class "ShiftRescheduleRequest\nシフト日時変更申請" as shiftReSchedReq {
+  '-------Attribute-------'
   $val(- new_work_date : date,                  変更後勤務日)
   $val(- new_start_time : time,                 変更後開始時刻)
   $val(- new_end_time : time,                   変更後終了時刻)
@@ -167,21 +202,38 @@ class "ShiftRescheduleRequest\nシフト日時変更申請" as shiftReSchedReq {
   $val(- submitted_at : datetime,               送信日時)
   $val(- status : ShiftRescheduleRequestStatus, 処理状態)
   $val(- rejection_reason : string,             却下理由)
+  '--------Method---------'
+  + {static} create(shift : Shift, new_work_date : date, new_start_time : time, new_end_time : time,\n      request_reason : string) : ShiftRescheduleRequest
+  ' 同じシフトの「未処理」の申請は 1 件まで (UC-309 備考 7)
+  + {static} find_pending(shift : Shift) : ShiftRescheduleRequest [0..1]
+  ' users は変更前のシフトの従業員。期間は変更前のシフトの勤務日で絞る (UC-212 備考 4、UC-318 備考 4)
+  ' statuses に渡した処理状態のものだけを返す。空なら処理状態では絞らない
+  + {static} list_requests(users : User[*], statuses : ShiftRescheduleRequestStatus[*],\n      period_start : date [0..1], period_end : date [0..1]) : ShiftRescheduleRequest[*]
+  ' シフトへの反映は、制御が Shift の reschedule を呼ぶ (UC-213)
+  + approve()
+  + reject(rejection_reason : string)
+  + withdraw()
 }
 
 class "ShiftChangeHistory\nシフト変更履歴" as shiftChHist {
+  '-------Attribute-------'
   $val(- operated_at : datetime,     操作日時)
   $val(- operator : User,            操作者)
   $val(- previous_work_date : date,  変更前勤務日)
   $val(- previous_start_time : time, 変更前開始時刻)
   $val(- previous_end_time : time,   変更前終了時刻)
+  '--------Method---------'
+  ' 操作は書かない。記録は Shift の reschedule の中で行う
 }
 
 ' 削除した内容は属性に写さない。Shift を論理削除で残し (#144 で未決)、Shift への関連で読む
 class "ShiftDeletionHistory\nシフト削除履歴" as shiftDelHist {
+  '-------Attribute-------'
   ' 操作日時は持たない。Shift の deleted_at と同じ値になるので、Shift 側だけに持つ
   $val(- operator : User, 操作者)
   ' 概念クラス図にあった削除理由は載せない。UC-203 に削除理由を入力するステップが無い
+  '--------Method---------'
+  ' 操作は書かない。記録は Shift の delete_shift の中で行う
 }
 
 ' 配置: User を中央に置き、上にシフト、下に勤怠を並べる

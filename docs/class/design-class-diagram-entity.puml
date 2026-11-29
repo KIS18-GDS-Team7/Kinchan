@@ -18,6 +18,7 @@ skinparam ranksep 80
 !endfunction
 
 ' 全体として、更新日時などはlog側で管理する
+' 操作の書き方は ADR-0051・ADR-0053、論理削除の操作の名前は ADR-0052、履歴の持ち方は ADR-0054 に従う
 
 ' ##### 概念クラス図から移植してきた奴ら ##### '
 
@@ -30,8 +31,15 @@ class "User\n従業員" as user {
   ' deleted : bool ではなく、削除日時と一緒に扱う形で
   $val(- deleted_at : datetime,                削除日時)
   '--------Method---------'
+  + {static} create(name : string, user_id : string, password : string) : User
+  ' 「ユーザーIDで探す」の 3 つのメッセージ (UC-101・102・301) を 1 つにまとめた。違いは引数で渡す
+  ' exclude には、編集する対象のユーザー自身を渡す (UC-102 Alt-2 は、他のユーザーとの重複だけを見る)
+  + {static} find_by_user_id(user_id : string, include_deleted : bool, exclude : User [0..1]) : User [0..1]
+  ' 絞り込みの引数は UC-107 の条件。渡さなければ、その条件では絞らない
+  + {static} list_users(name : string [0..1], user_id : string [0..1], organization_unit : OrganizationUnit [0..1],\n      is_master_data_manager : bool [0..1], is_attendance_manager : bool [0..1], include_deleted : bool) : User[*]
   + update_profile(name : string, user_id : string, password : string [0..1])
-  $val(+ delete_user(), 行を消す Django の delete() と紛れるので、この名前にする)
+  ' 名前の理由は ADR-0052。割り当てられた管理先も、この中で外す (UC-103 メインフロー 9)
+  + delete_user()
   ' 権限の付け外しを、この 4 つにした理由
   ' - User の操作にする: 権限は User に付く。呼ぶ側は、権限を MasterDataManager・AttendanceManager として持つことを知らなくて済む
   ' - update_role(role, has) の 1 つにしない: 勤怠管理者権限を外すときだけ、管理先も外す処理がある (UC-104 メインフロー 9)。外す操作の中に入れる
@@ -41,6 +49,10 @@ class "User\n従業員" as user {
   + grant_attendance_manager()
   + revoke_attendance_manager()
   + set_organization_unit(organization_unit : OrganizationUnit)
+  ' 打刻の種類と、今の勤務ステータスが整合するかの判定 (UC-304 メインフロー 2、UC-312)
+  + can_punch(punch_type : PunchType) : bool
+  ' 勤務ステータスは引数で渡さない。打刻の種類から、決まりに従って次の勤務ステータスにする (UC-304 メインフロー 5、UC-312)
+  + update_attendance_status(punch_type : PunchType)
 }
 
 ' 権限: 概念クラス図では、見やすさのために Role (権限) を親にして、マスタ管理者と勤怠管理者を汎化で描いていた
@@ -48,11 +60,25 @@ class "User\n従業員" as user {
 ' Role "0..2" は同じ権限を 2 つ持つ場合も許す書き方だったが、0..1 を 2 本にすると「それぞれ高々 1 つ」と読める
 class "MasterDataManager\nマスタ管理者" as masterMgr
 
-class "AttendanceManager\n勤怠管理者" as attendMgr
+class "AttendanceManager\n勤怠管理者" as attendMgr {
+  '--------Method---------'
+  ' 管理先をまるごと入れ替える (UC-109)。空を渡すと、すべて外す
+  ' ユーザーの削除 (UC-103) と権限の解除 (UC-104) では、User の delete_user と revoke_attendance_manager の中から呼ぶ
+  + set_managed_units(organization_units : OrganizationUnit[*])
+  ' 管理先をたどり、さらに所属をたどるので、操作にする (UC-201・204・207・210・211・212)
+  + list_managed_users(include_deleted : bool) : User[*]
+  ' シーケンス図には無い。制御は対象を ID で受け取るので、対象が管理先の従業員かを検査するために足した (ADR-0051)
+  + manages(user : User) : bool
+}
 
 class "OrganizationUnit\n所属単位" as orgUnit {
+  '-------Attribute-------'
   $val(- name : string, 名称)
   ' - deleted_at : datetime
+  '--------Method---------'
+  + {static} create(name : string) : OrganizationUnit
+  ' 同じ名称の所属単位は登録できない (UC-108 備考 2)
+  + {static} find_by_name(name : string) : OrganizationUnit [0..1]
 }
 
 class "ShiftPreferencePeriod\nシフト対象受付期間" as shiftPrefPeriod {
@@ -63,15 +89,20 @@ class "ShiftPreferencePeriod\nシフト対象受付期間" as shiftPrefPeriod {
 }
 
 class "Notification\n通知" as notif {
+  '-------Attribute-------'
   $val(- content : string,                     内容)
   $val(- created_at : datetime,                作成日時)
   ' 関連する対象 (UC-317 メインフロー 5) は 5 種類のクラスのどれか 1 つ。種類と ID の組で指し、関連の線は引かない
-  ' シフトをまとめて公開したとき (UC-216) の通知がどれを指すかは、UC に定義が無い (TBD)
+  ' 関連する対象が 1 件に決まらない通知があり、どれを指すかは UC に定義が無い (TBD)
+  ' まとめて公開したとき (UC-216)、複数の日のシフト希望を送信したとき (UC-307)、シフトを削除したとき (UC-317 備考 7)
   $val(- target_type : NotificationTargetType, 関連対象種類)
   $val(- target_id : int,                      関連対象ID)
   ' 通知が確認済みかどうかのフラグ持たせるかと思ったけど、UC無いし削除済み通知残しておく理由も少ないので一旦無し
   ' 物理削除でいい気がする #144の結果で書き換えるかも
   ' - checked_at : datetime
+  '--------Method---------'
+  ' 関連する対象はオブジェクトで受け取り、中で種類と ID に直す。関連する対象が決まっていない通知 (上の TBD) では渡さない
+  + {static} create(user : User, content : string, target : object [0..1]) : Notification
 }
 
 class "AttendanceRecord\n勤怠記録" as attendRec {

@@ -4,6 +4,8 @@
 
 [公開フロントエンドモックを開く](https://kis18-gds-team7.github.io/Kinchan/frontend/)（GitHub ログイン・ローカル起動不要）
 
+使用言語・ファイル構成・アーキテクチャ・テスト・デプロイ手順は [TECH_SPEC.md](./TECH_SPEC.md) にまとめています。
+
 ## デモ用ログイン
 
 | 画面に表示される名前 | ユーザーID | パスワード | 権限・用途 |

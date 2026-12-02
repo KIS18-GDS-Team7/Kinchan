@@ -188,13 +188,13 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 
 従業員。すべてのユーザーが従業員として振る舞える (ADR-0012)。
 パスワードは Django の標準の認証でハッシュ化する (設計クラス図のノート、ADR-0033)。
-user_id は AbstractUser の username を使う。
+ユーザーID は AbstractUser の username をそのまま使う (列名は username)。
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー | 備考 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | ID | bigint |  | 自動採番 | PK |  |
 | 2 | `password` | パスワード | varchar(128) |  |  |  |  |
-| 3 | `username` | ユーザー名 | varchar(150) |  |  |  |  |
+| 3 | `username` | ユーザーID | varchar(150) |  |  |  |  |
 | 4 | `name` | 氏名 | varchar(100) |  |  |  |  |
 | 5 | `attendance_status` | 勤務ステータス | varchar(20) |  | (アプリ) `off_duty` |  |  |
 | 6 | `deleted_at` | 削除日時 | timestamptz | ○ |  |  |  |

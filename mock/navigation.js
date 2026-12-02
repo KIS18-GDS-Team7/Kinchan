@@ -29,7 +29,7 @@
   const menus = {
     employee: [
       ["/emp/home", "ホーム", "⌂"], ["/emp/attendance", "勤怠", "◫"],
-      // 申請は画面を持たず、下部メニューのドロップダウンで各申請画面へ移動する (ADR-0041)
+      // 申請は画面を持たず、下部メニューのドロップダウンで各申請画面へ移動する (ADR-0068)
       ["/emp/shifts", "シフト", "▦"], ["requests", "申請", "✓", { dropdown: true, section: "requests" }],
     ],
     manager: [

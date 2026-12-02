@@ -227,8 +227,12 @@ class "Shift\nシフト" as shift {
   ' users には、管理先や所属単位の従業員を、制御が求めて渡す
   ' 期間は、渡さなければその側では絞らない (UC-103 は period_start に翌日だけを渡す)
   + {static} list_shifts(users : User[*], period_start : date [0..1], period_end : date [0..1], status : ShiftStatus [0..1]) : Shift[*]
-  ' 変更履歴と削除履歴の記録は、reschedule と delete_shift の中で行う。操作者はそのために受け取る (UC-202 備考 6、UC-203 備考 4)
+  ' 変更履歴と削除履歴の記録は、reschedule・apply_request・delete_shift の中で行う。操作者はそのために受け取る (UC-202 備考 6、UC-203 備考 4)
+  ' 勤怠管理者による変更 (UC-202)
   + reschedule(work_date : date, start_time : time, end_time : time, operator : User)
+  ' シフト日時変更申請に基づく変更 (UC-213)。変更後の値は申請から読み、制御からは渡さない (ADR-0019)
+  ' 記録した変更履歴と申請の関連も、この中で付ける。承認済の申請の変更前の値を、変更履歴から読めるようにするため
+  + apply_request(request : ShiftRescheduleRequest, operator : User)
   + publish()
   ' 名前の理由は ADR-0052
   + delete_shift(operator : User)
@@ -251,9 +255,10 @@ class "ShiftRescheduleRequest\nシフト日時変更申請" as shiftReSchedReq {
   ' 同じシフトの「未処理」の申請は 1 件まで (UC-309 備考 7)
   + {static} find_pending(shift : Shift) : ShiftRescheduleRequest [0..1]
   ' users は変更前のシフトの従業員。期間は変更前のシフトの勤務日で絞る (UC-212 備考 4、UC-318 備考 4)
+  ' 変更前の勤務日は、承認済の申請ではつながっているシフト変更履歴の previous_work_date、それ以外の申請ではシフトの work_date で読む
   ' statuses に渡した処理状態のものだけを返す。空なら処理状態では絞らない
   + {static} list_requests(users : User[*], statuses : ShiftRescheduleRequestStatus[*],\n      period_start : date [0..1], period_end : date [0..1]) : ShiftRescheduleRequest[*]
-  ' シフトへの反映は、制御が Shift の reschedule を呼ぶ (UC-213)
+  ' シフトへの反映は、制御が Shift の apply_request を呼ぶ (UC-213)
   + approve()
   + reject(rejection_reason : string)
   + withdraw()
@@ -267,7 +272,7 @@ class "ShiftChangeHistory\nシフト変更履歴" as shiftChHist {
   $val(- previous_start_time : time, 変更前開始時刻)
   $val(- previous_end_time : time,   変更前終了時刻)
   '--------Method---------'
-  ' 操作は書かない。記録は Shift の reschedule の中で行う
+  ' 操作は書かない。記録は Shift の reschedule と apply_request の中で行う
 }
 
 ' 削除した内容は属性に写さない。Shift を論理削除で残し (#144 で未決)、Shift への関連で読む
@@ -296,6 +301,9 @@ user "1" -right- "0..*" notif
 shiftReSchedReq "0..*" -- "1" shift
 shift "0..1" -- "0..1" shiftPref
 shift "1" -- "0..*" shiftChHist
+' 変更履歴がどの申請に基づくか。承認するとシフトは変更後の値に書き換わるので、承認済の申請の変更前の値は、つながっている変更履歴から読む (UC-212・318)
+' 勤怠管理者が変更したとき (UC-202) の変更履歴は、どの申請にもつながらない
+shiftReSchedReq "0..1" --- "0..1" shiftChHist
 shift "1" -- "0..1" shiftDelHist
 shift "0..*" --- "1" user
 shiftPref "0..*" -- "1" user
@@ -392,7 +400,7 @@ enum "NotificationTargetType\n通知関連対象種類" as notifTargetType {
 ' 列挙型への依存。列挙型を、使うクラスの隣に置く
 shiftReSchedReq .right.> shiftReschedReqStat
 shift .right.> shiftStat
-' 左に置くと図が横に広がるので、上向きにして Shift の左の空きに置く
+' 左に置くと図が横に広がるので、上向きにして ShiftPreference の上に置く
 shiftPref .up.> shiftPrefStat
 attendCorReq .right.> attendCorReqStat
 ' Punch の右、CorrectedPunch の下に置く

@@ -55,6 +55,16 @@
             "src": "docs/sequence-diagram/*.svg",
             "dest": "06シーケンス図/",
             "convert": "none"
+        },
+        {
+            "src": "docs/class/design-class-diagram-*.png",
+            "dest": "07詳細クラス図/",
+            "convert": "none"
+        },
+        {
+            "src": "docs/class/design-class-diagram-*.svg",
+            "dest": "07詳細クラス図/",
+            "convert": "none"
         }
     ]
 }

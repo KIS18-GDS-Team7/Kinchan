@@ -502,7 +502,7 @@ h1, h2, h3 { letter-spacing: -.025em; }
 .layout-employee .mobile-nav { position: fixed; z-index: 30; inset: auto 0 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; max-width: 720px; margin-inline: auto; padding: 7px 8px calc(7px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: rgba(255,255,255,.97); }
 .layout-employee .mobile-nav .nav-link { justify-content: center; flex-direction: column; gap: 2px; min-height: 56px; padding: 4px; color: var(--muted); font-size: 11px; }
 .layout-employee .mobile-nav .nav-link.active { color: var(--teal-700); background: var(--teal-50); }
-/* 申請のドロップダウン (ADR-0041) */
+/* 申請のドロップダウン (ADR-0068) */
 .nav-dropdown { position: relative; display: grid; }
 .nav-dropdown > .nav-link { width: 100%; border: 0; background: transparent; font: inherit; cursor: pointer; }
 .layout-employee .mobile-nav .nav-dropdown > .nav-link { justify-content: center; flex-direction: column; gap: 2px; min-height: 56px; padding: 4px; color: var(--muted); font-size: 11px; }

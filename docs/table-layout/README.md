@@ -4,7 +4,8 @@ Kinchan のテーブルの定義。[#45](https://github.com/KIS18-GDS-Team7/Kinc
 
 - `table-layout.md`: テーブルレイアウト本体。**この文書が成果物**
 
-ER 図 ([#44](https://github.com/KIS18-GDS-Team7/Kinchan/issues/44)、[`docs/er/`](../er/)) との役割分担は次のとおり。
+ER 図 ([#44](https://github.com/KIS18-GDS-Team7/Kinchan/issues/44)) との役割分担は次のとおり。
+ER 図は [#147](https://github.com/KIS18-GDS-Team7/Kinchan/pull/147) でレビュー中で、マージされると `docs/er/` に入る。
 
 | | ER 図 | テーブルレイアウト |
 | --- | --- | --- |
@@ -36,7 +37,7 @@ DB から読むのは、`RunSQL` で足した制約が model に出ないため�
 - **`user` テーブル** には Django の `AbstractUser` が持ち込む列がある。
   設計していない列 (`last_login` `is_superuser` `first_name` `last_name` `email` `is_staff`
   `is_active` `date_joined`) と、`user_groups`・`user_user_permissions` の 2 テーブルは載せていない
-- **論理名** は設計クラス図 ([#143](https://github.com/KIS18-GDS-Team7/Kinchan/pull/143)) の属性名に合わせてある
+- **論理名** は [設計クラス図](../class/design-class-diagram-entity.puml) の属性名に合わせてある
 
 ## まだ決まっていないこと
 

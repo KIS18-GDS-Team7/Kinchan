@@ -35,7 +35,7 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 - **既定値** の「(アプリ)」は Django が入れる値。DB の既定値ではないので、SQL で直接入れるときは値を渡す
 - **既定値** が空欄の列は、値を必ず入れる
 - **キー** の `FK→x` は x への外部キー。親を消そうとしたときの動きは、各テーブルの制約の表に書く
-- 日本語名は model の `verbose_name`。設計クラス図 ([#143](https://github.com/KIS18-GDS-Team7/Kinchan/pull/143)) の属性名に合わせてある
+- 日本語名は model の `verbose_name`。[設計クラス図](../class/design-class-diagram-entity.puml) の属性名に合わせてある
 
 ## 組織・権限
 

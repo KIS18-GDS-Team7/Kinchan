@@ -1,0 +1,236 @@
+@startuml
+' Django の model から書き出したもの。手で編集しない。作り方は同じフォルダの README.md を見ること
+' 記法: * は NOT NULL、[0..1] は NULL 可。PK/FK/生成列は <<>> で示す
+hide circle
+skinparam linetype ortho
+skinparam nodesep 25
+skinparam ranksep 45
+
+' ##### 組織・権限 #####
+entity "organization_unit\n所属単位" as organization_unit {
+    id : bigint <<PK>> <color:gray>ID</color>
+  --
+  * name : varchar(100) <color:gray>名称</color>
+}
+
+entity "notification\n通知" as notification {
+    id : bigint <<PK>> <color:gray>ID</color>
+  --
+  * user_id : bigint <<FK>> <color:gray>宛先</color>
+  * content : text <color:gray>内容</color>
+  * created_at : timestamp with time zone <color:gray>作成日時</color>
+    target_type : varchar(40) [0..1] <color:gray>関連対象種類</color>
+    target_id : bigint [0..1] <color:gray>関連対象ID</color>
+}
+
+entity "master_data_manager\nマスタ管理者" as master_data_manager {
+    id : bigint <<PK>> <color:gray>ID</color>
+  --
+  * user_id : bigint <<FK>> <color:gray>ユーザー</color>
+}
+
+entity "attendance_manager\n勤怠管理者" as attendance_manager {
+    id : bigint <<PK>> <color:gray>ID</color>
+  --
+  * user_id : bigint <<FK>> <color:gray>ユーザー</color>
+}
+
+entity "managed_unit\n管理先" as managed_unit {
+    id : bigint <<PK>> <color:gray>ID</color>
+  --
+  * attendance_manager_id : bigint <<FK>> <color:gray>勤怠管理者</color>
+  * organization_unit_id : bigint <<FK>> <color:gray>管理先</color>
+  --
+  <color:#806000>UNIQUE: attendance_manager, organization_unit</color>
+}
+
+entity "shift_preference_period\nシフト対象受付期間" as shift_preference_period {
+    id : bigint <<PK>> <color:gray>ID</color>
+  --
+  * organization_unit_id : bigint <<FK>> <color:gray>所属単位</color>
+  * target_start_date : date <color:gray>対象期間開始日</color>
+  * target_end_date : date <color:gray>対象期間終了日</color>
+  * acceptance_start_at : timestamp with time zone <color:gray>受付期間開始日時</color>
+  * acceptance_end_at : timestamp with time zone <color:gray>受付期間終了日時</color>
+  --
+  <color:#806000>EXCLUDE: shift_preference_period_no_overlap</color>
+}
+
+' ##### ユーザー・勤怠 #####
+entity "user\n従業員" as user {
+    id : bigint <<PK>> <color:gray>ID</color>
+  --
+  * password : varchar(128) <color:gray>パスワード</color>
+  * username : varchar(150) <color:gray>ユーザー名</color>
+  * name : varchar(100) <color:gray>氏名</color>
+  * attendance_status : varchar(20) <color:gray>勤務ステータス</color>
+    deleted_at : timestamp with time zone [0..1] <color:gray>削除日時</color>
+    organization_unit_id : bigint [0..1] <<FK>> <color:gray>所属</color>
+}
+
+entity "attendance_record\n勤怠記録" as attendance_record {
+    id : bigint <<PK>> <color:gray>ID</color>
+  --
+  * user_id : bigint <<FK>> <color:gray>従業員</color>
+  * target_date : date <color:gray>対象日</color>
+  --
+  <color:#806000>UNIQUE: user, target_date</color>
+}
+
+entity "punch\n打刻" as punch {
+    id : bigint <<PK>> <color:gray>ID</color>
+  --
+  * attendance_record_id : bigint <<FK>> <color:gray>勤怠記録</color>
+  * type : varchar(20) <color:gray>打刻種類</color>
+  * punched_at : timestamp with time zone <color:gray>打刻日時</color>
+    correction_history_id : bigint [0..1] <<FK>> <color:gray>置き換えた修正履歴</color>
+}
+
+entity "attendance_correction_request\n勤怠修正申請" as attendance_correction_request {
+    id : bigint <<PK>> <color:gray>ID</color>
+  --
+  * user_id : bigint <<FK>> <color:gray>従業員</color>
+    attendance_record_id : bigint [0..1] <<FK>> <color:gray>対象の勤怠記録</color>
+  * target_date : date <color:gray>対象日</color>
+  * request_reason : text <color:gray>申請理由</color>
+  * submitted_at : timestamp with time zone <color:gray>送信日時</color>
+  * status : varchar(20) <color:gray>処理状態</color>
+  * rejection_reason : text <color:gray>却下理由</color>
+  --
+  <color:#806000>UNIQUE (条件つき): user, target_date</color>
+}
+
+entity "corrected_punch\n修正後の打刻" as corrected_punch {
+    id : bigint <<PK>> <color:gray>ID</color>
+  --
+  * request_id : bigint <<FK>> <color:gray>勤怠修正申請</color>
+  * type : varchar(20) <color:gray>打刻種類</color>
+  * punched_at : timestamp with time zone <color:gray>打刻日時</color>
+}
+
+entity "attendance_correction_history\n勤怠修正履歴" as attendance_correction_history {
+    id : bigint <<PK>> <color:gray>ID</color>
+  --
+  * attendance_record_id : bigint <<FK>> <color:gray>対象の勤怠記録</color>
+  * target_user_id : bigint <<FK>> <color:gray>対象の従業員</color>
+  * corrector_id : bigint <<FK>> <color:gray>修正者</color>
+  * corrected_at : timestamp with time zone <color:gray>修正日時</color>
+  * correction_reason : text <color:gray>修正理由</color>
+    request_id : bigint [0..1] <<FK>> <color:gray>根拠の申請</color>
+}
+
+' ##### シフト #####
+entity "shift\nシフト" as shift {
+    id : bigint <<PK>> <color:gray>ID</color>
+  --
+  * user_id : bigint <<FK>> <color:gray>従業員</color>
+  * work_date : date <color:gray>勤務日</color>
+  * start_time : time <color:gray>開始時刻</color>
+  * end_time : time <color:gray>終了時刻</color>
+  * status : varchar(20) <color:gray>状態</color>
+    deleted_at : timestamp with time zone [0..1] <color:gray>削除日時</color>
+  * start_at : timestamp with time zone <<生成列>> <color:gray>開始日時</color>
+  * end_at : timestamp with time zone <<生成列>> <color:gray>終了日時</color>
+  --
+  <color:#806000>EXCLUDE (条件つき): shift_no_overlap</color>
+}
+
+entity "shift_preference\nシフト希望" as shift_preference {
+    id : bigint <<PK>> <color:gray>ID</color>
+  --
+  * user_id : bigint <<FK>> <color:gray>従業員</color>
+  * preferred_date : date <color:gray>希望日</color>
+  * preferred_start_time : time <color:gray>希望開始時刻</color>
+  * preferred_end_time : time <color:gray>希望終了時刻</color>
+    submitted_at : timestamp with time zone [0..1] <color:gray>送信日時</color>
+  * status : varchar(20) <color:gray>処理状態</color>
+  * rejection_reason : text <color:gray>却下理由</color>
+    shift_id : bigint [0..1] <<FK>> <color:gray>登録されたシフト</color>
+  --
+  <color:#806000>UNIQUE (条件つき): user, preferred_date</color>
+}
+
+entity "shift_reschedule_request\nシフト日時変更申請" as shift_reschedule_request {
+    id : bigint <<PK>> <color:gray>ID</color>
+  --
+  * shift_id : bigint <<FK>> <color:gray>対象のシフト</color>
+  * new_work_date : date <color:gray>変更後勤務日</color>
+  * new_start_time : time <color:gray>変更後開始時刻</color>
+  * new_end_time : time <color:gray>変更後終了時刻</color>
+  * request_reason : text <color:gray>申請理由</color>
+  * submitted_at : timestamp with time zone <color:gray>送信日時</color>
+  * status : varchar(20) <color:gray>処理状態</color>
+  * rejection_reason : text <color:gray>却下理由</color>
+  --
+  <color:#806000>UNIQUE (条件つき): shift</color>
+}
+
+entity "shift_change_history\nシフト変更履歴" as shift_change_history {
+    id : bigint <<PK>> <color:gray>ID</color>
+  --
+  * shift_id : bigint <<FK>> <color:gray>対象のシフト</color>
+  * target_user_id : bigint <<FK>> <color:gray>対象の従業員</color>
+  * operator_id : bigint <<FK>> <color:gray>操作者</color>
+  * operated_at : timestamp with time zone <color:gray>操作日時</color>
+  * previous_work_date : date <color:gray>変更前勤務日</color>
+  * previous_start_time : time <color:gray>変更前開始時刻</color>
+  * previous_end_time : time <color:gray>変更前終了時刻</color>
+    reschedule_request_id : bigint [0..1] <<FK>> <color:gray>根拠の申請</color>
+}
+
+entity "shift_deletion_history\nシフト削除履歴" as shift_deletion_history {
+    id : bigint <<PK>> <color:gray>ID</color>
+  --
+  * shift_id : bigint <<FK>> <color:gray>削除したシフト</color>
+  * target_user_id : bigint <<FK>> <color:gray>対象の従業員</color>
+  * operator_id : bigint <<FK>> <color:gray>操作者</color>
+}
+
+' ##### 関連 #####
+attendance_correction_history |o--o{ punch : 置き換えた修正履歴
+attendance_correction_request |o--o| attendance_correction_history : 根拠の申請
+attendance_correction_request ||--o{ corrected_punch : 勤怠修正申請
+attendance_manager ||--o{ managed_unit : 勤怠管理者
+attendance_record |o--o{ attendance_correction_request : 対象の勤怠記録
+attendance_record ||--o{ attendance_correction_history : 対象の勤怠記録
+attendance_record ||--o{ punch : 勤怠記録
+organization_unit |o--o{ user : 所属
+organization_unit ||--o{ managed_unit : 管理先
+organization_unit ||--o{ shift_preference_period : 所属単位
+shift |o--o| shift_preference : 登録されたシフト
+shift ||--o{ shift_change_history : 対象のシフト
+shift ||--o{ shift_reschedule_request : 対象のシフト
+shift ||--o| shift_deletion_history : 削除したシフト
+shift_reschedule_request |o--o| shift_change_history : 根拠の申請
+user ||--o{ attendance_correction_history : 修正者
+user ||--o{ attendance_correction_history : 対象の従業員
+user ||--o{ attendance_correction_request : 従業員
+user ||--o{ attendance_record : 従業員
+user ||--o{ notification : 宛先
+user ||--o{ shift : 従業員
+user ||--o{ shift_change_history : 対象の従業員
+user ||--o{ shift_change_history : 操作者
+user ||--o{ shift_deletion_history : 対象の従業員
+user ||--o{ shift_deletion_history : 操作者
+user ||--o{ shift_preference : 従業員
+user ||--o| attendance_manager : ユーザー
+user ||--o| master_data_manager : ユーザー
+
+' ##### 配置 #####
+' 列ごとに縦に積む。見えない線なので図には出ない
+organization_unit -[hidden]down- notification
+notification -[hidden]down- master_data_manager
+master_data_manager -[hidden]down- attendance_manager
+attendance_manager -[hidden]down- managed_unit
+managed_unit -[hidden]down- shift_preference_period
+user -[hidden]down- attendance_record
+attendance_record -[hidden]down- punch
+punch -[hidden]down- attendance_correction_request
+attendance_correction_request -[hidden]down- corrected_punch
+corrected_punch -[hidden]down- attendance_correction_history
+shift -[hidden]down- shift_preference
+shift_preference -[hidden]down- shift_reschedule_request
+shift_reschedule_request -[hidden]down- shift_change_history
+shift_change_history -[hidden]down- shift_deletion_history
+
+@enduml

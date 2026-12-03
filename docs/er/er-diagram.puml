@@ -61,7 +61,7 @@ entity "user\n従業員" as user {
     id : bigint <<PK>> <color:gray>ID</color>
   --
   * password : varchar(128) <color:gray>パスワード</color>
-  * username : varchar(150) <color:gray>ユーザー名</color>
+  * username : varchar(150) <color:gray>ユーザーID</color>
   * name : varchar(100) <color:gray>氏名</color>
   * attendance_status : varchar(20) <color:gray>勤務ステータス</color>
     deleted_at : timestamp with time zone [0..1] <color:gray>削除日時</color>

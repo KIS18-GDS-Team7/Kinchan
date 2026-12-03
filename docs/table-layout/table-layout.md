@@ -3,7 +3,7 @@
 Kinchan のテーブルの定義。[#45](https://github.com/KIS18-GDS-Team7/Kinchan/issues/45) の成果物。
 ER 図 ([#44](https://github.com/KIS18-GDS-Team7/Kinchan/issues/44)) が表せないもの (CHECK 制約・外部キーを消そうとしたときの動き・索引・トリガー) を含む。
 
-**この文書が定義である。** 直すときはこの文書を直す。書いた内容が実装できるかは Django と PostgreSQL 17 で確かめてある。確かめ方は [README](README.md) を参照。
+**この文書が定義である。** 直すときはこの文書を直す。書いた内容が実装できるかは、Django と PostgreSQL 17 に実際に作って確かめてある。制約が効くか 10 件、通ってはいけない操作が通らないか 16 件を試し、拒否されるべき 9 件のうち 6 件が最初は通ったため、複合外部キーと履歴の削除を禁じるトリガーを足した。手順は [README](README.md) にある。
 
 DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブルは 17 個。
 
@@ -35,8 +35,31 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 - **既定値** の「(アプリ)」は Django が入れる値。DB の既定値ではないので、SQL で直接入れるときは値を渡す
 - **既定値** が空欄の列は、値を必ず入れる
 - **キー** の `FK→x` は x への外部キー。親を消そうとしたときの動きは、各テーブルの制約の表に書く
-- **キー** の `PK / FK→x` は、親 (x) の主キーをそのまま主キーにしている列。親と 1 対 1 のテーブルと属性を持たない中間表は、代理キー (`id`) を置かない。条件は ADR-0070 (#147) に書いてある
+- **キー** の `PK / FK→x` は、親 (x) の主キーをそのまま主キーにしている列。どのテーブルが代理キー (`id`) を置かないかは「主キーの決め方」に書く
 - 日本語名は model の `verbose_name`。[設計クラス図](../class/design-class-diagram-entity.puml) の属性名に合わせてある
+
+## 主キーの決め方
+
+次の 3 つすべてに当てはまる列の組があるテーブルは、代理キー (`id`) を置かず、その組を主キーにする (ADR-0070)。
+
+1. NOT NULL である。
+2. 値が変わらない。
+3. 組が 2 列以上の場合、そのテーブルが他のテーブルから参照されていない。Django が複合主キーを参照する外部キーを許さないためである。
+
+当てはまるのは 4 テーブルで、主キーの形は 2 つある。
+
+| テーブル | 主キー | 形 |
+| --- | --- | --- |
+| `master_data_manager` | `user_id` | 親の主キーをそのまま (従業員と 1 対 1) |
+| `attendance_manager` | `user_id` | 親の主キーをそのまま (従業員と 1 対 1) |
+| `shift_deletion_history` | `shift_id` | 親の主キーをそのまま (シフトと 1 対 1) |
+| `managed_unit` | `(attendance_manager_id, organization_unit_id)` | 構成する外部キーの複合主キー |
+
+残る 13 テーブルは代理キーのままである。理由は 3 つに分かれる。
+
+- 2 列以上の組でしか識別できず、他のテーブルから参照されている。`attendance_record` は従業員と対象日で識別できるが、打刻・勤怠修正申請・勤怠修正履歴の 3 つから参照される
+- 値が変わる列しか無い。`user` のユーザーID は変更でき (UC-102)、`organization_unit` の名称の変更は TBD である (UC-108 備考3)
+- 主キーにできる列が NULL を許す。`attendance_correction_history`・`shift_change_history`・`shift_preference` が当てはまる
 
 ## 組織・権限
 

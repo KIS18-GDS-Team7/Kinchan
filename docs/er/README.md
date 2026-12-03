@@ -1,7 +1,7 @@
 # ER 図
 
 Kinchan のテーブルとその関連を表した図。[#44](https://github.com/KIS18-GDS-Team7/Kinchan/issues/44) の成果物。
-詳細クラス図 ([#143](https://github.com/KIS18-GDS-Team7/Kinchan/pull/143)) のエンティティを DB のテーブルに落としたものである。17 テーブル / 95 列 / 28 関連。
+[詳細クラス図](../class/design-class-diagram-entity.puml) のエンティティを DB のテーブルに落としたものである。17 テーブル / 95 列 / 28 関連。
 
 - `er-diagram.puml`: 図の定義。**図を直すときはこれを直す**
 - `er-diagram.png` `er-diagram.svg`: CI が書き出した図 ([#138](https://github.com/KIS18-GDS-Team7/Kinchan/pull/138))。手で編集しない
@@ -20,7 +20,7 @@ PlantUML で書くのは [ADR-0046](../ADR/0046-render-plantuml-in-ci.md)、DBMS
 | `\|\|` | 1 つ |
 | `o{` | 0 以上 |
 | `o\|` | 0 か 1 |
-| 茶色の区画 | `EXCLUDE` 制約と UNIQUE 制約 |
+| 茶色の区画 | 設計上の決まりとしての `EXCLUDE` 制約・UNIQUE 制約 |
 
 灰色の文字は日本語名である。詳細クラス図と同じ書き方に揃えてある。
 
@@ -45,6 +45,11 @@ PlantUML で書くのは [ADR-0046](../ADR/0046-render-plantuml-in-ci.md)、DBMS
 - CHECK 制約 (処理状態の値、理由が空でないこと、開始と終了が違うことなど)
 - 外部キーを消そうとしたときの動き
 - 性能のための索引
+- **複合外部キー** (申請・履歴の対象が、親と同じ従業員・同じ対象日であることの検査)。
+  関連そのものは 1 列の外部キーとして図に出ているが、この追加の検査は出していない
+- **トリガー** (履歴の行を直接 DELETE できないようにするもの)
+- 上の複合外部キーが参照するための UNIQUE 制約 3 つ。
+  PostgreSQL が参照先に UNIQUE を要求するためのもので、設計上の決まりではない
 
 ## Django が足す列
 

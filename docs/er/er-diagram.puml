@@ -1,5 +1,6 @@
 @startuml
-' Django の model から書き出したもの。手で編集しない。作り方は同じフォルダの README.md を見ること
+' Kinchan の設計の成果物。この図が定義なので、直すときはこのファイルを直す
+' この図に出していないものは、同じフォルダの README.md を見ること
 ' 記法: * は NOT NULL、[0..1] は NULL 可。PK/FK/生成列は <<>> で示す
 hide circle
 skinparam linetype ortho
@@ -24,24 +25,16 @@ entity "notification\n通知" as notification {
 }
 
 entity "master_data_manager\nマスタ管理者" as master_data_manager {
-    id : bigint <<PK>> <color:gray>ID</color>
-  --
-  * user_id : bigint <<FK>> <color:gray>ユーザー</color>
+    user_id : bigint <<PK/FK>> <color:gray>ユーザー</color>
 }
 
 entity "attendance_manager\n勤怠管理者" as attendance_manager {
-    id : bigint <<PK>> <color:gray>ID</color>
-  --
-  * user_id : bigint <<FK>> <color:gray>ユーザー</color>
+    user_id : bigint <<PK/FK>> <color:gray>ユーザー</color>
 }
 
 entity "managed_unit\n管理先" as managed_unit {
-    id : bigint <<PK>> <color:gray>ID</color>
-  --
-  * attendance_manager_id : bigint <<FK>> <color:gray>勤怠管理者</color>
-  * organization_unit_id : bigint <<FK>> <color:gray>管理先</color>
-  --
-  <color:#806000>UNIQUE: attendance_manager, organization_unit</color>
+    attendance_manager_id : bigint <<PK/FK>> <color:gray>勤怠管理者</color>
+    organization_unit_id : bigint <<PK/FK>> <color:gray>管理先</color>
 }
 
 entity "shift_preference_period\nシフト対象受付期間" as shift_preference_period {
@@ -179,9 +172,8 @@ entity "shift_change_history\nシフト変更履歴" as shift_change_history {
 }
 
 entity "shift_deletion_history\nシフト削除履歴" as shift_deletion_history {
-    id : bigint <<PK>> <color:gray>ID</color>
+    shift_id : bigint <<PK/FK>> <color:gray>削除したシフト</color>
   --
-  * shift_id : bigint <<FK>> <color:gray>削除したシフト</color>
   * target_user_id : bigint <<FK>> <color:gray>対象の従業員</color>
   * operator_id : bigint <<FK>> <color:gray>操作者</color>
 }

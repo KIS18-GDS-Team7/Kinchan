@@ -3,7 +3,7 @@
 Kinchan のテーブルとその関連を表した図。[#44](https://github.com/KIS18-GDS-Team7/Kinchan/issues/44) の成果物。
 [詳細クラス図](../class/design-class-diagram-entity.puml) のエンティティを DB のテーブルに落としたものである。17 テーブル / 95 列 / 28 関連。
 
-- `er-diagram.puml`: 図の定義。model から書き出したもので、**手で編集しない**
+- `er-diagram.puml`: 図の定義。**図を直すときはこれを直す**
 - `er-diagram.png` `er-diagram.svg`: CI が書き出した図 ([#138](https://github.com/KIS18-GDS-Team7/Kinchan/pull/138))。手で編集しない
 
 PlantUML で書くのは [ADR-0046](../ADR/0046-render-plantuml-in-ci.md)、DBMS が PostgreSQL なのは [ADR-0047](../ADR/0047-use-postgresql.md) による。
@@ -21,6 +21,7 @@ PlantUML で書くのは [ADR-0046](../ADR/0046-render-plantuml-in-ci.md)、DBMS
 | `o{` | 0 以上 |
 | `o\|` | 0 か 1 |
 | 茶色の区画 | 設計上の決まりとしての `EXCLUDE` 制約・UNIQUE 制約 |
+| `<<PK/FK>>` | 親の主キーをそのまま主キーにしている列 |
 
 灰色の文字は日本語名である。詳細クラス図と同じ書き方に揃えてある。
 
@@ -29,13 +30,14 @@ PlantUML で書くのは [ADR-0046](../ADR/0046-render-plantuml-in-ci.md)、DBMS
 
 ## 直し方
 
-**図は手で描かない。** Django の model から書き出している。
-シーケンス図を定義から書き出しているのと同じ考え方による ([ADR-0034](../ADR/0034-sequence-diagram-rules.md))。
+**この `.puml` が図の定義である。** 直すときはこのファイルを直す。
 
-書き出すスクリプトは、backend の実装が始まる 12/16 に `backend/` 側へ置く。
-それまでスクリプトはリポジトリに無く、ADR-0034 の「生成元をリポジトリに置き」を満たしていない。
-それでも **`.puml` を手で編集しない。** 図を直したいときは model を直して書き出し直す。
-担当 (@Luka-Jr2) に言えば書き出し直す。テーブルレイアウト ([#45](https://github.com/KIS18-GDS-Team7/Kinchan/issues/45)) と同じ運用である。
+設計の成果物なので、コードから書き出したものをそのまま成果物にはしない。
+実装が始まったら、実際の `backend/` のコードから CI で別途書き出す形にする。
+
+図の内容が実装できるかは、Django と PostgreSQL 17 に実際に作って確かめてある。
+確かめに使った model と DB はリポジトリに入れていない。設計の成果物ではないためである。
+テーブルレイアウト ([#45](https://github.com/KIS18-GDS-Team7/Kinchan/issues/45)) と同じ運用である。
 
 `.puml` を変更して PR を出すと、CI が PNG と SVG を書き出して PR のブランチにコミットする。
 **画像は手で書き出して入れない。** PR に入れるのは `.puml` だけである。

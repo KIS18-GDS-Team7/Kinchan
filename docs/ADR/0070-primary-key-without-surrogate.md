@@ -6,15 +6,15 @@
 
 ## 背景
 
-- backend は Django で作る ([ADR-0033](./0033-use-django-for-backend.md))。Django の model は、主キーを指定しないと `id` (bigint の自動採番) を作る。詳細クラス図 ([#143](https://github.com/KIS18-GDS-Team7/Kinchan/pull/143)) のエンティティを DB のテーブルに落とした時点では、17 テーブルすべてがこの形だった ([#147](https://github.com/KIS18-GDS-Team7/Kinchan/pull/147))。
+- backend は Django で作り ([ADR-0033](./0033-use-django-for-backend.md))、DBMS は PostgreSQL 17 ([ADR-0047](./0047-use-postgresql.md)) である。Django の model は、主キーを指定しないと `id` (bigint の自動採番) を作る。詳細クラス図 ([#143](https://github.com/KIS18-GDS-Team7/Kinchan/pull/143)) のエンティティを DB のテーブルに落とした時点では、17 テーブルすべてがこの形だった ([#147](https://github.com/KIS18-GDS-Team7/Kinchan/pull/147))。
 - 教員レビューで、「殆どのテーブルにおいて PK が Auto Increment な bigint なのが気になる。このままでも問題ないが、複合キーや FK を主キーとしても良いのでは」という指摘があった (#147 のレビュー、2026/12/03)。
 - 親と 1 対 1 の従属テーブルと、属性を持たない中間表では、代理キーを置くと、主キーと UNIQUE 制約が同じ列の組を二重に持つ。
   - マスタ管理者権限と勤怠管理者権限は、従業員と 1 対 1 である ([ADR-0012](./0012-actors-and-permissions.md))。
   - 管理先は、勤怠管理者と所属単位の多対多で、属性を持たない ([ADR-0007](./0007-flat-organization-units.md)、UC-109)。
   - シフト削除履歴は、シフトと 1 対 1 である。シフトの削除は論理削除で、削除したシフトを元に戻す操作が無いため、1 つのシフトが削除される回数は 1 回になる (ADR-0069 (#148)、UC-203 備考3)。
-- Django には、主キーの選び方を縛る制約が 2 つある。どちらも Django 6.1 と PostgreSQL 17 ([ADR-0047](./0047-use-postgresql.md)) で再現する (#147)。
-  - 複合主キー (`CompositePrimaryKey`、Django 5.2 以降) を参照する外部キーを作れない。`makemigrations` が `fields.E347` で落ちる。1 列の主キーなら、参照されていても作れる。
-  - 複合主キーの model は、Django admin に単独で登録できない (`ImproperlyConfigured`)。親の画面の inline でも、既存の行がある親は保存で落ちる。hidden の主キーが `(1, 1)` で描画され、`CompositePrimaryKey.to_python` が `json.loads` するためである (#147 のコメント、2026/12/03)。
+- Django で複合主キーを使うと、次の 2 つが起きる。どちらも Django 6.1 で再現する (#147)。
+  - 複合主キー (`CompositePrimaryKey`、Django 5.2 以降) を参照する外部キーを作れない。`makemigrations` が `fields.E347` で落ちる。1 列の主キーなら、参照されていても作れる。**これは主キーの選び方を縛る。**
+  - 複合主キーの model は Django admin で扱えない。単独の登録は `ImproperlyConfigured` で落ち、親の画面の inline でも既存の行がある親は保存で落ちる (hidden の主キーが `(1, 1)` で描画され、`CompositePrimaryKey.to_python` が `json.loads` するため。#147 のコメント、2026/12/03)。**Kinchan は admin を書き込み経路にしないため、これは主キーの選び方を縛らない。**
 - 主キーの列の値が変わると、その列を参照している行の値も変える必要がある。ユーザーID は変更できる (UC-102)。所属単位の名称を変更する操作は無いが、所属単位の変更・削除は TBD である (UC-108 備考3)。
 - NULL を許す列は主キーにできない。1 列の UNIQUE 制約があっても、その列が NULL を許す場合は、値を持たない行がある関連であり、行の識別には使えない。勤怠修正履歴の勤怠修正申請、シフト変更履歴のシフト日時変更申請、シフト希望のシフトは、いずれも NULL を許す。
 
@@ -32,8 +32,9 @@
   - 値が変わる列しか無い。`user` のユーザーID は UC-102 で変更でき、`organization_unit` の名称は UC-108 備考3 が TBD である。
   - 値が変わらない列の組が無い。`shift` は、同じ従業員の同じ勤務日に、時間帯が重ならないシフトを複数持てる。`notification` は、同じ宛先に複数の通知が作られる。
   - 主キーにできる列が NULL を許す。`attendance_correction_history`・`shift_change_history`・`shift_preference` が当てはまる。
+- **この決定は、Django admin を Kinchan の書き込み経路にしないことを前提にする** (#147、2026/12/03)。admin は制御 ([ADR-0051](./0051-control-as-api-boundary-without-datamanager.md)) を通らないため、管理先の付け外し (UC-109) と、削除・権限の変更にともなう「管理先を外す」(UC-103・UC-104) が素通りする。admin を使う方針に変える場合は、`managed_unit` を代理キーと UNIQUE 制約に戻す必要がある。
 - 通知 (`notification`) は、関連対象を種類 (`target_type`) と ID (`target_id`) の 2 列で指す。通知の関連対象になるテーブルの主キーは、1 列である必要がある。
 - 親の主キーをそのまま主キーにしている列は、ER 図では `<<PK/FK>>`、テーブルレイアウトでは「キー」の欄の `PK / FK→親` で示す。
 - 次のことは、この ADR では決めない。
-  - Django admin を使うかどうか。別の ADR で決める。
+  - Django admin を使わないことそのものの記録。別の ADR で決める (#147)。
   - 索引の追加。読む場面が決まってから足す。

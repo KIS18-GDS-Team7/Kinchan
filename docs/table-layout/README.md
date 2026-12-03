@@ -33,6 +33,10 @@ ER 図は [#147](https://github.com/KIS18-GDS-Team7/Kinchan/pull/147) でレビ�
 
 ## 読み方の注意
 
+- **代理キー (`id`) を置かないテーブルがある。** 親と 1 対 1 のテーブル
+  (`master_data_manager`・`attendance_manager`・`shift_deletion_history`) は親の主キーを、
+  属性を持たない中間表 (`managed_unit`) は構成する外部キーの複合主キーを、それぞれ主キーにしている。
+  「キー」の欄では `PK / FK→親` で示す。条件は ADR-0070 (#147) に書いてある
 - **既定値の「(アプリ)」** は Django が Python 側で入れる値である。DB の既定値ではない。
   SQL で直接 INSERT するときは値を渡す必要がある
 - **生成列** (`shift.start_at`・`shift.end_at`) は DB が計算する。INSERT・UPDATE で値を渡さない

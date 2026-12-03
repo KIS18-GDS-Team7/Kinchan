@@ -65,6 +65,16 @@
             "src": "docs/class/design-class-diagram-*.svg",
             "dest": "07詳細クラス図/",
             "convert": "none"
+        },
+        {
+            "src": "docs/er/er-diagram.png",
+            "dest": "08ER図/",
+            "convert": "none"
+        },
+        {
+            "src": "docs/er/er-diagram.svg",
+            "dest": "08ER図/",
+            "convert": "none"
         }
     ]
 }

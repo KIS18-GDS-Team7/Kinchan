@@ -390,8 +390,8 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 | 4 | `end_time` | 終了時刻 | time |  |  |  |  |
 | 5 | `status` | 状態 | varchar(20) |  | (アプリ) `draft` |  |  |
 | 6 | `deleted_at` | 削除日時 | timestamptz | ○ |  |  |  |
-| 7 | `start_at` | 開始日時 | timestamptz | ○ |  | 生成列 | `(work_date + start_time)` |
-| 8 | `end_at` | 終了日時 | timestamptz | ○ |  | 生成列 | `((work_date + end_time) + CASE WHEN (end_time < start_time) THEN '1 day'::interval ELSE '00:00:00'::interval END)` |
+| 7 | `start_at` | 開始日時 | timestamptz |  |  | 生成列 | `(work_date + start_time)` |
+| 8 | `end_at` | 終了日時 | timestamptz |  |  | 生成列 | `((work_date + end_time) + CASE WHEN (end_time < start_time) THEN '1 day'::interval ELSE '00:00:00'::interval END)` |
 | 9 | `user_id` | 従業員 | bigint |  |  | FK→user |  |
 
 **制約**

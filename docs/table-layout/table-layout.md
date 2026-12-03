@@ -3,7 +3,7 @@
 Kinchan のテーブルの定義。[#45](https://github.com/KIS18-GDS-Team7/Kinchan/issues/45) の成果物。
 ER 図 ([#44](https://github.com/KIS18-GDS-Team7/Kinchan/issues/44)) が表せないもの (CHECK 制約・外部キーを消そうとしたときの動き・索引・トリガー) を含む。
 
-**この文書は手で書かない。** Django の model と、実際に作った PostgreSQL から書き出している。作り方は [README](README.md) を参照。
+**この文書が定義である。** 直すときはこの文書を直す。書いた内容が実装できるかは Django と PostgreSQL 17 で確かめてある。確かめ方は [README](README.md) を参照。
 
 DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブルは 17 個。
 
@@ -12,9 +12,9 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 | 分類 | 物理名 | 論理名 | 列数 | 説明 |
 | --- | --- | --- | --- | --- |
 | 組織・権限 | `organization_unit` | 所属単位 | 2 | 所属単位。入れ子にしない (ADR-0007、UC-108) |
-| 組織・権限 | `master_data_manager` | マスタ管理者 | 2 | マスタ管理者権限 (ADR-0012)。設計クラス図では User と 0..1 -- 1 の別クラス |
-| 組織・権限 | `attendance_manager` | 勤怠管理者 | 2 | 勤怠管理者権限 (ADR-0012)。管理先を 1 つ以上持てる (ADR-0007) |
-| 組織・権限 | `managed_unit` | 管理先 | 3 | 管理先。勤怠管理者と所属単位の多対多 (ADR-0007、UC-109) |
+| 組織・権限 | `master_data_manager` | マスタ管理者 | 1 | マスタ管理者権限 (ADR-0012)。設計クラス図では User と 0..1 -- 1 の別クラス |
+| 組織・権限 | `attendance_manager` | 勤怠管理者 | 1 | 勤怠管理者権限 (ADR-0012)。管理先を 1 つ以上持てる (ADR-0007) |
+| 組織・権限 | `managed_unit` | 管理先 | 2 | 管理先。勤怠管理者と所属単位の多対多 (ADR-0007、UC-109) |
 | 組織・権限 | `shift_preference_period` | シフト対象受付期間 | 6 | シフト対象受付期間 (ADR-0008、UC-215) |
 | 組織・権限 | `notification` | 通知 | 6 | 通知。アプリ内だけで提示する (ADR-0006) |
 | ユーザー・勤怠 | `user` | 従業員 | 7 | 従業員。すべてのユーザーが従業員として振る舞える (ADR-0012) |
@@ -27,7 +27,7 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 | シフト | `shift_preference` | シフト希望 | 9 | シフト希望。1 件は 1 日分 (ADR-0016) |
 | シフト | `shift_reschedule_request` | シフト日時変更申請 | 9 | シフト日時変更申請。同じシフトの「未処理」は 1 件まで (UC-309 備考7) |
 | シフト | `shift_change_history` | シフト変更履歴 | 9 | シフト変更履歴。変更前の値を型のある 3 属性で持つ (ADR-0054) |
-| シフト | `shift_deletion_history` | シフト削除履歴 | 4 | シフト削除履歴。削除した内容は写さず、シフトへの関連で読む (ADR-0054) |
+| シフト | `shift_deletion_history` | シフト削除履歴 | 3 | シフト削除履歴。削除した内容は写さず、シフトへの関連で読む (ADR-0054) |
 
 ## 読み方
 
@@ -68,15 +68,13 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー | 備考 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | ID | bigint |  | 自動採番 | PK |  |
-| 2 | `user_id` | ユーザー | bigint |  |  | FK→user |  |
+| 1 | `user_id` | ユーザー | bigint |  |  | PK / FK→user |  |
 
 **制約**
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `master_data_manager_pkey` | 主キー | `PRIMARY KEY (id)` |
-| `master_data_manager_user_id_key` | UNIQUE | `UNIQUE (user_id)` |
+| `master_data_manager_pkey` | 主キー | `PRIMARY KEY (user_id)` |
 | `master_data_manager_user_id_2de16742_fk_user_id` | 外部キー | `FOREIGN KEY (user_id) REFERENCES "user"(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: CASCADE (親を消すと一緒に消える) |
 
 ### `attendance_manager` (勤怠管理者)
@@ -85,15 +83,13 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー | 備考 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | ID | bigint |  | 自動採番 | PK |  |
-| 2 | `user_id` | ユーザー | bigint |  |  | FK→user |  |
+| 1 | `user_id` | ユーザー | bigint |  |  | PK / FK→user |  |
 
 **制約**
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `attendance_manager_pkey` | 主キー | `PRIMARY KEY (id)` |
-| `attendance_manager_user_id_key` | UNIQUE | `UNIQUE (user_id)` |
+| `attendance_manager_pkey` | 主キー | `PRIMARY KEY (user_id)` |
 | `attendance_manager_user_id_9e164245_fk_user_id` | 外部キー | `FOREIGN KEY (user_id) REFERENCES "user"(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: CASCADE (親を消すと一緒に消える) |
 
 ### `managed_unit` (管理先)
@@ -102,17 +98,15 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー | 備考 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | ID | bigint |  | 自動採番 | PK |  |
-| 2 | `attendance_manager_id` | 勤怠管理者 | bigint |  |  | FK→attendance_manager |  |
-| 3 | `organization_unit_id` | 管理先 | bigint |  |  | FK→organization_unit |  |
+| 1 | `organization_unit_id` | 管理先 | bigint |  |  | PK / FK→organization_unit |  |
+| 2 | `attendance_manager_id` | 勤怠管理者 | bigint |  |  | PK / FK→attendance_manager |  |
 
 **制約**
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `managed_unit_pkey` | 主キー | `PRIMARY KEY (id)` |
-| `managed_unit_unique` | UNIQUE | `UNIQUE (attendance_manager_id, organization_unit_id)` |
-| `managed_unit_attendance_manager_i_d21ec861_fk_attendanc` | 外部キー | `FOREIGN KEY (attendance_manager_id) REFERENCES attendance_manager(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: CASCADE (親を消すと一緒に消える) |
+| `managed_unit_pkey` | 主キー | `PRIMARY KEY (attendance_manager_id, organization_unit_id)` |
+| `managed_unit_attendance_manager_i_d21ec861_fk_attendanc` | 外部キー | `FOREIGN KEY (attendance_manager_id) REFERENCES attendance_manager(user_id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: CASCADE (親を消すと一緒に消える) |
 | `managed_unit_organization_unit_id_dc06b57d_fk_organizat` | 外部キー | `FOREIGN KEY (organization_unit_id) REFERENCES organization_unit(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: PROTECT (子があると親を消せない) |
 
 **索引** (制約が作るものを除く)
@@ -541,17 +535,15 @@ UNIQUE は「取り下げ」を除いた条件つきにする (ADR-0047)。
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー | 備考 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | ID | bigint |  | 自動採番 | PK |  |
+| 1 | `shift_id` | 削除したシフト | bigint |  |  | PK / FK→shift |  |
 | 2 | `operator_id` | 操作者 | bigint |  |  | FK→user |  |
-| 3 | `shift_id` | 削除したシフト | bigint |  |  | FK→shift |  |
-| 4 | `target_user_id` | 対象の従業員 | bigint |  |  | FK→user |  |
+| 3 | `target_user_id` | 対象の従業員 | bigint |  |  | FK→user |  |
 
 **制約**
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `shift_deletion_history_pkey` | 主キー | `PRIMARY KEY (id)` |
-| `shift_deletion_history_shift_id_key` | UNIQUE | `UNIQUE (shift_id)` |
+| `shift_deletion_history_pkey` | 主キー | `PRIMARY KEY (shift_id)` |
 | `shift_deletion_history_operator_id_452a54c9_fk_user_id` | 外部キー | `FOREIGN KEY (operator_id) REFERENCES "user"(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: PROTECT (子があると親を消せない) |
 | `shift_deletion_history_shift_id_361ed204_fk_shift_id` | 外部キー | `FOREIGN KEY (shift_id) REFERENCES shift(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: PROTECT (子があると親を消せない) |
 | `shift_deletion_history_shift_matches` | 外部キー | `FOREIGN KEY (shift_id, target_user_id) REFERENCES shift(id, user_id)` — 親を消すとき: PROTECT (子があると親を消せない) |

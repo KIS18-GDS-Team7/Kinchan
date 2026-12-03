@@ -20,13 +20,13 @@ Kinchan の frontend コードの書き方と、frontend の変更で守る作�
 
 ## 技術構成と責務分担
 
-- frontend は HTML・CSS・JavaScript を使い、React で画面を構築する。静的な画面に適した構成とし、配信する静的ファイルを Docker container に含めやすくする。JavaScript はチーム全員が扱える技術である。
-- React の具体的な記述方式と導入方法 (JSX、build 工程、依存 package の管理方法など) は TBD とする。
-- JavaScript は ES2020 相当を基準とし、各スクリプトで `"use strict"` を使う。CSS は CSS custom properties で共通の色や寸法を管理し、media query で画面幅に対応する。CSS framework や preprocessor は使わない。
+- frontend は HTML・CSS・TypeScript を使い、React で画面を構築する。静的な画面に適した構成とし、配信する静的ファイルを Docker container に含めやすくする。
+- React component は TypeScript と JSX を使って記述する。build 工程と依存 package の管理方法は TBD とする。
+- TypeScript の strict モードを有効にする。CSS は CSS custom properties で共通の色や寸法を管理し、media query で画面幅に対応する。CSS framework や preprocessor は使わない。
 - [#120 のフロントエンドモック](https://github.com/KIS18-GDS-Team7/Kinchan/pull/120) を画面の構成、画面遷移、権限ごとの表示と操作、状態遷移、および責務分担の参考にする。
-- `index.html` は読み込みの土台とし、`app.js` から React を起動する。画面と URL・メニューの対応は `navigation.js`、DOM に依存しない日付計算は `calendar.js`、共通の見た目は `styles.css` に分ける。画面描画は React の state から導出し、API 通信は画面描画から分離する。
-- 画面遷移と URL の対応は `navigation.js` に集約する。#120 のモックでは URL hash を使う。React の event handler で操作を処理し、画面からボタンを隠す処理は認可の代わりにしない。
-- DOM に依存しないロジックは画面処理から分離し、ブラウザーと Node.js のテストから共用できる構成にする。
+- `index.html` は読み込みの土台とし、`app.tsx` から React を起動する。画面と URL・メニューの対応は `navigation.ts`、DOM に依存しない日付計算は `calendar.ts`、共通の見た目は `styles.css` に分ける。画面描画は React の state から導出し、API 通信は画面描画から分離する。
+- 画面遷移と URL の対応は `navigation.ts` に集約する。#120 のモックでは URL hash を使う。React の event handler で操作を処理し、画面からボタンを隠す処理は認可の代わりにしない。
+- DOM に依存しないロジックは画面処理から分離し、単体テストから共用できる構成にする。
 - モックの `model.js` にある業務ルールは仕様検討の参考とし、本番の業務ルールと認証・権限の最終判定は Django backend を正とする。frontend の入力チェックと表示制御だけで権限を保証しない。
 - ユーザー入力など動的な値を HTML に出力するときは、HTML として解釈されない方法を使う。React では `dangerouslySetInnerHTML` を使わない。
 - 操作要素には適切な accessible name を設定する。アニメーションは `prefers-reduced-motion` に対応する。
@@ -34,7 +34,9 @@ Kinchan の frontend コードの書き方と、frontend の変更で守る作�
 ## API
 
 - 本番のフロントエンドは Django backend が OpenAPI で定義する API を利用する。API の path、method、request / response の形式、エラー形式は OpenAPI の定義に従い、フロントエンドで独自の仕様を作らない。
-- API の仕様を変更するときは、OpenAPI 定義と Django backend の実装を同じ変更で更新する。
+- Orval で OpenAPI 定義から TypeScript の API client と型を生成し、画面は生成された API client を使って実装する。Orval は画面 component 自体を生成するものではない。生成物を手で編集せず、OpenAPI 定義を変更したときに再生成する。
+- API の仕様を変更するときは、OpenAPI 定義と Django backend の実装を同じ変更で更新し、Orval の生成物も更新する。
+- backend を業務処理、入力値の検証、認証・権限判定の正とする。frontend の入力チェックは操作を補助するものであり、backend の検証や認可の代わりにしない。
 - モック内のデータや処理は画面・操作の参考であり、本番のデータ取得や業務処理の代替にしない。本番のデータと業務処理は backend API を通じて扱う。
 
 ## テスト
@@ -42,8 +44,7 @@ Kinchan の frontend コードの書き方と、frontend の変更で守る作�
 - 完了条件は、設計段階で定めた挙動について単体テストが合格することとする。テスト対象には正常系、入力値の境界、エラー処理、権限、画面の状態遷移を含める。
 - 結合テストは行わない。データと業務処理は backend API を通じて扱うため、API と backend の接続および入出力の検証は frontend のテスト対象外とする。
 - 設計段階で定めた排他処理などの並行実行時の挙動も、該当するテストが合格することを完了条件に含める。
-- DOM に依存しない JavaScript のロジックは Node.js 標準の `node:test` と `node:assert/strict` でテストし、テストファイルは `.test.cjs` とする。日付計算、画面遷移、入力検証などを対象にする。
-- テストは `tests/` に置き、`model.js`、`navigation.js`、`calendar.js` など DOM に依存しない処理を中心に検証する。
+- テストは `tests/` に置き、DOM に依存しない `navigation.ts`、`calendar.ts` などのロジックを中心に検証する。テストランナーとテストファイル形式は TBD とする。
 
 ## コミットと PR
 

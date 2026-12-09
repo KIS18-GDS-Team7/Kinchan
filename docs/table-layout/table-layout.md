@@ -3,7 +3,7 @@
 Kinchan のテーブルの定義。[#45](https://github.com/KIS18-GDS-Team7/Kinchan/issues/45) の成果物。
 ER 図 ([#44](https://github.com/KIS18-GDS-Team7/Kinchan/issues/44)) が表せないもの (CHECK 制約・外部キーを消そうとしたときの動き・索引・トリガー) を含む。
 
-**この文書が定義である。** 直すときはこの文書を直す。書いた内容が実装できるかは、Django と PostgreSQL 17 に実際に作って確かめてある。制約が効くか 10 件、通ってはいけない操作が通らないか 16 件を試し、拒否されるべき 9 件のうち 6 件が最初は通ったため、複合外部キーと履歴の削除を禁じるトリガーを足した。手順は [README](README.md) にある。
+**この文書が定義である。** 直すときはこの文書を直す。書いた内容が実装できるかは、Django と PostgreSQL 17 に実際に作って確かめてある。制約が効くか 19 件、通ってはいけない操作が通らないか 16 件を試し、拒否されるべき 9 件のうち 6 件が最初は通ったため、複合外部キーと履歴の削除を禁じるトリガーを足した。手順は [README](README.md) にある。
 
 DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブルは 17 個。
 
@@ -36,11 +36,13 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 - **既定値** が空欄の列は、値を必ず入れる
 - **キー** の `FK→x` は x への外部キー。親を消そうとしたときの動きは、各テーブルの制約の表に書く
 - **キー** の `PK / FK→x` は、親 (x) の主キーをそのまま主キーにしている列。どのテーブルが代理キー (`id`) を置かないかは「主キーの決め方」に書く
+- 制約の表の「親を消すとき」は Django の `on_delete` の動き。DB の外部キーに `ON DELETE` は付けていないので、SQL で直接親を消すとどの外部キーでも拒否される
+- **索引** の表の「種類」は UNIQUE 索引かどうか。「1 件まで」などの条件は UNIQUE 索引で保証する
 - 日本語名は model の `verbose_name`。[設計クラス図](../class/design-class-diagram-entity.puml) の属性名に合わせてある
 
 ## 主キーの決め方
 
-次の 3 つすべてに当てはまる列の組があるテーブルは、代理キー (`id`) を置かず、その組を主キーにする (ADR-0070)。
+次の 3 つすべてに当てはまる列の組があるテーブルは、代理キー (`id`) を置かず、その組を主キーにする ([ADR-0070](../ADR/0070-primary-key-without-surrogate.md))。
 
 1. NOT NULL である。
 2. 値が変わらない。
@@ -70,7 +72,7 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー | 備考 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | ID | bigint |  | 自動採番 | PK |  |
-| 2 | `name` | 名称 | varchar(100) |  |  |  |  |
+| 2 | `name` | 名称 | text |  |  |  |  |
 
 **制約**
 
@@ -78,13 +80,13 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 | --- | --- | --- |
 | `organization_unit_pkey` | 主キー | `PRIMARY KEY (id)` |
 | `organization_unit_name_key` | UNIQUE | `UNIQUE (name)` |
-| `organization_unit_name_not_blank` | CHECK | `CHECK ((NOT ((name)::text = ''::text)))` |
+| `organization_unit_name_not_blank` | CHECK | `CHECK ((NOT (name = ''::text)))` |
 
 **索引** (制約が作るものを除く)
 
-| 名前 | 定義 |
-| --- | --- |
-| `organization_unit_name_d375fbef_like` | `public.organization_unit USING btree (name varchar_pattern_ops)` |
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `organization_unit_name_d375fbef_like` | 索引 | `public.organization_unit USING btree (name text_pattern_ops)` |
 
 ### `master_data_manager` (マスタ管理者)
 
@@ -135,10 +137,10 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 
 **索引** (制約が作るものを除く)
 
-| 名前 | 定義 |
-| --- | --- |
-| `managed_unit_attendance_manager_id_d21ec861` | `public.managed_unit USING btree (attendance_manager_id)` |
-| `managed_unit_organization_unit_id_dc06b57d` | `public.managed_unit USING btree (organization_unit_id)` |
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `managed_unit_attendance_manager_id_d21ec861` | 索引 | `public.managed_unit USING btree (attendance_manager_id)` |
+| `managed_unit_organization_unit_id_dc06b57d` | 索引 | `public.managed_unit USING btree (organization_unit_id)` |
 
 ### `shift_preference_period` (シフト対象受付期間)
 
@@ -166,9 +168,9 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 
 **索引** (制約が作るものを除く)
 
-| 名前 | 定義 |
-| --- | --- |
-| `shift_preference_period_organization_unit_id_82ac66b6` | `public.shift_preference_period USING btree (organization_unit_id)` |
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `shift_preference_period_organization_unit_id_82ac66b6` | 索引 | `public.shift_preference_period USING btree (organization_unit_id)` |
 
 ### `notification` (通知)
 
@@ -195,10 +197,10 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 
 **索引** (制約が作るものを除く)
 
-| 名前 | 定義 |
-| --- | --- |
-| `notification_for_user` | `public.notification USING btree (user_id, created_at DESC)` |
-| `notification_user_id_1002fc38` | `public.notification USING btree (user_id)` |
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `notification_for_user` | 索引 | `public.notification USING btree (user_id, created_at DESC)` |
+| `notification_user_id_1002fc38` | 索引 | `public.notification USING btree (user_id)` |
 
 ## ユーザー・勤怠
 
@@ -212,8 +214,8 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | ID | bigint |  | 自動採番 | PK |  |
 | 2 | `password` | パスワード | varchar(128) |  |  |  |  |
-| 3 | `username` | ユーザーID | varchar(150) |  |  |  |  |
-| 4 | `name` | 氏名 | varchar(100) |  |  |  |  |
+| 3 | `username` | ユーザーID | varchar(20) |  |  |  |  |
+| 4 | `name` | 氏名 | varchar(30) |  |  |  |  |
 | 5 | `attendance_status` | 勤務ステータス | varchar(20) |  | (アプリ) `off_duty` |  |  |
 | 6 | `deleted_at` | 削除日時 | timestamptz | ○ |  |  |  |
 | 7 | `organization_unit_id` | 所属 | bigint | ○ |  | FK→organization_unit |  |
@@ -227,14 +229,14 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 | `user_organization_unit_id_37c423fe_fk_organization_unit_id` | 外部キー | `FOREIGN KEY (organization_unit_id) REFERENCES organization_unit(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: PROTECT (子があると親を消せない) |
 | `user_attendance_status_valid` | CHECK | `CHECK (((attendance_status)::text = ANY ((ARRAY['off_duty'::character varying, 'on_duty'::character varying, 'on_break'::character varying])::text[])))` |
 | `user_name_not_blank` | CHECK | `CHECK ((NOT ((name)::text = ''::text)))` |
-| `user_user_id_format` | CHECK | `CHECK (((username)::text ~ '^[A-Za-z0-9_-]+$'::text))` |
+| `user_user_id_format` | CHECK | `CHECK (((username)::text ~ '^[A-Za-z0-9._-]{4,20}$'::text))` |
 
 **索引** (制約が作るものを除く)
 
-| 名前 | 定義 |
-| --- | --- |
-| `user_organization_unit_id_37c423fe` | `public."user" USING btree (organization_unit_id)` |
-| `user_username_cf016618_like` | `public."user" USING btree (username varchar_pattern_ops)` |
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `user_organization_unit_id_37c423fe` | 索引 | `public."user" USING btree (organization_unit_id)` |
+| `user_username_cf016618_like` | 索引 | `public."user" USING btree (username varchar_pattern_ops)` |
 
 ### `attendance_record` (勤怠記録)
 
@@ -259,9 +261,9 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 
 **索引** (制約が作るものを除く)
 
-| 名前 | 定義 |
-| --- | --- |
-| `attendance_record_user_id_d62e1233` | `public.attendance_record USING btree (user_id)` |
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `attendance_record_user_id_d62e1233` | 索引 | `public.attendance_record USING btree (user_id)` |
 
 ### `punch` (打刻)
 
@@ -288,11 +290,11 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 
 **索引** (制約が作るものを除く)
 
-| 名前 | 定義 |
-| --- | --- |
-| `punch_attendance_record_id_cd027a06` | `public.punch USING btree (attendance_record_id)` |
-| `punch_correction_history_id_cc4cb00e` | `public.punch USING btree (correction_history_id)` |
-| `punch_current` | `public.punch USING btree (attendance_record_id, punched_at) WHERE (correction_history_id IS NULL)` |
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `punch_attendance_record_id_cd027a06` | 索引 | `public.punch USING btree (attendance_record_id)` |
+| `punch_correction_history_id_cc4cb00e` | 索引 | `public.punch USING btree (correction_history_id)` |
+| `punch_current` | 索引 | `public.punch USING btree (attendance_record_id, punched_at) WHERE (correction_history_id IS NULL)` |
 
 ### `attendance_correction_request` (勤怠修正申請)
 
@@ -316,19 +318,19 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 | `attendance_correction_request_pkey` | 主キー | `PRIMARY KEY (id)` |
 | `attendance_correctio_attendance_record_id_a6b2d282_fk_attendanc` | 外部キー | `FOREIGN KEY (attendance_record_id) REFERENCES attendance_record(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: SET_NULL (親を消すと NULL になる) |
 | `attendance_correction_request_record_matches` | 外部キー | `FOREIGN KEY (attendance_record_id, user_id, target_date) REFERENCES attendance_record(id, user_id, target_date)` — 親を消すとき: SET_NULL (親を消すと NULL になる) |
-| `attendance_correction_request_user_id_16e07657_fk_user_id` | 外部キー | `FOREIGN KEY (user_id) REFERENCES "user"(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: CASCADE (親を消すと一緒に消える) |
+| `attendance_correction_request_user_id_16e07657_fk_user_id` | 外部キー | `FOREIGN KEY (user_id) REFERENCES "user"(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: PROTECT (子があると親を消せない) |
 | `attendance_correction_request_reason_not_blank` | CHECK | `CHECK ((NOT (request_reason = ''::text)))` |
 | `attendance_correction_request_rejection_reason_only_when_reject` | CHECK | `CHECK ((((status)::text = 'rejected'::text) OR (rejection_reason = ''::text)))` |
 | `attendance_correction_request_status_valid` | CHECK | `CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'withdrawn'::character varying])::text[])))` |
 
 **索引** (制約が作るものを除く)
 
-| 名前 | 定義 |
-| --- | --- |
-| `acr_by_status` | `public.attendance_correction_request USING btree (status, target_date)` |
-| `attendance_correction_request_attendance_record_id_a6b2d282` | `public.attendance_correction_request USING btree (attendance_record_id)` |
-| `attendance_correction_request_one_pending` | `public.attendance_correction_request USING btree (user_id, target_date) WHERE ((status)::text = 'pending'::text)` |
-| `attendance_correction_request_user_id_16e07657` | `public.attendance_correction_request USING btree (user_id)` |
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `acr_by_status` | 索引 | `public.attendance_correction_request USING btree (status, target_date)` |
+| `attendance_correction_request_attendance_record_id_a6b2d282` | 索引 | `public.attendance_correction_request USING btree (attendance_record_id)` |
+| `attendance_correction_request_one_pending` | UNIQUE | `public.attendance_correction_request USING btree (user_id, target_date) WHERE ((status)::text = 'pending'::text)` |
+| `attendance_correction_request_user_id_16e07657` | 索引 | `public.attendance_correction_request USING btree (user_id)` |
 
 ### `corrected_punch` (修正後の打刻)
 
@@ -351,9 +353,9 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 
 **索引** (制約が作るものを除く)
 
-| 名前 | 定義 |
-| --- | --- |
-| `corrected_punch_request_id_b1f91f68` | `public.corrected_punch USING btree (request_id)` |
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `corrected_punch_request_id_b1f91f68` | 索引 | `public.corrected_punch USING btree (request_id)` |
 
 ### `attendance_correction_history` (勤怠修正履歴)
 
@@ -385,11 +387,11 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 
 **索引** (制約が作るものを除く)
 
-| 名前 | 定義 |
-| --- | --- |
-| `attendance_correction_history_attendance_record_id_493d3903` | `public.attendance_correction_history USING btree (attendance_record_id)` |
-| `attendance_correction_history_corrector_id_53a66377` | `public.attendance_correction_history USING btree (corrector_id)` |
-| `attendance_correction_history_target_user_id_af566d48` | `public.attendance_correction_history USING btree (target_user_id)` |
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `attendance_correction_history_attendance_record_id_493d3903` | 索引 | `public.attendance_correction_history USING btree (attendance_record_id)` |
+| `attendance_correction_history_corrector_id_53a66377` | 索引 | `public.attendance_correction_history USING btree (corrector_id)` |
+| `attendance_correction_history_target_user_id_af566d48` | 索引 | `public.attendance_correction_history USING btree (target_user_id)` |
 
 **トリガー**
 
@@ -430,10 +432,10 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 
 **索引** (制約が作るものを除く)
 
-| 名前 | 定義 |
-| --- | --- |
-| `shift_active_by_date` | `public.shift USING btree (user_id, work_date) WHERE (deleted_at IS NULL)` |
-| `shift_user_id_da1605f4` | `public.shift USING btree (user_id)` |
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `shift_active_by_date` | 索引 | `public.shift USING btree (user_id, work_date) WHERE (deleted_at IS NULL)` |
+| `shift_user_id_da1605f4` | 索引 | `public.shift USING btree (user_id)` |
 
 ### `shift_preference` (シフト希望)
 
@@ -460,8 +462,8 @@ UNIQUE は「取り下げ」を除いた条件つきにする (ADR-0047)。
 | `shift_preference_pkey` | 主キー | `PRIMARY KEY (id)` |
 | `shift_preference_shift_id_key` | UNIQUE | `UNIQUE (shift_id)` |
 | `shift_preference_shift_id_1cc665f6_fk_shift_id` | 外部キー | `FOREIGN KEY (shift_id) REFERENCES shift(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: SET_NULL (親を消すと NULL になる) |
-| `shift_preference_user_id_83caac8f_fk_user_id` | 外部キー | `FOREIGN KEY (user_id) REFERENCES "user"(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: CASCADE (親を消すと一緒に消える) |
-| `shift_preference_draft_not_submitted` | CHECK | `CHECK (((((status)::text = 'draft'::text) AND (submitted_at IS NULL)) OR (NOT ((status)::text = 'draft'::text))))` |
+| `shift_preference_user_id_83caac8f_fk_user_id` | 外部キー | `FOREIGN KEY (user_id) REFERENCES "user"(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: PROTECT (子があると親を消せない) |
+| `shift_preference_draft_not_submitted` | CHECK | `CHECK (((((status)::text = 'draft'::text) AND (submitted_at IS NULL)) OR ((NOT ((status)::text = 'draft'::text)) AND (submitted_at IS NOT NULL))))` |
 | `shift_preference_rejection_reason_only_when_rejected` | CHECK | `CHECK ((((status)::text = 'rejected'::text) OR (rejection_reason = ''::text)))` |
 | `shift_preference_shift_only_when_approved` | CHECK | `CHECK ((((status)::text = 'approved'::text) OR (shift_id IS NULL)))` |
 | `shift_preference_status_valid` | CHECK | `CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'withdrawn'::character varying])::text[])))` |
@@ -469,10 +471,10 @@ UNIQUE は「取り下げ」を除いた条件つきにする (ADR-0047)。
 
 **索引** (制約が作るものを除く)
 
-| 名前 | 定義 |
-| --- | --- |
-| `shift_preference_one_per_date` | `public.shift_preference USING btree (user_id, preferred_date) WHERE (NOT ((status)::text = 'withdrawn'::text))` |
-| `shift_preference_user_id_83caac8f` | `public.shift_preference USING btree (user_id)` |
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `shift_preference_one_per_date` | UNIQUE | `public.shift_preference USING btree (user_id, preferred_date) WHERE (NOT ((status)::text = 'withdrawn'::text))` |
+| `shift_preference_user_id_83caac8f` | 索引 | `public.shift_preference USING btree (user_id)` |
 
 ### `shift_reschedule_request` (シフト日時変更申請)
 
@@ -503,11 +505,11 @@ UNIQUE は「取り下げ」を除いた条件つきにする (ADR-0047)。
 
 **索引** (制約が作るものを除く)
 
-| 名前 | 定義 |
-| --- | --- |
-| `shift_reschedule_request_one_pending` | `public.shift_reschedule_request USING btree (shift_id) WHERE ((status)::text = 'pending'::text)` |
-| `shift_reschedule_request_shift_id_3e9635ba` | `public.shift_reschedule_request USING btree (shift_id)` |
-| `srr_by_status` | `public.shift_reschedule_request USING btree (status)` |
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `shift_reschedule_request_one_pending` | UNIQUE | `public.shift_reschedule_request USING btree (shift_id) WHERE ((status)::text = 'pending'::text)` |
+| `shift_reschedule_request_shift_id_3e9635ba` | 索引 | `public.shift_reschedule_request USING btree (shift_id)` |
+| `srr_by_status` | 索引 | `public.shift_reschedule_request USING btree (status)` |
 
 ### `shift_change_history` (シフト変更履歴)
 
@@ -540,11 +542,11 @@ UNIQUE は「取り下げ」を除いた条件つきにする (ADR-0047)。
 
 **索引** (制約が作るものを除く)
 
-| 名前 | 定義 |
-| --- | --- |
-| `shift_change_history_operator_id_f887d5a7` | `public.shift_change_history USING btree (operator_id)` |
-| `shift_change_history_shift_id_ac3e735a` | `public.shift_change_history USING btree (shift_id)` |
-| `shift_change_history_target_user_id_c9b48d9a` | `public.shift_change_history USING btree (target_user_id)` |
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `shift_change_history_operator_id_f887d5a7` | 索引 | `public.shift_change_history USING btree (operator_id)` |
+| `shift_change_history_shift_id_ac3e735a` | 索引 | `public.shift_change_history USING btree (shift_id)` |
+| `shift_change_history_target_user_id_c9b48d9a` | 索引 | `public.shift_change_history USING btree (target_user_id)` |
 
 **トリガー**
 
@@ -575,10 +577,10 @@ UNIQUE は「取り下げ」を除いた条件つきにする (ADR-0047)。
 
 **索引** (制約が作るものを除く)
 
-| 名前 | 定義 |
-| --- | --- |
-| `shift_deletion_history_operator_id_452a54c9` | `public.shift_deletion_history USING btree (operator_id)` |
-| `shift_deletion_history_target_user_id_1b3f0e86` | `public.shift_deletion_history USING btree (target_user_id)` |
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `shift_deletion_history_operator_id_452a54c9` | 索引 | `public.shift_deletion_history USING btree (operator_id)` |
+| `shift_deletion_history_target_user_id_1b3f0e86` | 索引 | `public.shift_deletion_history USING btree (target_user_id)` |
 
 **トリガー**
 

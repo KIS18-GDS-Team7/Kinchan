@@ -38,7 +38,7 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 - **キー** の `PK / FK→x` は、親 (x) の主キーをそのまま主キーにしている列。どのテーブルが代理キー (`id`) を置かないかは「主キーの決め方」に書く
 - 制約の表の「親を消すとき」は Django の `on_delete` の動き。DB の外部キーに `ON DELETE` は付けていないので、SQL で直接親を消すとどの外部キーでも拒否される
 - **索引** の表の「種類」は UNIQUE 索引かどうか。「1 件まで」などの条件は UNIQUE 索引で保証する
-- 生成列の開始日時・終了日時は JST で作る。式に `AT TIME ZONE` を書かないと、書き込む接続の TimeZone で値が変わる ([#150](https://github.com/KIS18-GDS-Team7/Kinchan/pull/150))
+- 生成列の開始日時・終了日時は日本時間で作る。式に `AT TIME ZONE` を書かないと、書き込む接続の TimeZone で値が変わる (ADR-0072、[#152](https://github.com/KIS18-GDS-Team7/Kinchan/pull/152))
 - 日本語名は model の `verbose_name`。[設計クラス図](../class/design-class-diagram-entity.puml) の属性名に合わせてある
 
 ## 主キーの決め方

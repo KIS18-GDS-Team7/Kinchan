@@ -38,6 +38,7 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 - **キー** の `PK / FK→x` は、親 (x) の主キーをそのまま主キーにしている列。どのテーブルが代理キー (`id`) を置かないかは「主キーの決め方」に書く
 - 制約の表の「親を消すとき」は Django の `on_delete` の動き。DB の外部キーに `ON DELETE` は付けていないので、SQL で直接親を消すとどの外部キーでも拒否される
 - **索引** の表の「種類」は UNIQUE 索引かどうか。「1 件まで」などの条件は UNIQUE 索引で保証する
+- 生成列の開始日時・終了日時は JST で作る。式に `AT TIME ZONE` を書かないと、書き込む接続の TimeZone で値が変わる ([#150](https://github.com/KIS18-GDS-Team7/Kinchan/pull/150))
 - 日本語名は model の `verbose_name`。[設計クラス図](../class/design-class-diagram-entity.puml) の属性名に合わせてある
 
 ## 主キーの決め方
@@ -415,9 +416,9 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 | 4 | `end_time` | 終了時刻 | time |  |  |  |  |
 | 5 | `status` | 状態 | varchar(20) |  | (アプリ) `draft` |  |  |
 | 6 | `deleted_at` | 削除日時 | timestamptz | ○ |  |  |  |
-| 7 | `start_at` | 開始日時 | timestamptz |  |  | 生成列 | `(work_date + start_time)` |
-| 8 | `end_at` | 終了日時 | timestamptz |  |  | 生成列 | `((work_date + end_time) + CASE WHEN (end_time < start_time) THEN '1 day'::interval ELSE '00:00:00'::interval END)` |
-| 9 | `user_id` | 従業員 | bigint |  |  | FK→user |  |
+| 7 | `user_id` | 従業員 | bigint |  |  | FK→user |  |
+| 8 | `start_at` | 開始日時 | timestamptz |  |  | 生成列 | `((work_date + start_time) AT TIME ZONE 'Asia/Tokyo'::text)` |
+| 9 | `end_at` | 終了日時 | timestamptz |  |  | 生成列 | `(((work_date + end_time) + CASE WHEN (end_time < start_time) THEN '1 day'::interval ELSE '00:00:00'::interval END) AT TIME ZONE 'Asia/Tokyo'::text)` |
 
 **制約**
 

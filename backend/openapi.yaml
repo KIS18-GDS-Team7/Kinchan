@@ -40,8 +40,8 @@ info:
     - 入力の形式の誤り (必須の項目が無い、型が違う) には 400 (`VALIDATION_ERROR`) を返し、項目ごとの誤りを `field_errors` に入れる。
     - 保存に失敗したとき (UC の例外フロー「保存に失敗した」) などには 500 (`INTERNAL_ERROR`) を返す。どの操作も返しうるので、操作ごとには書かない。
 servers:
-  - url: /api
-    description: backend の API。配信元の host は platform が決める (#146)。
+  - url: /api/v1
+    description: backend の API の version 1。配信元の host は platform が決める (#146)。
 tags:
   - name: auth
     description: ログイン・ログアウト (UC-301・302)

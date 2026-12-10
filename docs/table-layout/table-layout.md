@@ -39,6 +39,7 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 - 制約の表の「親を消すとき」は Django の `on_delete` の動き。DB の外部キーに `ON DELETE` は付けていないので、SQL で直接親を消すとどの外部キーでも拒否される
 - **索引** の表の「種類」は UNIQUE 索引かどうか。「1 件まで」などの条件は UNIQUE 索引で保証する
 - 生成列の開始日時・終了日時は日本時間で作る。式に `AT TIME ZONE` を書かないと、書き込む接続の TimeZone で値が変わる (ADR-0072、[#152](https://github.com/KIS18-GDS-Team7/Kinchan/pull/152))
+- 列挙の値は、[詳細クラス図](../class/design-class-diagram-entity.puml) の列挙のメンバーの名前と同じ大文字で保存する (`CLOCK_IN`、`PENDING` など、[ADR-0076](../ADR/0076-upper-case-enum-values.md))
 - 日本語名は model の `verbose_name`。[設計クラス図](../class/design-class-diagram-entity.puml) の属性名に合わせてある
 
 ## 主キーの決め方
@@ -217,7 +218,7 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 | 2 | `password` | パスワード | varchar(128) |  |  |  |  |
 | 3 | `username` | ユーザーID | varchar(20) |  |  |  |  |
 | 4 | `name` | 氏名 | varchar(30) |  |  |  |  |
-| 5 | `attendance_status` | 勤務ステータス | varchar(20) |  | (アプリ) `off_duty` |  |  |
+| 5 | `attendance_status` | 勤務ステータス | varchar(20) |  | (アプリ) `OFF_DUTY` |  |  |
 | 6 | `deleted_at` | 削除日時 | timestamptz | ○ |  |  |  |
 | 7 | `organization_unit_id` | 所属 | bigint | ○ |  | FK→organization_unit |  |
 
@@ -228,7 +229,7 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 | `user_pkey` | 主キー | `PRIMARY KEY (id)` |
 | `user_username_key` | UNIQUE | `UNIQUE (username)` |
 | `user_organization_unit_id_37c423fe_fk_organization_unit_id` | 外部キー | `FOREIGN KEY (organization_unit_id) REFERENCES organization_unit(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: PROTECT (子があると親を消せない) |
-| `user_attendance_status_valid` | CHECK | `CHECK (((attendance_status)::text = ANY ((ARRAY['off_duty'::character varying, 'on_duty'::character varying, 'on_break'::character varying])::text[])))` |
+| `user_attendance_status_valid` | CHECK | `CHECK (((attendance_status)::text = ANY ((ARRAY['OFF_DUTY'::character varying, 'ON_DUTY'::character varying, 'ON_BREAK'::character varying])::text[])))` |
 | `user_name_not_blank` | CHECK | `CHECK ((NOT ((name)::text = ''::text)))` |
 | `user_user_id_format` | CHECK | `CHECK (((username)::text ~ '^[A-Za-z0-9._-]{4,20}$'::text))` |
 
@@ -287,7 +288,7 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 | `punch_pkey` | 主キー | `PRIMARY KEY (id)` |
 | `punch_attendance_record_id_cd027a06_fk_attendance_record_id` | 外部キー | `FOREIGN KEY (attendance_record_id) REFERENCES attendance_record(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: CASCADE (親を消すと一緒に消える) |
 | `punch_correction_history_i_cc4cb00e_fk_attendanc` | 外部キー | `FOREIGN KEY (correction_history_id) REFERENCES attendance_correction_history(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: PROTECT (子があると親を消せない) |
-| `punch_type_valid` | CHECK | `CHECK (((type)::text = ANY ((ARRAY['clock_in'::character varying, 'clock_out'::character varying, 'break_start'::character varying, 'break_end'::character varying])::text[])))` |
+| `punch_type_valid` | CHECK | `CHECK (((type)::text = ANY ((ARRAY['CLOCK_IN'::character varying, 'CLOCK_OUT'::character varying, 'BREAK_START'::character varying, 'BREAK_END'::character varying])::text[])))` |
 
 **索引** (制約が作るものを除く)
 
@@ -307,7 +308,7 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 | 2 | `target_date` | 対象日 | date |  |  |  |  |
 | 3 | `request_reason` | 申請理由 | text |  |  |  |  |
 | 4 | `submitted_at` | 送信日時 | timestamptz |  | (アプリ) 作成時刻 |  |  |
-| 5 | `status` | 処理状態 | varchar(20) |  | (アプリ) `pending` |  |  |
+| 5 | `status` | 処理状態 | varchar(20) |  | (アプリ) `PENDING` |  |  |
 | 6 | `rejection_reason` | 却下理由 | text |  |  |  |  |
 | 7 | `user_id` | 従業員 | bigint |  |  | FK→user |  |
 | 8 | `attendance_record_id` | 対象の勤怠記録 | bigint | ○ |  | FK→attendance_record |  |
@@ -321,8 +322,8 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 | `attendance_correction_request_record_matches` | 外部キー | `FOREIGN KEY (attendance_record_id, user_id, target_date) REFERENCES attendance_record(id, user_id, target_date)` — 親を消すとき: SET_NULL (親を消すと NULL になる) |
 | `attendance_correction_request_user_id_16e07657_fk_user_id` | 外部キー | `FOREIGN KEY (user_id) REFERENCES "user"(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: PROTECT (子があると親を消せない) |
 | `attendance_correction_request_reason_not_blank` | CHECK | `CHECK ((NOT (request_reason = ''::text)))` |
-| `attendance_correction_request_rejection_reason_only_when_reject` | CHECK | `CHECK ((((status)::text = 'rejected'::text) OR (rejection_reason = ''::text)))` |
-| `attendance_correction_request_status_valid` | CHECK | `CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'withdrawn'::character varying])::text[])))` |
+| `attendance_correction_request_rejection_reason_only_when_reject` | CHECK | `CHECK ((((status)::text = 'REJECTED'::text) OR (rejection_reason = ''::text)))` |
+| `attendance_correction_request_status_valid` | CHECK | `CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying, 'WITHDRAWN'::character varying])::text[])))` |
 
 **索引** (制約が作るものを除く)
 
@@ -330,7 +331,7 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 | --- | --- | --- |
 | `acr_by_status` | 索引 | `public.attendance_correction_request USING btree (status, target_date)` |
 | `attendance_correction_request_attendance_record_id_a6b2d282` | 索引 | `public.attendance_correction_request USING btree (attendance_record_id)` |
-| `attendance_correction_request_one_pending` | UNIQUE | `public.attendance_correction_request USING btree (user_id, target_date) WHERE ((status)::text = 'pending'::text)` |
+| `attendance_correction_request_one_pending` | UNIQUE | `public.attendance_correction_request USING btree (user_id, target_date) WHERE ((status)::text = 'PENDING'::text)` |
 | `attendance_correction_request_user_id_16e07657` | 索引 | `public.attendance_correction_request USING btree (user_id)` |
 
 ### `corrected_punch` (修正後の打刻)
@@ -350,7 +351,7 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 | --- | --- | --- |
 | `corrected_punch_pkey` | 主キー | `PRIMARY KEY (id)` |
 | `corrected_punch_request_id_b1f91f68_fk_attendanc` | 外部キー | `FOREIGN KEY (request_id) REFERENCES attendance_correction_request(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: CASCADE (親を消すと一緒に消える) |
-| `corrected_punch_type_valid` | CHECK | `CHECK (((type)::text = ANY ((ARRAY['clock_in'::character varying, 'clock_out'::character varying, 'break_start'::character varying, 'break_end'::character varying])::text[])))` |
+| `corrected_punch_type_valid` | CHECK | `CHECK (((type)::text = ANY ((ARRAY['CLOCK_IN'::character varying, 'CLOCK_OUT'::character varying, 'BREAK_START'::character varying, 'BREAK_END'::character varying])::text[])))` |
 
 **索引** (制約が作るものを除く)
 
@@ -414,7 +415,7 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 | 2 | `work_date` | 勤務日 | date |  |  |  |  |
 | 3 | `start_time` | 開始時刻 | time |  |  |  |  |
 | 4 | `end_time` | 終了時刻 | time |  |  |  |  |
-| 5 | `status` | 状態 | varchar(20) |  | (アプリ) `draft` |  |  |
+| 5 | `status` | 状態 | varchar(20) |  | (アプリ) `DRAFT` |  |  |
 | 6 | `deleted_at` | 削除日時 | timestamptz | ○ |  |  |  |
 | 7 | `user_id` | 従業員 | bigint |  |  | FK→user |  |
 | 8 | `start_at` | 開始日時 | timestamptz |  |  | 生成列 | `((work_date + start_time) AT TIME ZONE 'Asia/Tokyo'::text)` |
@@ -427,7 +428,7 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 | `shift_pkey` | 主キー | `PRIMARY KEY (id)` |
 | `shift_id_user_key` | UNIQUE | `UNIQUE (id, user_id)` |
 | `shift_user_id_da1605f4_fk_user_id` | 外部キー | `FOREIGN KEY (user_id) REFERENCES "user"(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: PROTECT (子があると親を消せない) |
-| `shift_status_valid` | CHECK | `CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'published'::character varying])::text[])))` |
+| `shift_status_valid` | CHECK | `CHECK (((status)::text = ANY ((ARRAY['DRAFT'::character varying, 'PUBLISHED'::character varying])::text[])))` |
 | `shift_times_differ` | CHECK | `CHECK ((NOT (start_time = end_time)))` |
 | `shift_no_overlap` | EXCLUDE | `EXCLUDE USING gist (user_id WITH =, tstzrange(start_at, end_at, '[)'::text) WITH &&) WHERE ((deleted_at IS NULL))` |
 
@@ -451,7 +452,7 @@ UNIQUE は「取り下げ」を除いた条件つきにする (ADR-0047)。
 | 3 | `preferred_start_time` | 希望開始時刻 | time |  |  |  |  |
 | 4 | `preferred_end_time` | 希望終了時刻 | time |  |  |  |  |
 | 5 | `submitted_at` | 送信日時 | timestamptz | ○ |  |  |  |
-| 6 | `status` | 処理状態 | varchar(20) |  | (アプリ) `draft` |  |  |
+| 6 | `status` | 処理状態 | varchar(20) |  | (アプリ) `DRAFT` |  |  |
 | 7 | `rejection_reason` | 却下理由 | text |  |  |  |  |
 | 8 | `shift_id` | 登録されたシフト | bigint | ○ |  | FK→shift |  |
 | 9 | `user_id` | 従業員 | bigint |  |  | FK→user |  |
@@ -464,17 +465,17 @@ UNIQUE は「取り下げ」を除いた条件つきにする (ADR-0047)。
 | `shift_preference_shift_id_key` | UNIQUE | `UNIQUE (shift_id)` |
 | `shift_preference_shift_id_1cc665f6_fk_shift_id` | 外部キー | `FOREIGN KEY (shift_id) REFERENCES shift(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: SET_NULL (親を消すと NULL になる) |
 | `shift_preference_user_id_83caac8f_fk_user_id` | 外部キー | `FOREIGN KEY (user_id) REFERENCES "user"(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: PROTECT (子があると親を消せない) |
-| `shift_preference_draft_not_submitted` | CHECK | `CHECK (((((status)::text = 'draft'::text) AND (submitted_at IS NULL)) OR ((NOT ((status)::text = 'draft'::text)) AND (submitted_at IS NOT NULL))))` |
-| `shift_preference_rejection_reason_only_when_rejected` | CHECK | `CHECK ((((status)::text = 'rejected'::text) OR (rejection_reason = ''::text)))` |
-| `shift_preference_shift_only_when_approved` | CHECK | `CHECK ((((status)::text = 'approved'::text) OR (shift_id IS NULL)))` |
-| `shift_preference_status_valid` | CHECK | `CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'withdrawn'::character varying])::text[])))` |
+| `shift_preference_draft_not_submitted` | CHECK | `CHECK (((((status)::text = 'DRAFT'::text) AND (submitted_at IS NULL)) OR ((NOT ((status)::text = 'DRAFT'::text)) AND (submitted_at IS NOT NULL))))` |
+| `shift_preference_rejection_reason_only_when_rejected` | CHECK | `CHECK ((((status)::text = 'REJECTED'::text) OR (rejection_reason = ''::text)))` |
+| `shift_preference_shift_only_when_approved` | CHECK | `CHECK ((((status)::text = 'APPROVED'::text) OR (shift_id IS NULL)))` |
+| `shift_preference_status_valid` | CHECK | `CHECK (((status)::text = ANY ((ARRAY['DRAFT'::character varying, 'PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying, 'WITHDRAWN'::character varying])::text[])))` |
 | `shift_preference_times_differ` | CHECK | `CHECK ((NOT (preferred_start_time = preferred_end_time)))` |
 
 **索引** (制約が作るものを除く)
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `shift_preference_one_per_date` | UNIQUE | `public.shift_preference USING btree (user_id, preferred_date) WHERE (NOT ((status)::text = 'withdrawn'::text))` |
+| `shift_preference_one_per_date` | UNIQUE | `public.shift_preference USING btree (user_id, preferred_date) WHERE (NOT ((status)::text = 'WITHDRAWN'::text))` |
 | `shift_preference_user_id_83caac8f` | 索引 | `public.shift_preference USING btree (user_id)` |
 
 ### `shift_reschedule_request` (シフト日時変更申請)
@@ -489,7 +490,7 @@ UNIQUE は「取り下げ」を除いた条件つきにする (ADR-0047)。
 | 4 | `new_end_time` | 変更後終了時刻 | time |  |  |  |  |
 | 5 | `request_reason` | 申請理由 | text |  |  |  |  |
 | 6 | `submitted_at` | 送信日時 | timestamptz |  | (アプリ) 作成時刻 |  |  |
-| 7 | `status` | 処理状態 | varchar(20) |  | (アプリ) `pending` |  |  |
+| 7 | `status` | 処理状態 | varchar(20) |  | (アプリ) `PENDING` |  |  |
 | 8 | `rejection_reason` | 却下理由 | text |  |  |  |  |
 | 9 | `shift_id` | 対象のシフト | bigint |  |  | FK→shift |  |
 
@@ -500,15 +501,15 @@ UNIQUE は「取り下げ」を除いた条件つきにする (ADR-0047)。
 | `shift_reschedule_request_pkey` | 主キー | `PRIMARY KEY (id)` |
 | `shift_reschedule_request_shift_id_3e9635ba_fk_shift_id` | 外部キー | `FOREIGN KEY (shift_id) REFERENCES shift(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: PROTECT (子があると親を消せない) |
 | `shift_reschedule_request_reason_not_blank` | CHECK | `CHECK ((NOT (request_reason = ''::text)))` |
-| `shift_reschedule_request_rejection_reason_only_when_rejected` | CHECK | `CHECK ((((status)::text = 'rejected'::text) OR (rejection_reason = ''::text)))` |
-| `shift_reschedule_request_status_valid` | CHECK | `CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'withdrawn'::character varying])::text[])))` |
+| `shift_reschedule_request_rejection_reason_only_when_rejected` | CHECK | `CHECK ((((status)::text = 'REJECTED'::text) OR (rejection_reason = ''::text)))` |
+| `shift_reschedule_request_status_valid` | CHECK | `CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'APPROVED'::character varying, 'REJECTED'::character varying, 'WITHDRAWN'::character varying])::text[])))` |
 | `shift_reschedule_request_times_differ` | CHECK | `CHECK ((NOT (new_start_time = new_end_time)))` |
 
 **索引** (制約が作るものを除く)
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `shift_reschedule_request_one_pending` | UNIQUE | `public.shift_reschedule_request USING btree (shift_id) WHERE ((status)::text = 'pending'::text)` |
+| `shift_reschedule_request_one_pending` | UNIQUE | `public.shift_reschedule_request USING btree (shift_id) WHERE ((status)::text = 'PENDING'::text)` |
 | `shift_reschedule_request_shift_id_3e9635ba` | 索引 | `public.shift_reschedule_request USING btree (shift_id)` |
 | `srr_by_status` | 索引 | `public.shift_reschedule_request USING btree (status)` |
 

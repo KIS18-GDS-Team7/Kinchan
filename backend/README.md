@@ -18,7 +18,8 @@ backend は API だけを提供し、画面は frontend が描画する (ADR-007
 - 列挙の値は、詳細クラス図の列挙のメンバーの名前と同じ大文字で書く (`CLOCK_IN` など)。DB に保存する値 ([テーブルレイアウト](../docs/table-layout/table-layout.md)) とも同じである ([ADR-0076](../docs/ADR/0076-upper-case-enum-values.md))。
 - 保存せずに検証だけを行う要求、確認のための内容の要求、入力を始めるための要求は、API の操作にしない。状態を変える操作が、権限・対象・入力・状態を検査する (ADR-0075)。
 - 要求を受け付けない場合は、状態コードと、理由を表す `code` を返す。操作ごとの `code` は、UC の Alt と事前条件から決めて、操作の `description` に挙げる。`message` は開発者が原因を調べるためのもので、画面にそのまま表示しない ([ADR-0078](../docs/ADR/0078-error-responses.md))。
-- 詳細クラス図の操作に引数がそのまま対応する要求から書く。まだ書いていないものは、`openapi.yaml` の `info.description` に挙げる。
+- 取得の操作は、詳細クラス図のエンティティごとに置き、エンティティの属性を返す。画面ごとには置かない。一覧の条件は、詳細クラス図の検索の操作の引数と同じ名前で渡す ([ADR-0079](../docs/ADR/0079-fetch-operations-per-entity.md))。
+- まだ書いていないものは、`openapi.yaml` の `info.description` に挙げる。
 
 ## 確かめ方
 

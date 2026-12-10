@@ -23,7 +23,24 @@ info:
 
     - シーケンス図で、制御が画面に完了だけを渡す要求は、応答に本文を持たない。登録は `201`、それ以外は `204` を返す。
     - 制御が画面に結果を渡す要求は、その内容を応答の本文で返す。
+    - 取得の操作は、`200` と本文を返す。形は、次の「取得」に書く。
     - 受け付けない場合の応答は、次の「受け付けない場合」に書く。
+
+    ## 取得
+
+    - 取得の操作は、詳細クラス図のエンティティごとに置く。画面ごとには置かない (ADR-0079)。1 つの画面が複数のエンティティを提示する場合は、画面が複数の操作を呼んで組み立てる。
+    - 応答のプロパティの名前は、詳細クラス図の属性の名前とする。引数の無い判定と計算の操作 (`is_worked`、`break_minutes` など) は、操作と同じ名前のプロパティで返す。パスワードは返さない。
+    - 他のエンティティへの関連は、関連先の ID で返す。プロパティの名前は、要求と同じく、関連先を表す名前とする (`shift` など)。
+      - ユーザーと所属単位への関連は、ID と名前の組 (`UserRef`、`OrganizationUnit`) で返す。ユーザーの一覧を取得できない操作者にも、UC が提示する氏名を返すためである。
+      - 自分の ID で取得する操作が無いもの (打刻、修正後の打刻、シフト変更履歴) は、関連元の応答に含めて返す。
+    - 一覧の条件は、詳細クラス図の検索の操作 (`list_users`、`list_shifts` など) の引数と同じ名前のクエリで渡す。渡さない条件では絞らない。複数の値を取るものは、同じ名前を繰り返して渡す (`statuses=PENDING&statuses=REJECTED`)。
+    - UC が最初に提示するとしている範囲 (「未処理」だけ、当月、受付期間中の対象期間) は、画面が条件として渡す。
+    - 一覧は、操作するユーザーの範囲 (本人、所属単位、管理先) にあるものだけを返す。条件が範囲の外を指している場合は、エラーにせず、当たるものが無いものとして扱う。
+    - 一覧は、削除済みユーザーのものを、`include_deleted` を渡したときだけ返す。1 件の取得は、範囲にあれば、削除済みユーザーのものも返す。
+    - 条件に当たるものが無い場合は、空の一覧を `200` で返す (各 UC の「存在しなかった場合」の Alt)。
+    - 各操作の説明に、出典の UC とシーケンス図の要求の文面、対応する詳細クラス図の検索の操作を書く。
+    - 取得の UC には例外フロー (Ex) が無い。取得に失敗した場合の応答は TBD。
+    - 並び順とページ分けは TBD。UC に定義が無い。
 
     ## 受け付けない場合
 
@@ -47,16 +64,17 @@ info:
     - `code` は、理由を区別する値である。画面は `code` で表示を分ける。操作ごとの `code` は、各操作の説明に挙げる。UC の Alt のうち、提示だけして先に進むものは、受け付けない理由にしない。
     - `message` は、開発者が原因を調べるための説明である。画面にそのまま表示しない。例外の内容や SQL など、内部の情報を入れない。
     - 1 つの応答で返す理由は 1 つである。
-    - 重複しているシフトなど、理由に関わるデータを本文に含めるかは TBD。取得の応答の形を決めてから決める。
+    - 重複しているシフトなど、理由に関わるデータを本文に含めるかは TBD。
 
     ## パス
 
     パスの先頭で、操作の対象の範囲を分ける。
 
     - `/me`: ログインしているユーザー自身。従業員としての操作。
+    - `/me/organization-unit`: ログインしているユーザーの所属単位。
     - `/managed`: ログインしているユーザーの管理先。勤怠管理者としての操作。
     - `/users`、`/organization-units`: マスタ管理者としての操作。
-    - `/<対象>/{id}`: 1 件のシフト・シフト希望・申請への操作。
+    - `/<対象>/{id}`: 1 件のシフト・シフト希望・申請・勤怠記録への操作。
 
     ## API の操作にしないもの
 
@@ -67,12 +85,15 @@ info:
 
     ## まだ書いていないもの
 
-    いまは、状態を変える要求のうち、詳細クラス図の操作に引数がそのまま対応するものだけを書いている。次のものは TBD。
+    状態を変える要求は、詳細クラス図の操作に引数がそのまま対応するものだけを書いている。次のものは TBD。
 
-    - 一覧の取得と、1 件の取得。確認の画面と入力の画面が使う項目を含む。
     - シフト希望の送信と下書きとしての保存 (UC-307)。対象期間の各日をまとめて受け取る形が決まっていない。
     - シフトの公開 (UC-216)。管理先と対象期間の指定の形が決まっていない。
-    - ログインとログアウト (UC-301・UC-302)、認証の方式。ログインに失敗した場合の応答を含む。
+    - ログインとログアウト (UC-301・UC-302)、認証の方式。ログインに失敗した場合の応答と、ログインしているユーザー自身の情報 (権限、所属、勤務ステータス) の取得を含む。
+    - 制御が求めて画面に渡す判定と集計。backend が値として返すか、画面が取得したデータから求めるかが決まっていない。
+      - 勤務実態の、遅刻・早退・欠勤・打刻漏れの判定、期間の合計、残業時間、36 協定の警告 (UC-211)。CSV ファイルへの出力 (UC-211 備考8) を含む。
+      - 勤怠修正申請の修正後の打刻の一覧と、対象日のシフトとの矛盾の判定 (UC-207)。
+      - シフト日時変更申請の変更後の日時と、同じ従業員の他のシフトとの重複の判定 (UC-212)。
 servers:
   - url: /api/v1
     description: backend の API の version 1。配信元の host は platform が決める (#146)。
@@ -95,6 +116,8 @@ tags:
     description: UC-207・UC-208・UC-209
   - name: 勤怠修正制御
     description: UC-210
+  - name: 勤務実態制御
+    description: UC-211
   - name: シフト日時変更承認制御
     description: UC-212・UC-213・UC-214
   - name: 対象期間制御
@@ -105,10 +128,86 @@ tags:
     description: UC-306・UC-310・UC-314
   - name: シフト希望制御
     description: UC-307・UC-311・UC-315
+  - name: シフト表示制御
+    description: UC-308
   - name: シフト日時変更申請制御
     description: UC-309・UC-316・UC-318
+  - name: 勤怠記録制御
+    description: UC-313
+  - name: 通知制御
+    description: UC-317
 paths:
   /users:
+    get:
+      tags:
+        - ユーザー管理制御
+        - 権限制御
+        - 所属制御
+        - 管理先制御
+      operationId: listUsers
+      summary: ユーザーの一覧を取得する
+      description: |
+        UC-107 の「ユーザーの一覧を要求する」と「条件に合うユーザーの一覧を要求する(氏名, ユーザーID, 権限, 所属, 削除済みユーザーを含めるか)」。
+        UC-102〜UC-106 と UC-109 の「ユーザーの一覧を要求する」。
+
+        詳細クラス図の操作: `User.list_users`。
+        氏名とユーザーID を、全体が一致するもので探すか、一部が一致するもので探すかは TBD (UC-107 に定義が無い)。
+
+        範囲: マスタ管理者。すべてのユーザー。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `400` | `INVALID_INPUT` | クエリの値が誤っている。 |
+        | `403` | `FORBIDDEN` | 操作するユーザーがマスタ管理者権限を持たない。 |
+      parameters:
+        - name: name
+          in: query
+          description: 氏名。
+          schema:
+            type: string
+        - name: username
+          in: query
+          description: ユーザーID。
+          schema:
+            type: string
+        - name: organization_unit
+          in: query
+          description: 所属している所属単位の ID。
+          schema:
+            $ref: '#/components/schemas/Id'
+        - name: is_master_data_manager
+          in: query
+          description: マスタ管理者権限を持つか。
+          schema:
+            type: boolean
+        - name: is_attendance_manager
+          in: query
+          description: 勤怠管理者権限を持つか。
+          schema:
+            type: boolean
+        - name: include_deleted
+          in: query
+          description: 削除済みユーザーを含めるか (UC-107 Alt-3)。
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: 条件に合うユーザーの一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
     post:
       tags:
         - ユーザー管理制御
@@ -167,6 +266,39 @@ paths:
   /users/{id}:
     parameters:
       - $ref: '#/components/parameters/UserId'
+    get:
+      tags:
+        - ユーザー管理制御
+        - 権限制御
+        - 所属制御
+        - 管理先制御
+      operationId: getUser
+      summary: ユーザーを 1 件取得する
+      description: |
+        UC-107 の「ユーザーの詳細を要求する(ユーザー)」、UC-102 の「対象のユーザーのユーザー情報を要求する(ユーザー)」。
+        UC-104〜UC-106 と UC-109 で、対象のユーザーの現在の権限・所属・管理先を読むのにも使う。
+
+        範囲: マスタ管理者。すべてのユーザー。削除済みユーザーも返す (UC-107 メインフロー 4)。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `403` | `FORBIDDEN` | 操作するユーザーがマスタ管理者権限を持たない。 |
+        | `404` | `NOT_FOUND` | 対象のユーザーが無い。 |
+      responses:
+        '200':
+          description: ユーザー。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
     delete:
       tags:
         - ユーザー管理制御
@@ -406,6 +538,37 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
   /organization-units:
+    get:
+      tags:
+        - 所属制御
+        - 管理先制御
+      operationId: listOrganizationUnits
+      summary: 所属単位の一覧を取得する
+      description: |
+        UC-105・UC-106 の所属の入力と、UC-109 の管理先の入力で、制御が画面に渡す「登録されている所属単位」。
+
+        詳細クラス図に、対応する検索の操作は無い。条件の無い、すべての所属単位の取得である。
+
+        範囲: マスタ管理者。すべての所属単位。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `403` | `FORBIDDEN` | 操作するユーザーがマスタ管理者権限を持たない。 |
+      responses:
+        '200':
+          description: 所属単位の一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrganizationUnit'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
     post:
       tags:
         - 所属単位制御
@@ -449,7 +612,115 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
+  /managed/organization-units:
+    get:
+      tags:
+        - 対象期間制御
+        - シフト制御
+      operationId: listManagedOrganizationUnits
+      summary: 自分の管理先の一覧を取得する
+      description: |
+        UC-215 の「アクターの管理先を要求する」、UC-216 の「管理先と対象期間を要求する」のうち、管理先。
+
+        詳細クラス図では、`AttendanceManager` から `OrganizationUnit` への関連をたどる取得である。
+
+        範囲: 勤怠管理者。操作するユーザーに割り当てられた管理先。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `403` | `FORBIDDEN` | 操作するユーザーが勤怠管理者権限を持たない。 |
+      responses:
+        '200':
+          description: 管理先の一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrganizationUnit'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /managed/users:
+    get:
+      tags:
+        - 勤怠修正制御
+        - 勤務実態制御
+        - シフト制御
+      operationId: listManagedUsers
+      summary: 管理先の従業員の一覧を取得する
+      description: |
+        UC-210 と UC-211 の「管理先の従業員を要求する」。UC-201 の「シフトの登録を要求する」で、制御が画面に渡す管理先の従業員の一覧。
+        UC-211 の「勤務実態を要求する(従業員, 期間)」のうち、現在の勤務ステータス。
+
+        詳細クラス図の操作: `AttendanceManager.list_managed_users`。
+
+        範囲: 勤怠管理者。管理先を所属とする従業員。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `400` | `INVALID_INPUT` | クエリの値が誤っている。 |
+        | `403` | `FORBIDDEN` | 操作するユーザーが勤怠管理者権限を持たない。 |
+      parameters:
+        - $ref: '#/components/parameters/ManagedOrganizationUnit'
+        - $ref: '#/components/parameters/IncludeDeleted'
+      responses:
+        '200':
+          description: 管理先の従業員の一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ManagedUser'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /managed/shift-preference-periods:
+    get:
+      tags:
+        - シフト制御
+        - シフト希望承認制御
+      operationId: listManagedShiftPreferencePeriods
+      summary: 管理先に登録された対象期間・受付期間の一覧を取得する
+      description: |
+        UC-216 の「管理先と対象期間を要求する」のうち、対象期間。UC-204 の詳細に載せる対象期間を読むのにも使う。
+
+        詳細クラス図では、`OrganizationUnit` から `ShiftPreferencePeriod` への関連をたどる取得である。
+
+        範囲: 勤怠管理者。操作するユーザーの管理先に登録されたもの。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `400` | `INVALID_INPUT` | クエリの値が誤っている。 |
+        | `403` | `FORBIDDEN` | 操作するユーザーが勤怠管理者権限を持たない。 |
+      parameters:
+        - $ref: '#/components/parameters/ManagedOrganizationUnit'
+      responses:
+        '200':
+          description: 対象期間・受付期間の一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShiftPreferencePeriod'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
     post:
       tags:
         - 対象期間制御
@@ -515,7 +786,87 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
+  /me/organization-unit/shift-preference-periods:
+    get:
+      tags:
+        - シフト希望制御
+        - シフト表示制御
+      operationId: listMyShiftPreferencePeriods
+      summary: 自分の所属単位に登録された対象期間・受付期間の一覧を取得する
+      description: |
+        UC-311 の「シフト希望の一覧を要求する」と UC-308 の「シフトの一覧を要求する」のうち、対象期間と受付期間。
+        UC-307 の「シフト希望の入力を要求する(対象期間)」で、受付期間中かを読むのにも使う。
+
+        詳細クラス図では、`OrganizationUnit` から `ShiftPreferencePeriod` への関連をたどる取得である。
+        対象期間が登録されていなければ、空の一覧を返す (UC-308 Alt-3、UC-311 Alt-3)。
+
+        範囲: 操作するユーザーの所属単位に登録されたもの。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `403` | `ORGANIZATION_UNIT_NOT_SET` | 操作するユーザーの所属が設定されていない (UC-308・UC-311 事前条件)。 |
+      responses:
+        '200':
+          description: 対象期間・受付期間の一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShiftPreferencePeriod'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /managed/shifts:
+    get:
+      tags:
+        - シフト制御
+        - シフト希望承認制御
+      operationId: listManagedShifts
+      summary: 管理先の従業員のシフトの一覧を取得する
+      description: |
+        UC-202 と UC-203 の「管理先の従業員のシフトを要求する」、UC-216 の「公開するシフトを要求する(管理先, 対象期間)」。
+        UC-204 の詳細に載せる、希望日に登録済みの同じ所属単位のシフトを読むのにも使う。
+
+        詳細クラス図の操作: `Shift.list_shifts`。下書きのシフトも返す。削除済みのシフトは返さない。期間は、勤務日で絞る。
+
+        範囲: 勤怠管理者。管理先の従業員のシフト。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `400` | `INVALID_INPUT` | クエリの値が誤っている。期間の開始日が終了日より後である場合を含む。 |
+        | `403` | `FORBIDDEN` | 操作するユーザーが勤怠管理者権限を持たない。 |
+      parameters:
+        - $ref: '#/components/parameters/ManagedUsers'
+        - $ref: '#/components/parameters/ManagedOrganizationUnit'
+        - $ref: '#/components/parameters/IncludeDeleted'
+        - $ref: '#/components/parameters/PeriodStart'
+        - $ref: '#/components/parameters/PeriodEnd'
+        - name: status
+          in: query
+          description: 状態。渡さなければ、状態では絞らない。
+          schema:
+            $ref: '#/components/schemas/ShiftStatus'
+      responses:
+        '200':
+          description: 条件に合うシフトの一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Shift'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
     post:
       tags:
         - シフト制御
@@ -578,9 +929,118 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
+  /me/shifts:
+    get:
+      tags:
+        - 勤怠記録制御
+      operationId: listMyShifts
+      summary: 自分の公開済みのシフトの一覧を取得する
+      description: |
+        UC-313 の「勤怠記録の一覧を要求する(当月)」と「条件に合う勤怠記録の一覧を要求する(期間)」のうち、日ごとの公開済みのシフト。
+
+        詳細クラス図の操作: `Shift.list_shifts`。状態が `PUBLISHED` のシフトだけを返す (UC-313 備考4)。期間は、勤務日で絞る。
+
+        範囲: 操作するユーザー自身の公開済みのシフト。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `400` | `INVALID_INPUT` | クエリの値が誤っている。期間の開始日が終了日より後である場合を含む (UC-313 Alt-3)。 |
+        | `403` | `ORGANIZATION_UNIT_NOT_SET` | 操作するユーザーの所属が設定されていない (UC-313 事前条件)。 |
+      parameters:
+        - $ref: '#/components/parameters/PeriodStart'
+        - $ref: '#/components/parameters/PeriodEnd'
+      responses:
+        '200':
+          description: 条件に合うシフトの一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Shift'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /me/organization-unit/shifts:
+    get:
+      tags:
+        - シフト表示制御
+      operationId: listOrganizationUnitShifts
+      summary: 自分の所属単位の従業員の公開済みのシフトの一覧を取得する
+      description: |
+        UC-308 の「シフトの一覧を要求する」と「シフトの一覧を要求する(対象期間)」。
+
+        詳細クラス図の操作: `Shift.list_shifts`。状態が `PUBLISHED` のシフトだけを返す (UC-308 備考1)。期間は、勤務日で絞る。
+
+        範囲: 操作するユーザーの所属単位の従業員のシフト。操作するユーザー自身のシフトを含む (UC-308 備考3)。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `400` | `INVALID_INPUT` | クエリの値が誤っている。期間の開始日が終了日より後である場合を含む。 |
+        | `403` | `ORGANIZATION_UNIT_NOT_SET` | 操作するユーザーの所属が設定されていない (UC-308 事前条件)。 |
+      parameters:
+        - $ref: '#/components/parameters/PeriodStart'
+        - $ref: '#/components/parameters/PeriodEnd'
+      responses:
+        '200':
+          description: 条件に合うシフトの一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Shift'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /shifts/{id}:
     parameters:
       - $ref: '#/components/parameters/ShiftId'
+    get:
+      tags:
+        - シフト表示制御
+        - シフト制御
+      operationId: getShift
+      summary: シフトを 1 件取得する
+      description: |
+        UC-308 の「シフトの詳細を要求する(シフト)」。
+        シフト希望・シフト日時変更申請・通知が指すシフトを読むのにも使う。
+
+        範囲: 次のシフト。
+
+        - 操作するユーザー自身の、公開済みのシフト。
+        - 操作するユーザーの所属単位の従業員の、公開済みのシフト (UC-308 備考3)。
+        - 管理先の従業員のシフト。下書きを含む。
+
+        削除済みのシフトは、そのシフトの従業員自身と、その従業員を管理先に持つ勤怠管理者にだけ返す。
+        シフト日時変更申請の対象のシフトが削除済みの場合に、申請の内容を読めるようにするためである (UC-213 Alt-2)。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `404` | `NOT_FOUND` | 対象のシフトが無い、または操作するユーザーの範囲に無い。 |
+      responses:
+        '200':
+          description: シフト。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shift'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
     put:
       tags:
         - シフト制御
@@ -670,6 +1130,130 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
+  /managed/shift-preferences:
+    get:
+      tags:
+        - シフト希望承認制御
+      operationId: listManagedShiftPreferences
+      summary: 管理先の従業員のシフト希望の一覧を取得する
+      description: |
+        UC-204 の「シフト希望の一覧を要求する」と「条件に合う一覧を要求する(期間, 従業員, 処理状態, 管理先, 削除済みユーザーを含めるか)」。
+
+        詳細クラス図の操作: `ShiftPreference.list_preferences`。期間は、希望日で絞る (UC-204 備考3)。
+        処理状態が `DRAFT` のシフト希望は返さない (UC-204 備考2)。
+
+        範囲: 勤怠管理者。管理先の従業員のシフト希望。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `400` | `INVALID_INPUT` | クエリの値が誤っている。期間の開始日が終了日より後である場合を含む (UC-204 Alt-3)。 |
+        | `403` | `FORBIDDEN` | 操作するユーザーが勤怠管理者権限を持たない。 |
+      parameters:
+        - $ref: '#/components/parameters/ManagedUsers'
+        - $ref: '#/components/parameters/ManagedOrganizationUnit'
+        - $ref: '#/components/parameters/IncludeDeleted'
+        - $ref: '#/components/parameters/PeriodStart'
+        - $ref: '#/components/parameters/PeriodEnd'
+        - name: statuses
+          in: query
+          description: 処理状態。渡したものだけを返す。渡さなければ、処理状態では絞らない。`DRAFT` を渡しても、下書きは返さない。
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/ShiftPreferenceStatus'
+      responses:
+        '200':
+          description: 条件に合うシフト希望の一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShiftPreference'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /me/shift-preferences:
+    get:
+      tags:
+        - シフト希望制御
+      operationId: listMyShiftPreferences
+      summary: 自分のシフト希望の一覧を取得する
+      description: |
+        UC-311 の「シフト希望の一覧を要求する」と「シフト希望の一覧を要求する(対象期間)」。
+        UC-307 の「シフト希望の入力を要求する(対象期間)」で、対象期間のシフト希望を読むのにも使う。
+
+        詳細クラス図の操作: `ShiftPreference.list_preferences`。期間は、希望日で絞る。
+        処理状態が `DRAFT` のシフト希望も返す (UC-311 備考1)。
+
+        範囲: 操作するユーザー自身のシフト希望。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `400` | `INVALID_INPUT` | クエリの値が誤っている。期間の開始日が終了日より後である場合を含む。 |
+        | `403` | `ORGANIZATION_UNIT_NOT_SET` | 操作するユーザーの所属が設定されていない (UC-311 事前条件)。 |
+      parameters:
+        - $ref: '#/components/parameters/PeriodStart'
+        - $ref: '#/components/parameters/PeriodEnd'
+        - name: statuses
+          in: query
+          description: 処理状態。渡したものだけを返す。渡さなければ、処理状態では絞らない。
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/ShiftPreferenceStatus'
+      responses:
+        '200':
+          description: 条件に合うシフト希望の一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShiftPreference'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /shift-preferences/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ShiftPreferenceId'
+    get:
+      tags:
+        - シフト希望制御
+        - シフト希望承認制御
+      operationId: getShiftPreference
+      summary: シフト希望を 1 件取得する
+      description: |
+        UC-311 と UC-204 の「シフト希望の詳細を要求する(シフト希望)」。通知が指すシフト希望を読むのにも使う。
+
+        範囲: 操作するユーザー自身のシフト希望 (下書きを含む) と、管理先の従業員のシフト希望 (下書きを除く)。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `404` | `NOT_FOUND` | 対象のシフト希望が無い、または操作するユーザーの範囲に無い。 |
+      responses:
+        '200':
+          description: シフト希望。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftPreference'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /shift-preferences/{id}/approve:
     parameters:
       - $ref: '#/components/parameters/ShiftPreferenceId'
@@ -845,7 +1429,99 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
+  /managed/attendance-correction-requests:
+    get:
+      tags:
+        - 勤怠修正承認制御
+      operationId: listManagedAttendanceCorrectionRequests
+      summary: 管理先の従業員の勤怠修正申請の一覧を取得する
+      description: |
+        UC-207 の「勤怠修正申請の一覧を要求する」と「条件に合う一覧を要求する(期間, 従業員, 処理状態, 管理先, 削除済みユーザーを含めるか)」。
+
+        詳細クラス図の操作: `AttendanceCorrectionRequest.list_requests`。期間は、対象日で絞る (UC-207 備考4)。
+
+        範囲: 勤怠管理者。管理先の従業員の勤怠修正申請。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `400` | `INVALID_INPUT` | クエリの値が誤っている。期間の開始日が終了日より後である場合を含む (UC-207 Alt-3)。 |
+        | `403` | `FORBIDDEN` | 操作するユーザーが勤怠管理者権限を持たない。 |
+      parameters:
+        - $ref: '#/components/parameters/ManagedUsers'
+        - $ref: '#/components/parameters/ManagedOrganizationUnit'
+        - $ref: '#/components/parameters/IncludeDeleted'
+        - $ref: '#/components/parameters/PeriodStart'
+        - $ref: '#/components/parameters/PeriodEnd'
+        - name: statuses
+          in: query
+          description: 処理状態。渡したものだけを返す。渡さなければ、処理状態では絞らない。
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/AttendanceCorrectionRequestStatus'
+      responses:
+        '200':
+          description: 条件に合う勤怠修正申請の一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AttendanceCorrectionRequest'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /me/attendance-correction-requests:
+    get:
+      tags:
+        - 勤怠修正申請制御
+        - 勤怠記録制御
+      operationId: listMyAttendanceCorrectionRequests
+      summary: 自分の勤怠修正申請の一覧を取得する
+      description: |
+        UC-310 の「勤怠修正申請の一覧を要求する」と「条件に合う一覧を要求する(期間, 処理状態)」。
+        UC-313 の一覧に載せる、その日を対象日とする勤怠修正申請の処理状態を読むのにも使う。
+
+        詳細クラス図の操作: `AttendanceCorrectionRequest.list_requests`。期間は、対象日で絞る (UC-310 備考4)。
+
+        範囲: 操作するユーザー自身の勤怠修正申請。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `400` | `INVALID_INPUT` | クエリの値が誤っている。期間の開始日が終了日より後である場合を含む (UC-310 Alt-3)。 |
+        | `403` | `ORGANIZATION_UNIT_NOT_SET` | 操作するユーザーの所属が設定されていない (UC-310 事前条件)。 |
+      parameters:
+        - $ref: '#/components/parameters/PeriodStart'
+        - $ref: '#/components/parameters/PeriodEnd'
+        - name: statuses
+          in: query
+          description: 処理状態。渡したものだけを返す。渡さなければ、処理状態では絞らない。
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/AttendanceCorrectionRequestStatus'
+      responses:
+        '200':
+          description: 条件に合う勤怠修正申請の一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AttendanceCorrectionRequest'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
     post:
       tags:
         - 勤怠修正申請制御
@@ -883,7 +1559,7 @@ paths:
                 corrected_punches:
                   type: array
                   items:
-                    $ref: '#/components/schemas/PunchInput'
+                    $ref: '#/components/schemas/Punch'
                   description: 修正後の打刻の一覧。空でもよいかは TBD (UC-306 に定義が無い)。
                 request_reason:
                   type: string
@@ -905,6 +1581,35 @@ paths:
   /attendance-correction-requests/{id}:
     parameters:
       - $ref: '#/components/parameters/AttendanceCorrectionRequestId'
+    get:
+      tags:
+        - 勤怠修正申請制御
+        - 勤怠修正承認制御
+      operationId: getAttendanceCorrectionRequest
+      summary: 勤怠修正申請を 1 件取得する
+      description: |
+        UC-310 と UC-207 の「勤怠修正申請の詳細を要求する(勤怠修正申請)」。通知が指す勤怠修正申請を読むのにも使う。
+
+        修正後の打刻の一覧が対象日のシフトと矛盾しているかの判定と、シフトとの差 (UC-207 メインフロー 5・6、Alt-5) は返さない。TBD。
+
+        範囲: 操作するユーザー自身の勤怠修正申請と、管理先の従業員の勤怠修正申請。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `404` | `NOT_FOUND` | 対象の勤怠修正申請が無い、または操作するユーザーの範囲に無い。 |
+      responses:
+        '200':
+          description: 勤怠修正申請。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceCorrectionRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
     put:
       tags:
         - 勤怠修正申請制御
@@ -937,7 +1642,7 @@ paths:
                 corrected_punches:
                   type: array
                   items:
-                    $ref: '#/components/schemas/PunchInput'
+                    $ref: '#/components/schemas/Punch'
                   description: 修正後の打刻の一覧。空でもよいかは TBD (UC-306 に定義が無い)。
                 request_reason:
                   type: string
@@ -1067,6 +1772,177 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
+  /managed/attendance-records:
+    get:
+      tags:
+        - 勤務実態制御
+        - 勤怠修正制御
+      operationId: listManagedAttendanceRecords
+      summary: 管理先の従業員の勤怠記録の一覧を取得する
+      description: |
+        UC-211 の「勤務実態を要求する(従業員, 期間)」のうち、日ごとの勤務 (各打刻、休憩時間、勤務時間)。
+        UC-210 の「勤怠記録を要求する(従業員, 対象日)」のうち、対象日の勤怠記録。
+
+        詳細クラス図の操作: `AttendanceRecord.list_by_period`。期間は、対象日で絞る。
+        遅刻・早退・欠勤・打刻漏れの判定、期間の合計、残業時間、36 協定の警告 (UC-211 メインフロー 5・6・9・10) は返さない。TBD。
+
+        範囲: 勤怠管理者。管理先の従業員の勤怠記録。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `400` | `INVALID_INPUT` | クエリの値が誤っている。期間の開始日が終了日より後である場合を含む (UC-211 Alt-2)。 |
+        | `403` | `FORBIDDEN` | 操作するユーザーが勤怠管理者権限を持たない。 |
+      parameters:
+        - $ref: '#/components/parameters/ManagedUsers'
+        - $ref: '#/components/parameters/ManagedOrganizationUnit'
+        - $ref: '#/components/parameters/IncludeDeleted'
+        - name: period_start
+          in: query
+          required: true
+          description: 期間の開始日。
+          schema:
+            type: string
+            format: date
+        - name: period_end
+          in: query
+          required: true
+          description: 期間の終了日。
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: 条件に合う勤怠記録の一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AttendanceRecord'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /me/attendance-records:
+    get:
+      tags:
+        - 勤怠記録制御
+        - 勤怠修正申請制御
+      operationId: listMyAttendanceRecords
+      summary: 自分の勤怠記録の一覧を取得する
+      description: |
+        UC-313 の「勤怠記録の一覧を要求する(当月)」と「条件に合う勤怠記録の一覧を要求する(期間)」のうち、日ごとの勤怠記録。
+        UC-306 の「勤怠修正申請の入力を要求する(対象日)」と、UC-310 の詳細に載せる、対象日の勤怠記録を読むのにも使う。
+
+        詳細クラス図の操作: `AttendanceRecord.list_by_period`。期間は、対象日で絞る (UC-313 備考1)。
+
+        範囲: 操作するユーザー自身の勤怠記録。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `400` | `INVALID_INPUT` | クエリの値が誤っている。期間の開始日が終了日より後である場合を含む (UC-313 Alt-3)。 |
+        | `403` | `ORGANIZATION_UNIT_NOT_SET` | 操作するユーザーの所属が設定されていない (UC-313 事前条件)。 |
+      parameters:
+        - name: period_start
+          in: query
+          required: true
+          description: 期間の開始日。
+          schema:
+            type: string
+            format: date
+        - name: period_end
+          in: query
+          required: true
+          description: 期間の終了日。
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: 条件に合う勤怠記録の一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AttendanceRecord'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /attendance-records/{id}:
+    parameters:
+      - $ref: '#/components/parameters/AttendanceRecordId'
+    get:
+      tags:
+        - 勤怠記録制御
+        - 勤怠修正制御
+      operationId: getAttendanceRecord
+      summary: 勤怠記録を 1 件取得する
+      description: |
+        UC-313 の「勤怠記録の詳細を要求する(日)」のうち、打刻の一覧、休憩時間、勤務時間。
+        勤怠修正申請・通知が指す勤怠記録を読むのにも使う。
+
+        範囲: 操作するユーザー自身の勤怠記録と、管理先の従業員の勤怠記録。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `404` | `NOT_FOUND` | 対象の勤怠記録が無い、または操作するユーザーの範囲に無い。 |
+      responses:
+        '200':
+          description: 勤怠記録。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceRecord'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /attendance-records/{id}/correction-histories:
+    parameters:
+      - $ref: '#/components/parameters/AttendanceRecordId'
+    get:
+      tags:
+        - 勤怠記録制御
+        - 勤怠修正制御
+      operationId: listAttendanceCorrectionHistories
+      summary: 勤怠記録の修正履歴の一覧を取得する
+      description: |
+        UC-313 の「勤怠記録の詳細を要求する(日)」と UC-210 の「勤怠記録を要求する(従業員, 対象日)」のうち、修正履歴。
+
+        詳細クラス図では、`AttendanceRecord` から `AttendanceCorrectionHistory` への関連をたどる取得である。
+
+        範囲: 操作するユーザー自身の勤怠記録と、管理先の従業員の勤怠記録。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `404` | `NOT_FOUND` | 対象の勤怠記録が無い、または操作するユーザーの範囲に無い。 |
+      responses:
+        '200':
+          description: 修正履歴の一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AttendanceCorrectionHistory'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /managed/users/{id}/attendance-records/{target_date}:
     parameters:
       - $ref: '#/components/parameters/UserId'
@@ -1103,7 +1979,7 @@ paths:
                 punches:
                   type: array
                   items:
-                    $ref: '#/components/schemas/PunchInput'
+                    $ref: '#/components/schemas/Punch'
                   description: 修正後の打刻の一覧。対象日の打刻の一覧をまるごと入れ替える。
                 correction_reason:
                   type: string
@@ -1122,7 +1998,97 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
+  /managed/shift-reschedule-requests:
+    get:
+      tags:
+        - シフト日時変更承認制御
+      operationId: listManagedShiftRescheduleRequests
+      summary: 管理先の従業員のシフト日時変更申請の一覧を取得する
+      description: |
+        UC-212 の「シフト日時変更申請の一覧を要求する」と「条件に合う一覧を要求する(期間, 従業員, 処理状態, 管理先, 削除済みユーザーを含めるか)」。
+
+        詳細クラス図の操作: `ShiftRescheduleRequest.list_requests`。期間は、変更前のシフトの勤務日で絞る (UC-212 備考4)。
+
+        範囲: 勤怠管理者。管理先の従業員のシフト日時変更申請。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `400` | `INVALID_INPUT` | クエリの値が誤っている。期間の開始日が終了日より後である場合を含む (UC-212 Alt-3)。 |
+        | `403` | `FORBIDDEN` | 操作するユーザーが勤怠管理者権限を持たない。 |
+      parameters:
+        - $ref: '#/components/parameters/ManagedUsers'
+        - $ref: '#/components/parameters/ManagedOrganizationUnit'
+        - $ref: '#/components/parameters/IncludeDeleted'
+        - $ref: '#/components/parameters/PeriodStart'
+        - $ref: '#/components/parameters/PeriodEnd'
+        - name: statuses
+          in: query
+          description: 処理状態。渡したものだけを返す。渡さなければ、処理状態では絞らない。
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/ShiftRescheduleRequestStatus'
+      responses:
+        '200':
+          description: 条件に合うシフト日時変更申請の一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShiftRescheduleRequest'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /me/shift-reschedule-requests:
+    get:
+      tags:
+        - シフト日時変更申請制御
+      operationId: listMyShiftRescheduleRequests
+      summary: 自分のシフト日時変更申請の一覧を取得する
+      description: |
+        UC-318 の「シフト日時変更申請の一覧を要求する」と「条件に合う一覧を要求する(期間, 処理状態)」。
+
+        詳細クラス図の操作: `ShiftRescheduleRequest.list_requests`。期間は、変更前のシフトの勤務日で絞る (UC-318 備考4)。
+
+        範囲: 操作するユーザー自身のシフト日時変更申請。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `400` | `INVALID_INPUT` | クエリの値が誤っている。期間の開始日が終了日より後である場合を含む (UC-318 Alt-3)。 |
+        | `403` | `ORGANIZATION_UNIT_NOT_SET` | 操作するユーザーの所属が設定されていない (UC-318 事前条件)。 |
+      parameters:
+        - $ref: '#/components/parameters/PeriodStart'
+        - $ref: '#/components/parameters/PeriodEnd'
+        - name: statuses
+          in: query
+          description: 処理状態。渡したものだけを返す。渡さなければ、処理状態では絞らない。
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/ShiftRescheduleRequestStatus'
+      responses:
+        '200':
+          description: 条件に合うシフト日時変更申請の一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShiftRescheduleRequest'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
     post:
       tags:
         - シフト日時変更申請制御
@@ -1192,6 +2158,38 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
+  /shift-reschedule-requests/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ShiftRescheduleRequestId'
+    get:
+      tags:
+        - シフト日時変更申請制御
+        - シフト日時変更承認制御
+      operationId: getShiftRescheduleRequest
+      summary: シフト日時変更申請を 1 件取得する
+      description: |
+        UC-318 と UC-212 の「詳細を要求する(シフト日時変更申請)」。通知が指すシフト日時変更申請を読むのにも使う。
+
+        変更後の日時が同じ従業員の他のシフトと重複するかの判定 (UC-212 メインフロー 5・6、Alt-5) は返さない。TBD。
+
+        範囲: 操作するユーザー自身のシフト日時変更申請と、管理先の従業員のシフト日時変更申請。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `404` | `NOT_FOUND` | 対象のシフト日時変更申請が無い、または操作するユーザーの範囲に無い。 |
+      responses:
+        '200':
+          description: シフト日時変更申請。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftRescheduleRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /shift-reschedule-requests/{id}/approve:
     parameters:
       - $ref: '#/components/parameters/ShiftRescheduleRequestId'
@@ -1305,6 +2303,31 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
+  /me/notifications:
+    get:
+      tags:
+        - 通知制御
+      operationId: listMyNotifications
+      summary: 自分宛ての通知の一覧を取得する
+      description: |
+        UC-317 の「通知の一覧を要求する」と「通知の内容を要求する(通知)」。
+
+        詳細クラス図では、`User` から `Notification` への関連をたどる取得である。
+        通知に関連する対象 (UC-317 メインフロー 5) は、`target_type` に応じた 1 件の取得の操作で読む。
+        表示済みの通知を区別するかは TBD (UC-317 備考6)。
+
+        範囲: 操作するユーザー宛ての通知。
+      responses:
+        '200':
+          description: 通知の一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notification'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
 components:
   parameters:
     UserId:
@@ -1350,6 +2373,48 @@ components:
       schema:
         type: string
         format: date
+    AttendanceRecordId:
+      name: id
+      in: path
+      required: true
+      description: 対象の勤怠記録の ID。
+      schema:
+        $ref: '#/components/schemas/Id'
+    PeriodStart:
+      name: period_start
+      in: query
+      description: 期間の開始日。渡さなければ、開始の側では絞らない。どの日付で絞るかは、各操作の説明に書く。
+      schema:
+        type: string
+        format: date
+    PeriodEnd:
+      name: period_end
+      in: query
+      description: 期間の終了日。渡さなければ、終了の側では絞らない。
+      schema:
+        type: string
+        format: date
+    ManagedUsers:
+      name: users
+      in: query
+      description: 対象の従業員の ID。渡さなければ、管理先のすべての従業員を対象にする。管理先の従業員でない ID は、当たるものが無いものとして扱う。
+      schema:
+        type: array
+        items:
+          $ref: '#/components/schemas/Id'
+    ManagedOrganizationUnit:
+      name: organization_unit
+      in: query
+      description: 管理先の所属単位の ID。その管理先の従業員だけを対象にする。渡さなければ、すべての管理先を対象にする。管理先でない ID は、当たるものが無いものとして扱う。
+      schema:
+        $ref: '#/components/schemas/Id'
+    IncludeDeleted:
+      name: include_deleted
+      in: query
+      description: 削除済みユーザーを対象に含めるか。
+      schema:
+        type: boolean
+        default: false
   requestBodies:
     Rejection:
       required: true
@@ -1435,10 +2500,10 @@ components:
         - `ON_DUTY`: 出勤中
         - `OFF_DUTY`: 退勤中
         - `ON_BREAK`: 休憩中
-    PunchInput:
+    Punch:
       type: object
       description: |
-        打刻種類と打刻日時の組。`corrected_punches` では詳細クラス図の `CorrectedPunch`、`punches` では勤怠記録に属する前の `Punch` に当たる。
+        打刻種類と打刻日時の組。詳細クラス図の `Punch` と `CorrectedPunch` の両方に使う。
       required:
         - type
         - punched_at
@@ -1449,6 +2514,525 @@ components:
           type: string
           format: date-time
           description: 打刻日時。秒まで持つ (UC-210 備考4)。
+    ShiftStatus:
+      type: string
+      enum:
+        - DRAFT
+        - PUBLISHED
+      description: |
+        シフトの状態。詳細クラス図の `ShiftStatus`。
+
+        - `DRAFT`: 下書き
+        - `PUBLISHED`: 公開済
+    ShiftPreferenceStatus:
+      type: string
+      enum:
+        - DRAFT
+        - PENDING
+        - APPROVED
+        - REJECTED
+        - WITHDRAWN
+      description: |
+        シフト希望の処理状態。詳細クラス図の `ShiftPreferenceStatus`。
+
+        - `DRAFT`: 下書き
+        - `PENDING`: 未処理
+        - `APPROVED`: 承認済
+        - `REJECTED`: 却下
+        - `WITHDRAWN`: 取り下げ
+    AttendanceCorrectionRequestStatus:
+      type: string
+      enum:
+        - PENDING
+        - APPROVED
+        - REJECTED
+        - WITHDRAWN
+      description: |
+        勤怠修正申請の処理状態。詳細クラス図の `AttendanceCorrectionRequestStatus`。
+
+        - `PENDING`: 未処理
+        - `APPROVED`: 承認済
+        - `REJECTED`: 却下
+        - `WITHDRAWN`: 取り下げ
+    ShiftRescheduleRequestStatus:
+      type: string
+      enum:
+        - PENDING
+        - APPROVED
+        - REJECTED
+        - WITHDRAWN
+      description: |
+        シフト日時変更申請の処理状態。詳細クラス図の `ShiftRescheduleRequestStatus`。
+
+        - `PENDING`: 未処理
+        - `APPROVED`: 承認済
+        - `REJECTED`: 却下
+        - `WITHDRAWN`: 取り下げ
+    NotificationTargetType:
+      type: string
+      enum:
+        - SHIFT
+        - SHIFT_PREFERENCE
+        - ATTENDANCE_CORRECTION_REQUEST
+        - SHIFT_RESCHEDULE_REQUEST
+        - ATTENDANCE_RECORD
+      description: |
+        通知に関連する対象の種類。詳細クラス図の `NotificationTargetType`。
+
+        - `SHIFT`: シフト
+        - `SHIFT_PREFERENCE`: シフト希望
+        - `ATTENDANCE_CORRECTION_REQUEST`: 勤怠修正申請
+        - `SHIFT_RESCHEDULE_REQUEST`: シフト日時変更申請
+        - `ATTENDANCE_RECORD`: 勤怠記録
+    UserRef:
+      type: object
+      description: ユーザーへの関連。ユーザーの ID と氏名の組。
+      required:
+        - id
+        - name
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+          description: 氏名。
+    OrganizationUnit:
+      type: object
+      description: 所属単位。詳細クラス図の `OrganizationUnit`。所属単位への関連にも使う。
+      required:
+        - id
+        - name
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+          description: 名称。
+    User:
+      type: object
+      description: ユーザー。詳細クラス図の `User`。マスタ管理者に返す。
+      required:
+        - id
+        - name
+        - username
+        - attendance_status
+        - deleted_at
+        - organization_unit
+        - is_master_data_manager
+        - is_attendance_manager
+        - managed_units
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+          description: 氏名。
+        username:
+          type: string
+          description: ユーザーID。
+        attendance_status:
+          $ref: '#/components/schemas/AttendanceStatus'
+          description: 勤務ステータス。
+        deleted_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: 削除日時。削除済みでなければ `null`。
+        organization_unit:
+          oneOf:
+            - $ref: '#/components/schemas/OrganizationUnit'
+            - type: 'null'
+          description: 所属。設定されていなければ `null`。
+        is_master_data_manager:
+          type: boolean
+          description: マスタ管理者権限を持つか。
+        is_attendance_manager:
+          type: boolean
+          description: 勤怠管理者権限を持つか。
+        managed_units:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrganizationUnit'
+          description: 管理先。勤怠管理者権限を持たなければ、空。
+    ManagedUser:
+      type: object
+      description: 管理先の従業員。詳細クラス図の `User` のうち、勤怠管理者に返す項目。ユーザーID と権限は返さない。
+      required:
+        - id
+        - name
+        - attendance_status
+        - deleted_at
+        - organization_unit
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+          description: 氏名。
+        attendance_status:
+          $ref: '#/components/schemas/AttendanceStatus'
+          description: 現在の勤務ステータス (UC-211 メインフロー 7)。
+        deleted_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: 削除日時。削除済みでなければ `null`。
+        organization_unit:
+          $ref: '#/components/schemas/OrganizationUnit'
+          description: 所属。
+    ShiftPreferencePeriod:
+      type: object
+      description: シフト希望の対象期間・受付期間。詳細クラス図の `ShiftPreferencePeriod`。
+      required:
+        - id
+        - organization_unit
+        - target_start_date
+        - target_end_date
+        - acceptance_start_at
+        - acceptance_end_at
+        - is_accepting
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        organization_unit:
+          $ref: '#/components/schemas/OrganizationUnit'
+          description: 登録先の所属単位。
+        target_start_date:
+          type: string
+          format: date
+          description: 対象期間開始日。
+        target_end_date:
+          type: string
+          format: date
+          description: 対象期間終了日。
+        acceptance_start_at:
+          type: string
+          format: date-time
+          description: 受付期間開始日時。
+        acceptance_end_at:
+          type: string
+          format: date-time
+          description: 受付期間終了日時。
+        is_accepting:
+          type: boolean
+          description: 現在が受付期間内か。詳細クラス図の `is_accepting`。
+    Shift:
+      type: object
+      description: シフト。詳細クラス図の `Shift`。
+      required:
+        - id
+        - user
+        - work_date
+        - start_time
+        - end_time
+        - status
+        - deleted_at
+        - is_worked
+        - is_in_progress
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        user:
+          $ref: '#/components/schemas/UserRef'
+          description: 従業員。
+        work_date:
+          type: string
+          format: date
+          description: 勤務日。
+        start_time:
+          $ref: '#/components/schemas/Time'
+          description: 開始時刻。
+        end_time:
+          $ref: '#/components/schemas/Time'
+          description: 終了時刻。開始時刻より前なら、勤務日の翌日の時刻である (ADR-0014)。
+        status:
+          $ref: '#/components/schemas/ShiftStatus'
+          description: 状態。
+        deleted_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: 削除日時。削除済みでなければ `null`。
+        is_worked:
+          type: boolean
+          description: 勤務済みか。詳細クラス図の `is_worked`。
+        is_in_progress:
+          type: boolean
+          description: 勤務中か。詳細クラス図の `is_in_progress`。
+    ShiftPreference:
+      type: object
+      description: シフト希望。詳細クラス図の `ShiftPreference`。
+      required:
+        - id
+        - user
+        - preferred_date
+        - preferred_start_time
+        - preferred_end_time
+        - submitted_at
+        - status
+        - rejection_reason
+        - shift
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        user:
+          $ref: '#/components/schemas/UserRef'
+          description: 従業員。
+        preferred_date:
+          type: string
+          format: date
+          description: 希望日。
+        preferred_start_time:
+          $ref: '#/components/schemas/Time'
+          description: 希望開始時刻。
+        preferred_end_time:
+          $ref: '#/components/schemas/Time'
+          description: 希望終了時刻。
+        submitted_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: 送信日時。処理状態が `DRAFT` なら `null`。
+        status:
+          $ref: '#/components/schemas/ShiftPreferenceStatus'
+          description: 処理状態。
+        rejection_reason:
+          type: string
+          description: 却下理由。処理状態が `REJECTED` でなければ、空の文字列。
+        shift:
+          oneOf:
+            - $ref: '#/components/schemas/Id'
+            - type: 'null'
+          description: 承認で登録されたシフトの ID。処理状態が `APPROVED` でなければ `null`。
+    AttendanceCorrectionRequest:
+      type: object
+      description: 勤怠修正申請。詳細クラス図の `AttendanceCorrectionRequest`。
+      required:
+        - id
+        - user
+        - target_date
+        - corrected_punches
+        - request_reason
+        - submitted_at
+        - status
+        - rejection_reason
+        - attendance_record
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        user:
+          $ref: '#/components/schemas/UserRef'
+          description: 従業員。
+        target_date:
+          type: string
+          format: date
+          description: 対象日。
+        corrected_punches:
+          type: array
+          items:
+            $ref: '#/components/schemas/Punch'
+          description: 修正後の打刻の一覧。
+        request_reason:
+          type: string
+          description: 申請理由。
+        submitted_at:
+          type: string
+          format: date-time
+          description: 送信日時。
+        status:
+          $ref: '#/components/schemas/AttendanceCorrectionRequestStatus'
+          description: 処理状態。
+        rejection_reason:
+          type: string
+          description: 却下理由。処理状態が `REJECTED` でなければ、空の文字列。
+        attendance_record:
+          oneOf:
+            - $ref: '#/components/schemas/Id'
+            - type: 'null'
+          description: 承認で修正を反映した勤怠記録の ID。承認の前は `null`。対象日の現在の勤怠記録は、従業員と対象日を条件にして、勤怠記録の一覧から読む。
+    ShiftChangeHistory:
+      type: object
+      description: シフト変更履歴。詳細クラス図の `ShiftChangeHistory`。
+      required:
+        - id
+        - operated_at
+        - operator
+        - previous_work_date
+        - previous_start_time
+        - previous_end_time
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        operated_at:
+          type: string
+          format: date-time
+          description: 操作日時。
+        operator:
+          $ref: '#/components/schemas/UserRef'
+          description: 操作者。
+        previous_work_date:
+          type: string
+          format: date
+          description: 変更前勤務日。
+        previous_start_time:
+          $ref: '#/components/schemas/Time'
+          description: 変更前開始時刻。
+        previous_end_time:
+          $ref: '#/components/schemas/Time'
+          description: 変更前終了時刻。
+    ShiftRescheduleRequest:
+      type: object
+      description: シフト日時変更申請。詳細クラス図の `ShiftRescheduleRequest`。
+      required:
+        - id
+        - shift
+        - new_work_date
+        - new_start_time
+        - new_end_time
+        - request_reason
+        - submitted_at
+        - status
+        - rejection_reason
+        - shift_change_history
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        shift:
+          $ref: '#/components/schemas/Id'
+          description: 対象のシフトの ID。申請した従業員は、このシフトの従業員である。
+        new_work_date:
+          type: string
+          format: date
+          description: 変更後勤務日。
+        new_start_time:
+          $ref: '#/components/schemas/Time'
+          description: 変更後開始時刻。
+        new_end_time:
+          $ref: '#/components/schemas/Time'
+          description: 変更後終了時刻。
+        request_reason:
+          type: string
+          description: 申請理由。
+        submitted_at:
+          type: string
+          format: date-time
+          description: 送信日時。
+        status:
+          $ref: '#/components/schemas/ShiftRescheduleRequestStatus'
+          description: 処理状態。
+        rejection_reason:
+          type: string
+          description: 却下理由。処理状態が `REJECTED` でなければ、空の文字列。
+        shift_change_history:
+          oneOf:
+            - $ref: '#/components/schemas/ShiftChangeHistory'
+            - type: 'null'
+          description: 承認で記録されたシフト変更履歴。処理状態が `APPROVED` でなければ `null`。承認済の申請の変更前の値は、ここから読む。それ以外の申請の変更前の値は、`shift` のシフトから読む。
+    AttendanceRecord:
+      type: object
+      description: 勤怠記録。詳細クラス図の `AttendanceRecord`。
+      required:
+        - id
+        - user
+        - target_date
+        - punches
+        - break_minutes
+        - work_minutes
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        user:
+          $ref: '#/components/schemas/UserRef'
+          description: 従業員。
+        target_date:
+          type: string
+          format: date
+          description: 対象日。
+        punches:
+          type: array
+          items:
+            $ref: '#/components/schemas/Punch'
+          description: 現在の打刻の一覧。修正で置き換えられた打刻は含まない。詳細クラス図の `list_current_punches`。
+        break_minutes:
+          type: integer
+          description: 休憩時間 (分)。詳細クラス図の `break_minutes`。
+        work_minutes:
+          type: integer
+          description: 勤務時間 (分)。詳細クラス図の `work_minutes`。
+    AttendanceCorrectionHistory:
+      type: object
+      description: 勤怠修正履歴。詳細クラス図の `AttendanceCorrectionHistory`。
+      required:
+        - id
+        - attendance_record
+        - target_user
+        - corrector
+        - corrected_at
+        - correction_reason
+        - request
+        - replaced_punches
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        attendance_record:
+          $ref: '#/components/schemas/Id'
+          description: 対象の勤怠記録の ID。
+        target_user:
+          $ref: '#/components/schemas/UserRef'
+          description: 対象の従業員。
+        corrector:
+          $ref: '#/components/schemas/UserRef'
+          description: 修正者。
+        corrected_at:
+          type: string
+          format: date-time
+          description: 修正日時。
+        correction_reason:
+          type: string
+          description: 修正理由。
+        request:
+          oneOf:
+            - $ref: '#/components/schemas/Id'
+            - type: 'null'
+          description: 根拠の勤怠修正申請の ID。勤怠管理者の直接の修正なら `null` (UC-313 備考5)。
+        replaced_punches:
+          type: array
+          items:
+            $ref: '#/components/schemas/Punch'
+          description: この修正で置き換えた打刻の一覧 (修正前の内容)。修正の前に打刻が無かった日は、空 (UC-210 備考7)。
+    Notification:
+      type: object
+      description: 通知。詳細クラス図の `Notification`。
+      required:
+        - id
+        - content
+        - created_at
+        - target_type
+        - target_id
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        content:
+          type: string
+          description: 内容。
+        created_at:
+          type: string
+          format: date-time
+          description: 作成日時。
+        target_type:
+          oneOf:
+            - $ref: '#/components/schemas/NotificationTargetType'
+            - type: 'null'
+          description: 関連する対象の種類。関連する対象が無ければ `null`。
+        target_id:
+          oneOf:
+            - $ref: '#/components/schemas/Id'
+            - type: 'null'
+          description: 関連する対象の ID。関連する対象が無ければ `null`。
     ErrorCode:
       type: string
       enum:

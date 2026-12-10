@@ -22,6 +22,7 @@ info:
     ## 応答
 
     - シーケンス図で、制御が画面に完了だけを渡す要求は、応答に本文を持たない。登録は `201`、それ以外は `204` を返す。
+    - 制御が画面に結果を渡す要求は、その内容を応答の本文で返す。
     - 受け付けない場合の応答 (エラー) は TBD。
 
     ## パス
@@ -39,11 +40,9 @@ info:
 
     - 一覧の取得と、1 件の取得。
     - 保存せずに検証だけを行う要求、確認のための内容の要求、入力を始めるための要求。
-    - 打刻 (UC-304・UC-312)。シフトが無い日の出勤打刻の確認 (UC-304 Alt-2、ADR-0028) の表し方が決まっていない。
     - シフト希望の送信と下書きとしての保存 (UC-307)。対象期間の各日をまとめて受け取る形が決まっていない。
     - シフトの公開 (UC-216)。管理先と対象期間の指定の形が決まっていない。
     - ログインとログアウト (UC-301・UC-302)、認証の方式。
-    - ユーザーID のプロパティの名前。設計クラス図は `user_id`、テーブルレイアウトは `username` である。いまは設計クラス図に合わせている。
 servers:
   - url: /api/v1
     description: backend の API の version 1。配信元の host は platform が決める (#146)。
@@ -70,6 +69,8 @@ tags:
     description: UC-212・UC-213・UC-214
   - name: 対象期間制御
     description: UC-215
+  - name: 打刻制御
+    description: UC-304・UC-312
   - name: 勤怠修正申請制御
     description: UC-306・UC-310・UC-314
   - name: シフト希望制御
@@ -95,7 +96,7 @@ paths:
               type: object
               required:
                 - name
-                - user_id
+                - username
                 - password
               properties:
                 name:
@@ -103,7 +104,7 @@ paths:
                   minLength: 1
                   maxLength: 30
                   description: 氏名。1〜30 文字 (UC-101 備考1)。
-                user_id:
+                username:
                   type: string
                   pattern: '^[A-Za-z0-9._-]{4,20}$'
                   description: ユーザーID。半角英数字と `.` `_` `-` の 4〜20 文字 (UC-101 備考1)。
@@ -150,14 +151,14 @@ paths:
               type: object
               required:
                 - name
-                - user_id
+                - username
               properties:
                 name:
                   type: string
                   minLength: 1
                   maxLength: 30
                   description: 氏名。1〜30 文字 (UC-101 備考1)。
-                user_id:
+                username:
                   type: string
                   pattern: '^[A-Za-z0-9._-]{4,20}$'
                   description: ユーザーID。半角英数字と `.` `_` `-` の 4〜20 文字 (UC-101 備考1)。
@@ -463,6 +464,51 @@ paths:
       responses:
         '204':
           description: シフト希望を取り下げた。
+  /me/punches:
+    post:
+      tags:
+        - 打刻制御
+      operationId: createPunch
+      summary: 出退勤・休憩を打刻する
+      description: |
+        UC-304 と UC-312 の「打刻を要求する(打刻の種類)」。
+
+        設計クラス図の操作: `Punch.create` (出勤打刻で、属する勤怠記録が無ければ、先に `AttendanceRecord.create`)、`User.update_attendance_status`。打刻日時は制御が現在の日時を入れる。
+
+        出勤打刻で、当日を勤務日とするアクターの公開済のシフトが無い場合も、打刻を受け付ける (UC-304 Alt-2、ADR-0028)。この API は確認を扱わない。シフトが無いことの提示と確認は、画面がシフトの取得 (TBD) の結果を使って行う。
+        シーケンス図の UC-304 は、シフトが無い場合に打刻できないとしていて、UC-304 の記述より古い。UC-304 の記述に合わせる。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - type
+              properties:
+                type:
+                  $ref: '#/components/schemas/PunchType'
+      responses:
+        '201':
+          description: 打刻を記録した。打刻の結果を返す (UC-304 メインフロー 6、UC-312)。
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - type
+                  - punched_at
+                  - attendance_status
+                properties:
+                  type:
+                    $ref: '#/components/schemas/PunchType'
+                  punched_at:
+                    type: string
+                    format: date-time
+                    description: 打刻日時。秒まで持つ (UC-304 備考6)。
+                  attendance_status:
+                    $ref: '#/components/schemas/AttendanceStatus'
+                    description: 更新後の勤務ステータス。
   /me/attendance-correction-requests:
     post:
       tags:
@@ -787,6 +833,18 @@ components:
         - `CLOCK_OUT`: 退勤
         - `BREAK_START`: 休憩開始
         - `BREAK_END`: 休憩終了
+    AttendanceStatus:
+      type: string
+      enum:
+        - ON_DUTY
+        - OFF_DUTY
+        - ON_BREAK
+      description: |
+        勤務ステータス。設計クラス図の `AttendanceStatus`。
+
+        - `ON_DUTY`: 出勤中
+        - `OFF_DUTY`: 退勤中
+        - `ON_BREAK`: 休憩中
     PunchInput:
       type: object
       description: |

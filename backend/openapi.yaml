@@ -1,0 +1,474 @@
+openapi: 3.1.0
+info:
+  title: Kinchan API
+  version: 0.1.0
+  description: |
+    勤怠管理システム Kinchan の backend が提供する API の仕様。backend は API だけを提供し、画面は frontend が描画する (ADR-0071、#151)。
+    この仕様が API の定義である。backend はこの仕様を満たすように実装し、frontend はこの仕様に従って API を呼ぶ (#146)。
+
+    API の操作は、シーケンス図の制御の公開の操作に当たる (ADR-0051)。各操作の説明の 1 行目に、対応する UC と制御を書く。
+
+    ## 認証
+
+    - Django のセッションで認証する (ADR-0033)。`POST /auth/login` が成功すると、backend は Cookie `sessionid` を発行する。以降の要求には、この Cookie を付ける。
+    - ログインしていない要求には 401 (`NOT_AUTHENTICATED`) を返す。ログインした後に削除されたユーザー (UC-103) の要求にも 401 を返す。
+    - ログインせずに呼べる操作は、`GET /auth/csrf` と `POST /auth/login` だけである。
+    - 操作するユーザーは要求の引数で受け取らず、ログインの状態から得る (ADR-0051)。
+
+    ## CSRF
+
+    - `GET` 以外の要求には、header `X-CSRFToken` に Cookie `csrftoken` の値を入れる。header が無い、または値が Cookie と一致しない要求には 403 (`CSRF_FAILED`) を返す。
+    - Cookie `csrftoken` は `GET /auth/csrf` で発行する。ログインの前に呼ぶ。
+    - ログインすると、Cookie `csrftoken` の値が変わる。以降の要求には新しい値を入れる。
+
+    ## 日付と時刻
+
+    - 日付と時刻は日本時間 (`Asia/Tokyo`) で扱う (ADR-0072、#152)。
+    - 日時は RFC 3339 の形式とし、offset を付ける。backend は `+09:00` を付けて返す。例: `2026-12-10T09:00:00+09:00`
+    - 日付は `YYYY-MM-DD` の形式とし、日本時間の日付として読む。
+    - 打刻日時は秒まで返す (ADR-0014)。
+
+    ## 名前
+
+    - プロパティの名前は snake_case とする。
+    - 列挙の値は、設計クラス図の列挙型の値 (UPPER_SNAKE_CASE) とする。
+    - `id` は、システムが採番する識別子である。ユーザーのユーザーID (UC-101・102) は `username` とする (テーブルレイアウト (#150) の `user.username`)。
+
+    ## エラー
+
+    - 4xx と 5xx の応答の本文は `Error` の形とする。frontend は `code` で分岐する。`message` は開発者向けの説明であり、画面にはそのまま表示しない。
+    - 入力の形式の誤り (必須の項目が無い、型が違う) には 400 (`VALIDATION_ERROR`) を返し、項目ごとの誤りを `field_errors` に入れる。
+    - 保存に失敗したとき (UC の例外フロー「保存に失敗した」) などには 500 (`INTERNAL_ERROR`) を返す。どの操作も返しうるので、操作ごとには書かない。
+servers:
+  - url: /api
+    description: backend の API。配信元の host は platform が決める (#146)。
+tags:
+  - name: auth
+    description: ログイン・ログアウト (UC-301・302)
+  - name: me
+    description: ログインしているユーザー
+  - name: punches
+    description: 打刻 (UC-304・312)
+security:
+  - sessionCookie: []
+paths:
+  /auth/csrf:
+    get:
+      tags:
+        - auth
+      operationId: getCsrfToken
+      summary: CSRF の Cookie を発行する
+      description: |
+        Cookie `csrftoken` を発行する。`GET` 以外の要求を送る前に、少なくとも 1 回呼ぶ。
+
+        UC には無い。Django の CSRF 対策 (ADR-0033) で、`GET` 以外の要求に `X-CSRFToken` が要るために置く。
+      security: []
+      responses:
+        '204':
+          description: Cookie `csrftoken` を発行した。
+          headers:
+            Set-Cookie:
+              description: '`csrftoken` を設定する。'
+              schema:
+                type: string
+  /auth/login:
+    post:
+      tags:
+        - auth
+      operationId: login
+      summary: ログインする
+      description: |
+        対応する UC: UC-301 ログインする。制御: ログイン制御。
+
+        ユーザーIDとパスワードを検証し、ログインした状態にする。成功すると Cookie `sessionid` を発行し、ログインしたユーザーを返す。
+
+        - 登録されていないユーザーID、削除済みのユーザーのユーザーID、パスワードの誤りには、どれも同じ 401 (`INVALID_CREDENTIALS`) を返す (UC-301 Alt-1・備考2)。どれに当たるかは応答に含めない。
+        - ログインの試行回数は制限しない (UC-301 備考3)。
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: ログインした。
+          headers:
+            Set-Cookie:
+              description: '`sessionid` を設定し、`csrftoken` を新しい値に変える。'
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUser'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          description: ユーザーIDまたはパスワードが誤っている (UC-301 Alt-1)。
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - type: object
+                    properties:
+                      code:
+                        const: INVALID_CREDENTIALS
+        '403':
+          $ref: '#/components/responses/CsrfFailed'
+  /auth/logout:
+    post:
+      tags:
+        - auth
+      operationId: logout
+      summary: ログアウトする
+      description: |
+        対応する UC: UC-302 ログアウトする。制御: ログイン制御。
+
+        ログアウトした状態にし、セッションを破棄する。ログアウトの確認とキャンセル (UC-302 メインフロー2、Ex-1) では、この API を呼ばない。
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204':
+          description: ログアウトした。
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CsrfFailed'
+  /me:
+    get:
+      tags:
+        - me
+      operationId: getCurrentUser
+      summary: ログインしているユーザーを取得する
+      description: |
+        ログインしているユーザーの氏名・所属・勤務ステータス・権限を返す。
+
+        UC には無い。付加した権限に応じて表示と操作を変える (ADR-0012) ためと、勤務ステータスを表示するために置く。
+      responses:
+        '200':
+          description: ログインしているユーザー。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /punches:
+    post:
+      tags:
+        - punches
+      operationId: createPunch
+      summary: 打刻する
+      description: |
+        対応する UC: UC-304 出退勤を打刻する、UC-312 休憩を打刻する。制御: 打刻制御。
+
+        ログインしているユーザーの打刻を記録し、勤務ステータスを更新する。
+
+        - 打刻日時は、backend が要求を受け付けた日時とする。要求には含めない (UC-304 備考6)。
+        - 打刻は、出勤打刻を行った日の勤怠記録に属する。日をまたぐ勤務の打刻も、出勤打刻を行った日の勤怠記録に属する (ADR-0014)。
+        - 打刻の記録と勤務ステータスの更新は、まとめて保存する。どちらかの保存に失敗したときは、どちらも保存しない (UC-304・312 Ex-1)。
+
+        次の順に判定し、当てはまったら 409 を返す。
+
+        1. 所属が設定されていない: `ORGANIZATION_UNIT_NOT_SET` (UC-304・312 の事前条件)
+        2. 打刻の種類が、現在の勤務ステータスと整合しない: `PUNCH_TYPE_INCONSISTENT` (UC-304・312 Alt-1)。整合するのは次の組だけである (UC-304 備考5、UC-312 備考2)。
+           - `CLOCK_IN` (出勤): `OFF_DUTY` (退勤中) のとき
+           - `CLOCK_OUT` (退勤): `ON_DUTY` (出勤中) のとき
+           - `BREAK_START` (休憩開始): `ON_DUTY` (出勤中) のとき
+           - `BREAK_END` (休憩終了): `ON_BREAK` (休憩中) のとき
+        3. 打刻の種類が `CLOCK_IN` で、当日を勤務日とする公開済みのシフトが無く、`confirm_without_shift` が `true` でない: `NO_PUBLISHED_SHIFT` (UC-304 Alt-2、ADR-0028)。下書きのシフトは見ない。シフトの時刻は照合しない (UC-304 備考8)。
+
+        `NO_PUBLISHED_SHIFT` を受け取った frontend は、シフトが無いことを提示して打刻の確認を求める。アクターが打刻を指示したら、`confirm_without_shift` を `true` にして要求し直す (UC-304 Alt-2 の 2)。キャンセル (UC-304 Ex-2) では要求し直さない。
+
+        更新後の勤務ステータスは、`CLOCK_IN` と `BREAK_END` で `ON_DUTY`、`CLOCK_OUT` で `OFF_DUTY`、`BREAK_START` で `ON_BREAK` とする (UC-304 メインフロー5、UC-312 メインフロー4)。
+
+        TBD:
+
+        - `NO_PUBLISHED_SHIFT` の後に要求し直した打刻の打刻日時は、要求し直した日時になる。UC-304 備考6 の「打刻を要求した時点」が、メインフロー1 と Alt-2 の 2 のどちらに当たるかは、UC に定義が無い。
+        - 日をまたぐシフトについて、勤務日の前日に出勤打刻する場合の扱い (UC-304 備考11)。
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PunchRequest'
+            examples:
+              clockIn:
+                summary: 出勤
+                value:
+                  type: CLOCK_IN
+              clockInWithoutShift:
+                summary: 公開済みのシフトが無いことを確認したうえで出勤
+                value:
+                  type: CLOCK_IN
+                  confirm_without_shift: true
+      responses:
+        '201':
+          description: 打刻を記録し、勤務ステータスを更新した (UC-304 メインフロー6、UC-312 メインフロー5)。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PunchResult'
+              example:
+                type: CLOCK_IN
+                punched_at: '2026-12-10T08:58:31+09:00'
+                attendance_status: ON_DUTY
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/CsrfFailed'
+        '409':
+          description: 打刻を記録できない。打刻は記録せず、勤務ステータスも変えない。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PunchConflictError'
+              examples:
+                organizationUnitNotSet:
+                  summary: 所属が設定されていない
+                  value:
+                    code: ORGANIZATION_UNIT_NOT_SET
+                    message: organization unit is not set
+                punchTypeInconsistent:
+                  summary: 退勤中に退勤を打刻した
+                  value:
+                    code: PUNCH_TYPE_INCONSISTENT
+                    message: punch type is inconsistent with attendance status
+                    attendance_status: OFF_DUTY
+                noPublishedShift:
+                  summary: 当日を勤務日とする公開済みのシフトが無い
+                  value:
+                    code: NO_PUBLISHED_SHIFT
+                    message: no published shift for today
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: sessionid
+      description: Django のセッションの Cookie。`POST /auth/login` で発行する。
+  parameters:
+    CsrfToken:
+      name: X-CSRFToken
+      in: header
+      required: true
+      description: Cookie `csrftoken` の値。
+      schema:
+        type: string
+  responses:
+    ValidationError:
+      description: 入力の形式が誤っている。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationError'
+          example:
+            code: VALIDATION_ERROR
+            message: invalid request body
+            field_errors:
+              type:
+                - '"CLOCK" is not a valid choice.'
+    Unauthorized:
+      description: ログインしていない。
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - type: object
+                properties:
+                  code:
+                    const: NOT_AUTHENTICATED
+    CsrfFailed:
+      description: header `X-CSRFToken` が無いか、値が Cookie `csrftoken` と一致しない。
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - type: object
+                properties:
+                  code:
+                    const: CSRF_FAILED
+  schemas:
+    Error:
+      type: object
+      description: 4xx と 5xx の応答の本文。
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          description: エラーの種類。取りうる値は操作の応答ごとに書く。
+        message:
+          type: string
+          description: 開発者向けの説明。画面にはそのまま表示しない。
+    ValidationError:
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          required:
+            - field_errors
+          properties:
+            code:
+              const: VALIDATION_ERROR
+            field_errors:
+              type: object
+              description: 項目の名前をキーとし、その項目の誤りの説明を並べる。
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+    PunchConflictError:
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          properties:
+            code:
+              enum:
+                - ORGANIZATION_UNIT_NOT_SET
+                - PUNCH_TYPE_INCONSISTENT
+                - NO_PUBLISHED_SHIFT
+            attendance_status:
+              $ref: '#/components/schemas/AttendanceStatus'
+              description: 現在の勤務ステータス。`code` が `PUNCH_TYPE_INCONSISTENT` のときだけ入る。打刻できない理由の提示に使う (UC-304・312 Alt-1)。
+    LoginRequest:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+          minLength: 1
+          description: ユーザーID。
+        password:
+          type: string
+          format: password
+          minLength: 1
+          description: パスワード。
+    CurrentUser:
+      type: object
+      description: ログインしているユーザー。
+      required:
+        - id
+        - username
+        - name
+        - organization_unit
+        - attendance_status
+        - is_master_data_manager
+        - is_attendance_manager
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: ユーザーの識別子。
+        username:
+          type: string
+          description: ユーザーID。
+        name:
+          type: string
+          description: 氏名。
+        organization_unit:
+          description: 所属。設定されていない (UC-105 の前) ときは `null`。
+          oneOf:
+            - $ref: '#/components/schemas/OrganizationUnit'
+            - type: 'null'
+        attendance_status:
+          $ref: '#/components/schemas/AttendanceStatus'
+        is_master_data_manager:
+          type: boolean
+          description: マスタ管理者権限を持つか。
+        is_attendance_manager:
+          type: boolean
+          description: 勤怠管理者権限を持つか。
+      example:
+        id: 12
+        username: tanaka01
+        name: 田中 一郎
+        organization_unit:
+          id: 3
+          name: 新宿店
+        attendance_status: OFF_DUTY
+        is_master_data_manager: false
+        is_attendance_manager: true
+    OrganizationUnit:
+      type: object
+      description: 所属単位。
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: 所属単位の識別子。
+        name:
+          type: string
+          description: 名称。
+    PunchRequest:
+      type: object
+      required:
+        - type
+      properties:
+        type:
+          $ref: '#/components/schemas/PunchType'
+        confirm_without_shift:
+          type: boolean
+          default: false
+          description: |
+            `true` のとき、当日を勤務日とする公開済みのシフトが無くても打刻を記録する (UC-304 Alt-2 の 2)。
+            `NO_PUBLISHED_SHIFT` を受け取った後、アクターが打刻を指示したときに `true` にする。`type` が `CLOCK_IN` 以外のときは値を見ない。
+    PunchResult:
+      type: object
+      description: 打刻の結果 (UC-304 メインフロー6、UC-312 メインフロー5)。
+      required:
+        - type
+        - punched_at
+        - attendance_status
+      properties:
+        type:
+          $ref: '#/components/schemas/PunchType'
+        punched_at:
+          type: string
+          format: date-time
+          description: 打刻日時。秒まで返す (ADR-0014)。
+        attendance_status:
+          $ref: '#/components/schemas/AttendanceStatus'
+          description: 更新後の勤務ステータス。
+    PunchType:
+      type: string
+      description: |
+        打刻種類。
+
+        - `CLOCK_IN`: 出勤
+        - `CLOCK_OUT`: 退勤
+        - `BREAK_START`: 休憩開始
+        - `BREAK_END`: 休憩終了
+      enum:
+        - CLOCK_IN
+        - CLOCK_OUT
+        - BREAK_START
+        - BREAK_END
+    AttendanceStatus:
+      type: string
+      description: |
+        勤務ステータス。打刻でだけ変わる (UC-304 備考2)。一度も打刻していないユーザーは `OFF_DUTY` である (UC-304 備考3)。
+
+        - `ON_DUTY`: 出勤中
+        - `OFF_DUTY`: 退勤中
+        - `ON_BREAK`: 休憩中
+      enum:
+        - ON_DUTY
+        - OFF_DUTY
+        - ON_BREAK

@@ -75,6 +75,11 @@
             "src": "docs/er/er-diagram.svg",
             "dest": "08ER図/",
             "convert": "none"
+        },
+        {
+            "src": "docs/table-layout/table-layout.md",
+            "dest": "09テーブルレイアウト/",
+            "convert": "gdoc"
         }
     ]
 }

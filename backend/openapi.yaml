@@ -7,7 +7,7 @@ info:
 
     ## 操作の決め方
 
-    - API の操作は、制御の公開の操作である (ADR-0051)。シーケンス図 (`docs/sequence-diagram/src/`) で画面が制御に送る要求を、API の操作にする。タグは制御の名前とする。
+    - API の操作は、制御の公開の操作である (ADR-0051、ADR-0075)。シーケンス図 (`docs/sequence-diagram/src/`) で画面が制御に送る要求を、API の操作にする。タグは制御の名前とする。
     - 要求の形は、設計クラス図 (`docs/class/design-class-diagram-entity.puml`) のエンティティの操作に合わせる。プロパティの名前は、制御が呼ぶ操作の引数の名前とする。
     - 引数がオブジェクトのものは、ID で渡す (ADR-0051)。複数のものは ID の配列で渡す。
     - 操作するユーザー (`operator`、`corrector`、本人を表す `user`) は渡さない。制御がログインの状態から得る (ADR-0051)。
@@ -15,7 +15,7 @@ info:
 
     ## 値の書き方
 
-    - 列挙の値は、設計クラス図の列挙のメンバーの名前と同じ大文字で書く (`CLOCK_IN` など)。DB に保存する値 (`docs/table-layout/table-layout.md`) とも同じである。
+    - 列挙の値は、設計クラス図の列挙のメンバーの名前と同じ大文字で書く (`CLOCK_IN` など)。DB に保存する値 (`docs/table-layout/table-layout.md`) とも同じである (ADR-0076)。
     - 日付は `date`、日時は `date-time` の書式とする。日本時間で扱う (ADR-0072、#152 でレビュー中)。時刻の書式は TBD。
     - ID は DB が採番する整数である (ADR-0070)。
 

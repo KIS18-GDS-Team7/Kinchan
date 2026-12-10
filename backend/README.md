@@ -2,7 +2,7 @@
 
 勤怠管理システム Kinchan の backend。backend チームが管理する ([CODEOWNERS](../.github/CODEOWNERS))。
 
-backend は API だけを提供し、画面は frontend が描画する (ADR-0071 ([#151](https://github.com/KIS18-GDS-Team7/Kinchan/pull/151)))。API の仕様は [`openapi.yaml`](openapi.yaml) に OpenAPI 3.1 で書く。この仕様が API の定義であり、backend はこの仕様を満たすように実装し、frontend はこの仕様が公開された時点で画面の作成に着手する ([#146](https://github.com/KIS18-GDS-Team7/Kinchan/issues/146))。
+backend は API だけを提供し、画面は frontend が描画する (ADR-0071 ([#151](https://github.com/KIS18-GDS-Team7/Kinchan/pull/151)))。API の仕様は [`openapi.yaml`](openapi.yaml) に OpenAPI 3.1 で書く ([ADR-0074](../docs/ADR/0074-api-spec-in-openapi-under-backend.md))。この仕様が API の定義であり、backend はこの仕様を満たすように実装し、frontend はこの仕様が公開された時点で画面の作成に着手する ([#146](https://github.com/KIS18-GDS-Team7/Kinchan/issues/146))。
 
 ## ファイル
 
@@ -12,10 +12,10 @@ backend は API だけを提供し、画面は frontend が描画する (ADR-007
 
 ## 仕様の書き方
 
-- API の操作は、制御の公開の操作である ([ADR-0051](../docs/ADR/0051-control-as-api-boundary-without-datamanager.md))。[シーケンス図](../docs/sequence-diagram/src/)で画面が制御に送る要求を、API の操作にする。タグは制御の名前とする。
+- API の操作は、制御の公開の操作である ([ADR-0051](../docs/ADR/0051-control-as-api-boundary-without-datamanager.md)、[ADR-0075](../docs/ADR/0075-derive-api-operations-from-control-requests.md))。[シーケンス図](../docs/sequence-diagram/src/)で画面が制御に送る要求を、API の操作にする。タグは制御の名前とする。
 - 要求の形は、[設計クラス図](../docs/class/design-class-diagram-entity.puml)のエンティティの操作に合わせる。プロパティの名前は、制御が呼ぶ操作の引数の名前とする。引数がオブジェクトのものは ID で渡し、操作するユーザーは渡さない (ADR-0051)。
 - 設計クラス図のエンティティの操作は、制御が中で呼ぶものである。そのまま API の操作にはしない。操作の `description` に、出典の UC とシーケンス図の要求の文面、制御が呼ぶ設計クラス図の操作のうち状態を変えるものを書く。
-- 列挙の値は、設計クラス図の列挙のメンバーの名前と同じ大文字で書く (`CLOCK_IN` など)。DB に保存する値 ([テーブルレイアウト](../docs/table-layout/table-layout.md)) とも同じである。
+- 列挙の値は、設計クラス図の列挙のメンバーの名前と同じ大文字で書く (`CLOCK_IN` など)。DB に保存する値 ([テーブルレイアウト](../docs/table-layout/table-layout.md)) とも同じである ([ADR-0076](../docs/ADR/0076-upper-case-enum-values.md))。
 - 設計クラス図の操作に引数がそのまま対応する要求から書く。まだ書いていないものは、`openapi.yaml` の `info.description` に挙げる。
 
 ## 確かめ方

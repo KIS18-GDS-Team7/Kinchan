@@ -5,700 +5,799 @@ info:
   description: |
     勤怠管理システム Kinchan の backend が提供する API の仕様。
 
-    いまは、設計クラス図 (`docs/class/design-class-diagram-entity.puml`) のエンティティの操作から API の操作を抜き出して並べただけである。要求と応答の形、認証、エラーは TBD。
-    各操作の `description` に、対応する UC と、抜き出した元のクラス図の操作を書く。
+    ## 操作の決め方
+
+    - API の操作は、制御の公開の操作である (ADR-0051)。シーケンス図 (`docs/sequence-diagram/src/`) で画面が制御に送る要求を、API の操作にする。タグは制御の名前とする。
+    - 要求の形は、設計クラス図 (`docs/class/design-class-diagram-entity.puml`) のエンティティの操作に合わせる。プロパティの名前は、制御が呼ぶ操作の引数の名前とする。
+    - 引数がオブジェクトのものは、ID で渡す (ADR-0051)。複数のものは ID の配列で渡す。
+    - 操作するユーザー (`operator`、`corrector`、本人を表す `user`) は渡さない。制御がログインの状態から得る (ADR-0051)。
+    - 各操作の `description` に、出典の UC とシーケンス図の要求の文面、制御が呼ぶ設計クラス図の操作のうち状態を変えるものを書く。
+
+    ## 値の書き方
+
+    - 列挙の値は、設計クラス図の列挙のメンバーの名前と同じ大文字で書く (`CLOCK_IN` など)。DB に保存する値 (`docs/table-layout/table-layout.md`) とも同じである。
+    - 日付は `date`、日時は `date-time` の書式とする。日本時間で扱う (ADR-0072、#152 でレビュー中)。時刻の書式は TBD。
+    - ID は DB が採番する整数である (ADR-0070)。
+
+    ## 応答
+
+    - シーケンス図で、制御が画面に完了だけを渡す要求は、応答に本文を持たない。登録は `201`、それ以外は `204` を返す。
+    - 受け付けない場合の応答 (エラー) は TBD。
+
+    ## パス
 
     パスの先頭で、操作の対象の範囲を分ける。
 
     - `/me`: ログインしているユーザー自身。従業員としての操作。
-    - `/managed`: ログインしているユーザーの管理先の従業員。勤怠管理者としての操作。
+    - `/managed`: ログインしているユーザーの管理先。勤怠管理者としての操作。
     - `/users`、`/organization-units`: マスタ管理者としての操作。
-    - `/<対象>/{id}`: 1 件の申請・シフトへの操作。
+    - `/<対象>/{id}`: 1 件のシフト・シフト希望・申請への操作。
+
+    ## まだ書いていないもの
+
+    いまは、状態を変える要求のうち、設計クラス図の操作に引数がそのまま対応するものだけを書いている。次のものは TBD。
+
+    - 一覧の取得と、1 件の取得。
+    - 保存せずに検証だけを行う要求、確認のための内容の要求、入力を始めるための要求。
+    - 打刻 (UC-304・UC-312)。シフトが無い日の出勤打刻の確認 (UC-304 Alt-2、ADR-0028) の表し方が決まっていない。
+    - シフト希望の送信と下書きとしての保存 (UC-307)。対象期間の各日をまとめて受け取る形が決まっていない。
+    - シフトの公開 (UC-216)。管理先と対象期間の指定の形が決まっていない。
+    - ログインとログアウト (UC-301・UC-302)、認証の方式。
+    - ユーザーID のプロパティの名前。設計クラス図は `user_id`、テーブルレイアウトは `username` である。いまは設計クラス図に合わせている。
 servers:
   - url: /api/v1
     description: backend の API の version 1。配信元の host は platform が決める (#146)。
 tags:
-  - name: User
-    description: 従業員
-  - name: AttendanceManager
-    description: 勤怠管理者
-  - name: OrganizationUnit
-    description: 所属単位
-  - name: ShiftPreferencePeriod
-    description: シフト対象受付期間
-  - name: Punch
-    description: 打刻
-  - name: AttendanceRecord
-    description: 勤怠記録
-  - name: AttendanceCorrectionRequest
-    description: 勤怠修正申請
-  - name: ShiftPreference
-    description: シフト希望
-  - name: Shift
-    description: シフト
-  - name: ShiftRescheduleRequest
-    description: シフト日時変更申請
+  - name: ユーザー管理制御
+    description: UC-101・UC-102・UC-103・UC-107
+  - name: 権限制御
+    description: UC-104
+  - name: 所属制御
+    description: UC-105・UC-106
+  - name: 所属単位制御
+    description: UC-108
+  - name: 管理先制御
+    description: UC-109
+  - name: シフト制御
+    description: UC-201・UC-202・UC-203・UC-216
+  - name: シフト希望承認制御
+    description: UC-204・UC-205・UC-206
+  - name: 勤怠修正承認制御
+    description: UC-207・UC-208・UC-209
+  - name: 勤怠修正制御
+    description: UC-210
+  - name: シフト日時変更承認制御
+    description: UC-212・UC-213・UC-214
+  - name: 対象期間制御
+    description: UC-215
+  - name: 勤怠修正申請制御
+    description: UC-306・UC-310・UC-314
+  - name: シフト希望制御
+    description: UC-307・UC-311・UC-315
+  - name: シフト日時変更申請制御
+    description: UC-309・UC-316・UC-318
 paths:
   /users:
     post:
       tags:
-        - User
+        - ユーザー管理制御
       operationId: createUser
       summary: ユーザーを登録する
       description: |
-        UC-101。クラス図の操作: `User.create(name : string, user_id : string, password : string) : User`
+        UC-101 の「ユーザーの登録を要求する(氏名, ユーザーID, パスワード)」。
+
+        設計クラス図の操作: `User.create`。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - user_id
+                - password
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 30
+                  description: 氏名。1〜30 文字 (UC-101 備考1)。
+                user_id:
+                  type: string
+                  pattern: '^[A-Za-z0-9._-]{4,20}$'
+                  description: ユーザーID。半角英数字と `.` `_` `-` の 4〜20 文字 (UC-101 備考1)。
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  description: パスワード。8 文字以上で、英字と数字を含む (UC-101 備考1)。
       responses:
         '201':
-          description: TBD
-    get:
-      tags:
-        - User
-      operationId: listUsers
-      summary: ユーザーの一覧を取得する
-      description: |
-        UC-107。クラス図の操作: `User.list_users(name : string [0..1], user_id : string [0..1], organization_unit : OrganizationUnit [0..1], is_master_data_manager : bool [0..1], is_attendance_manager : bool [0..1], include_deleted : bool) : User[*]`
-      responses:
-        '200':
-          description: TBD
+          description: ユーザーを登録した。応答の本文は無い。
   /users/{id}:
     parameters:
-      - name: id
-        in: path
-        required: true
-        description: 対象の識別子。
-        schema:
-          type: integer
-          format: int64
-    patch:
-      tags:
-        - User
-      operationId: updateUser
-      summary: ユーザーを編集する
-      description: |
-        UC-102。クラス図の操作: `User.update_profile(name : string, user_id : string, password : string [0..1])`
-      responses:
-        '200':
-          description: TBD
+      - $ref: '#/components/parameters/UserId'
     delete:
       tags:
-        - User
+        - ユーザー管理制御
       operationId: deleteUser
       summary: ユーザーを削除する
       description: |
-        UC-103。クラス図の操作: `User.delete_user()`
+        UC-103 の「ユーザーの削除を要求する(ユーザー)」。
+
+        設計クラス図の操作: `User.delete_user`、対象のユーザーの勤務日が翌日以降のシフトごとに `Shift.delete_shift`。
       responses:
         '204':
-          description: TBD
-  /users/{id}/master-data-manager:
+          description: ユーザーを削除した。
+  /users/{id}/profile:
     parameters:
-      - name: id
-        in: path
-        required: true
-        description: 対象の識別子。
-        schema:
-          type: integer
-          format: int64
+      - $ref: '#/components/parameters/UserId'
     put:
       tags:
-        - User
-      operationId: grantMasterDataManager
-      summary: マスタ管理者権限を付加する
+        - ユーザー管理制御
+      operationId: updateUserProfile
+      summary: ユーザーを編集する
       description: |
-        UC-104。クラス図の操作: `User.grant_master_data_manager()`
-      responses:
-        '204':
-          description: TBD
-    delete:
-      tags:
-        - User
-      operationId: revokeMasterDataManager
-      summary: マスタ管理者権限を外す
-      description: |
-        UC-104。クラス図の操作: `User.revoke_master_data_manager()`
-      responses:
-        '204':
-          description: TBD
-  /users/{id}/attendance-manager:
-    parameters:
-      - name: id
-        in: path
+        UC-102 の「ユーザー情報の変更を要求する(ユーザー, 氏名, ユーザーID, パスワード)」。
+
+        設計クラス図の操作: `User.update_profile`。
+      requestBody:
         required: true
-        description: 対象の識別子。
-        schema:
-          type: integer
-          format: int64
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - user_id
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 30
+                  description: 氏名。1〜30 文字 (UC-101 備考1)。
+                user_id:
+                  type: string
+                  pattern: '^[A-Za-z0-9._-]{4,20}$'
+                  description: ユーザーID。半角英数字と `.` `_` `-` の 4〜20 文字 (UC-101 備考1)。
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  description: パスワード。8 文字以上で、英字と数字を含む (UC-101 備考1)。渡さなければ、パスワードは変更しない (UC-102 備考2)。
+      responses:
+        '204':
+          description: ユーザー情報を変更した。
+  /users/{id}/roles:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
     put:
       tags:
-        - User
-      operationId: grantAttendanceManager
-      summary: 勤怠管理者権限を付加する
+        - 権限制御
+      operationId: changeUserRoles
+      summary: ユーザーの権限を変更する
       description: |
-        UC-104。クラス図の操作: `User.grant_attendance_manager()`
+        UC-104 の「権限の変更を要求する(ユーザー, 変更後の権限)」。
+
+        設計クラス図の操作: `User.grant_master_data_manager`、`User.revoke_master_data_manager`、`User.grant_attendance_manager`、`User.revoke_attendance_manager`。
+        変更後の権限と現在の権限を比べて、制御が必要なものを呼ぶ。勤怠管理者権限を外すと、管理先の割り当ても外れる。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - is_master_data_manager
+                - is_attendance_manager
+              properties:
+                is_master_data_manager:
+                  type: boolean
+                  description: 変更後にマスタ管理者権限を持つか。
+                is_attendance_manager:
+                  type: boolean
+                  description: 変更後に勤怠管理者権限を持つか。
       responses:
         '204':
-          description: TBD
-    delete:
-      tags:
-        - User
-      operationId: revokeAttendanceManager
-      summary: 勤怠管理者権限を外す
-      description: |
-        UC-104。クラス図の操作: `User.revoke_attendance_manager()`
-      responses:
-        '204':
-          description: TBD
+          description: 権限を変更した。
   /users/{id}/organization-unit:
     parameters:
-      - name: id
-        in: path
-        required: true
-        description: 対象の識別子。
-        schema:
-          type: integer
-          format: int64
+      - $ref: '#/components/parameters/UserId'
     put:
       tags:
-        - User
+        - 所属制御
       operationId: setUserOrganizationUnit
-      summary: ユーザーの所属を設定する
+      summary: ユーザーの所属を設定する・編集する
       description: |
-        UC-105・106。クラス図の操作: `User.set_organization_unit(organization_unit : OrganizationUnit)`
+        UC-105 の「所属の設定を要求する(ユーザー, 所属単位)」と、UC-106 の「所属の変更を要求する(ユーザー, 所属単位)」。
+
+        設計クラス図の操作: `User.set_organization_unit`。設計クラス図では設定と変更が同じ操作なので、API の操作も 1 つにする。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - organization_unit
+              properties:
+                organization_unit:
+                  $ref: '#/components/schemas/Id'
+                  description: 所属にする所属単位の ID。
       responses:
         '204':
-          description: TBD
+          description: 所属を設定した。
   /users/{id}/managed-units:
     parameters:
-      - name: id
-        in: path
-        required: true
-        description: 対象の識別子。
-        schema:
-          type: integer
-          format: int64
+      - $ref: '#/components/parameters/UserId'
     put:
       tags:
-        - AttendanceManager
+        - 管理先制御
       operationId: setManagedUnits
       summary: 勤怠管理者に管理先を割り当てる
       description: |
-        UC-109。クラス図の操作: `AttendanceManager.set_managed_units(organization_units : OrganizationUnit[*])`
+        UC-109 の「管理先の割り当てを要求する(ユーザー, 所属単位の一覧)」。
+
+        設計クラス図の操作: `AttendanceManager.set_managed_units`。管理先をまるごと入れ替える。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - organization_units
+              properties:
+                organization_units:
+                  type: array
+                  minItems: 1
+                  uniqueItems: true
+                  items:
+                    $ref: '#/components/schemas/Id'
+                  description: 管理先にする所属単位の ID。1 つ以上 (UC-109 Alt-2)。
       responses:
         '204':
-          description: TBD
-  /managed/users:
-    get:
-      tags:
-        - AttendanceManager
-      operationId: listManagedUsers
-      summary: 管理先の従業員の一覧を取得する
-      description: |
-        UC-201・204・207・210・211・212。クラス図の操作: `AttendanceManager.list_managed_users(include_deleted : bool) : User[*]`
-      responses:
-        '200':
-          description: TBD
+          description: 管理先を割り当てた。
   /organization-units:
     post:
       tags:
-        - OrganizationUnit
+        - 所属単位制御
       operationId: createOrganizationUnit
       summary: 所属単位を登録する
       description: |
-        UC-108。クラス図の操作: `OrganizationUnit.create(name : string) : OrganizationUnit`
+        UC-108 の「所属単位の登録を要求する(名称)」。
+
+        設計クラス図の操作: `OrganizationUnit.create`。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  description: 名称。文字数の上限は TBD (UC-108 に定義が無い)。
       responses:
         '201':
-          description: TBD
+          description: 所属単位を登録した。応答の本文は無い。
   /managed/shift-preference-periods:
     post:
       tags:
-        - ShiftPreferencePeriod
+        - 対象期間制御
       operationId: createShiftPreferencePeriod
       summary: シフト希望の対象期間・受付期間を登録する
       description: |
-        UC-215。クラス図の操作: `ShiftPreferencePeriod.create(organization_unit : OrganizationUnit, target_start_date : date, target_end_date : date, acceptance_start_at : datetime, acceptance_end_at : datetime) : ShiftPreferencePeriod`
+        UC-215 の「登録を要求する(管理先, 対象期間, 受付期間)」。
+
+        設計クラス図の操作: `ShiftPreferencePeriod.create`。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - organization_unit
+                - target_start_date
+                - target_end_date
+                - acceptance_start_at
+                - acceptance_end_at
+              properties:
+                organization_unit:
+                  $ref: '#/components/schemas/Id'
+                  description: 登録する管理先 (所属単位) の ID。
+                target_start_date:
+                  type: string
+                  format: date
+                  description: 対象期間開始日。
+                target_end_date:
+                  type: string
+                  format: date
+                  description: 対象期間終了日。
+                acceptance_start_at:
+                  type: string
+                  format: date-time
+                  description: 受付期間開始日時。
+                acceptance_end_at:
+                  type: string
+                  format: date-time
+                  description: 受付期間終了日時。
       responses:
         '201':
-          description: TBD
-  /me/punches:
-    post:
-      tags:
-        - Punch
-      operationId: createPunch
-      summary: 打刻する
-      description: |
-        UC-304・312。クラス図の操作: `Punch.create(attendance_record : AttendanceRecord, type : PunchType, punched_at : datetime) : Punch`
-      responses:
-        '201':
-          description: TBD
-  /me/attendance-records:
-    get:
-      tags:
-        - AttendanceRecord
-      operationId: listMyAttendanceRecords
-      summary: 自分の勤怠記録の一覧を取得する
-      description: |
-        UC-313。クラス図の操作: `AttendanceRecord.list_by_period(users : User[*], period_start : date, period_end : date) : AttendanceRecord[*]`
-      responses:
-        '200':
-          description: TBD
-  /me/attendance-records/{target_date}:
-    parameters:
-      - name: target_date
-        in: path
-        required: true
-        description: 対象日。
-        schema:
-          type: string
-          format: date
-    get:
-      tags:
-        - AttendanceRecord
-      operationId: getMyAttendanceRecord
-      summary: 自分の対象日の勤怠記録を取得する
-      description: |
-        UC-306。クラス図の操作: `AttendanceRecord.find_by_date(user : User, target_date : date) : AttendanceRecord [0..1]`
-      responses:
-        '200':
-          description: TBD
-  /managed/attendance-records:
-    get:
-      tags:
-        - AttendanceRecord
-      operationId: listManagedAttendanceRecords
-      summary: 管理先の従業員の勤怠記録の一覧を取得する
-      description: |
-        UC-211。クラス図の操作: `AttendanceRecord.list_by_period(users : User[*], period_start : date, period_end : date) : AttendanceRecord[*]`
-      responses:
-        '200':
-          description: TBD
-  /managed/users/{id}/attendance-records/{target_date}:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        description: 対象の識別子。
-        schema:
-          type: integer
-          format: int64
-      - name: target_date
-        in: path
-        required: true
-        description: 対象日。
-        schema:
-          type: string
-          format: date
-    get:
-      tags:
-        - AttendanceRecord
-      operationId: getManagedAttendanceRecord
-      summary: 管理先の従業員の対象日の勤怠記録を取得する
-      description: |
-        UC-210。クラス図の操作: `AttendanceRecord.find_by_date(user : User, target_date : date) : AttendanceRecord [0..1]`
-      responses:
-        '200':
-          description: TBD
-    put:
-      tags:
-        - AttendanceRecord
-      operationId: correctAttendanceRecord
-      summary: 従業員の勤怠を修正する
-      description: |
-        UC-210。クラス図の操作: `AttendanceRecord.correct(punches : Punch[*], corrector : User, correction_reason : string)`
-      responses:
-        '200':
-          description: TBD
-  /me/attendance-correction-requests:
-    post:
-      tags:
-        - AttendanceCorrectionRequest
-      operationId: createAttendanceCorrectionRequest
-      summary: 勤怠修正申請を送信する
-      description: |
-        UC-306。クラス図の操作: `AttendanceCorrectionRequest.create(user : User, target_date : date, corrected_punches : CorrectedPunch[*], request_reason : string) : AttendanceCorrectionRequest`
-      responses:
-        '201':
-          description: TBD
-    get:
-      tags:
-        - AttendanceCorrectionRequest
-      operationId: listMyAttendanceCorrectionRequests
-      summary: 自分の勤怠修正申請の一覧を取得する
-      description: |
-        UC-310。クラス図の操作: `AttendanceCorrectionRequest.list_requests(users : User[*], statuses : AttendanceCorrectionRequestStatus[*], period_start : date [0..1], period_end : date [0..1]) : AttendanceCorrectionRequest[*]`
-      responses:
-        '200':
-          description: TBD
-  /managed/attendance-correction-requests:
-    get:
-      tags:
-        - AttendanceCorrectionRequest
-      operationId: listManagedAttendanceCorrectionRequests
-      summary: 管理先の従業員の勤怠修正申請の一覧を取得する
-      description: |
-        UC-207。クラス図の操作: `AttendanceCorrectionRequest.list_requests(users : User[*], statuses : AttendanceCorrectionRequestStatus[*], period_start : date [0..1], period_end : date [0..1]) : AttendanceCorrectionRequest[*]`
-      responses:
-        '200':
-          description: TBD
-  /attendance-correction-requests/{id}:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        description: 対象の識別子。
-        schema:
-          type: integer
-          format: int64
-    put:
-      tags:
-        - AttendanceCorrectionRequest
-      operationId: updateAttendanceCorrectionRequest
-      summary: 「未処理」の勤怠修正申請を変更する
-      description: |
-        UC-306 Alt-1。クラス図の操作: `AttendanceCorrectionRequest.update_content(corrected_punches : CorrectedPunch[*], request_reason : string)`
-      responses:
-        '200':
-          description: TBD
-  /attendance-correction-requests/{id}/approve:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        description: 対象の識別子。
-        schema:
-          type: integer
-          format: int64
-    post:
-      tags:
-        - AttendanceCorrectionRequest
-      operationId: approveAttendanceCorrectionRequest
-      summary: 勤怠修正申請を承認する
-      description: |
-        UC-208。クラス図の操作: `AttendanceCorrectionRequest.approve()`
-      responses:
-        '200':
-          description: TBD
-  /attendance-correction-requests/{id}/reject:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        description: 対象の識別子。
-        schema:
-          type: integer
-          format: int64
-    post:
-      tags:
-        - AttendanceCorrectionRequest
-      operationId: rejectAttendanceCorrectionRequest
-      summary: 勤怠修正申請を却下する
-      description: |
-        UC-209。クラス図の操作: `AttendanceCorrectionRequest.reject(rejection_reason : string)`
-      responses:
-        '200':
-          description: TBD
-  /attendance-correction-requests/{id}/withdraw:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        description: 対象の識別子。
-        schema:
-          type: integer
-          format: int64
-    post:
-      tags:
-        - AttendanceCorrectionRequest
-      operationId: withdrawAttendanceCorrectionRequest
-      summary: 勤怠修正申請を取り下げる
-      description: |
-        UC-314。クラス図の操作: `AttendanceCorrectionRequest.withdraw()`
-      responses:
-        '200':
-          description: TBD
-  /me/shift-preferences:
-    post:
-      tags:
-        - ShiftPreference
-      operationId: createShiftPreference
-      summary: シフト希望を登録する
-      description: |
-        UC-307。クラス図の操作: `ShiftPreference.create(user : User, preferred_date : date, preferred_start_time : time, preferred_end_time : time, status : ShiftPreferenceStatus) : ShiftPreference`
-      responses:
-        '201':
-          description: TBD
-    get:
-      tags:
-        - ShiftPreference
-      operationId: listMyShiftPreferences
-      summary: 自分のシフト希望の一覧を取得する
-      description: |
-        UC-311。クラス図の操作: `ShiftPreference.list_preferences(users : User[*], period_start : date [0..1], period_end : date [0..1], statuses : ShiftPreferenceStatus[*]) : ShiftPreference[*]`
-      responses:
-        '200':
-          description: TBD
-  /managed/shift-preferences:
-    get:
-      tags:
-        - ShiftPreference
-      operationId: listManagedShiftPreferences
-      summary: 管理先の従業員のシフト希望の一覧を取得する
-      description: |
-        UC-204。クラス図の操作: `ShiftPreference.list_preferences(users : User[*], period_start : date [0..1], period_end : date [0..1], statuses : ShiftPreferenceStatus[*]) : ShiftPreference[*]`
-      responses:
-        '200':
-          description: TBD
-  /shift-preferences/{id}:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        description: 対象の識別子。
-        schema:
-          type: integer
-          format: int64
-    patch:
-      tags:
-        - ShiftPreference
-      operationId: updateShiftPreference
-      summary: シフト希望の希望時刻を変更する
-      description: |
-        UC-307。クラス図の操作: `ShiftPreference.update_times(preferred_start_time : time, preferred_end_time : time)`
-      responses:
-        '200':
-          description: TBD
-  /shift-preferences/{id}/submit:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        description: 対象の識別子。
-        schema:
-          type: integer
-          format: int64
-    post:
-      tags:
-        - ShiftPreference
-      operationId: submitShiftPreference
-      summary: シフト希望を送信する
-      description: |
-        UC-307。クラス図の操作: `ShiftPreference.submit()`
-      responses:
-        '200':
-          description: TBD
-  /shift-preferences/{id}/approve:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        description: 対象の識別子。
-        schema:
-          type: integer
-          format: int64
-    post:
-      tags:
-        - ShiftPreference
-      operationId: approveShiftPreference
-      summary: シフト希望を承認する
-      description: |
-        UC-205。クラス図の操作: `ShiftPreference.approve(shift : Shift)`
-      responses:
-        '200':
-          description: TBD
-  /shift-preferences/{id}/reject:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        description: 対象の識別子。
-        schema:
-          type: integer
-          format: int64
-    post:
-      tags:
-        - ShiftPreference
-      operationId: rejectShiftPreference
-      summary: シフト希望を却下する
-      description: |
-        UC-206。クラス図の操作: `ShiftPreference.reject(rejection_reason : string)`
-      responses:
-        '200':
-          description: TBD
-  /shift-preferences/{id}/withdraw:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        description: 対象の識別子。
-        schema:
-          type: integer
-          format: int64
-    post:
-      tags:
-        - ShiftPreference
-      operationId: withdrawShiftPreference
-      summary: シフト希望を取り下げる
-      description: |
-        UC-315。クラス図の操作: `ShiftPreference.withdraw()`
-      responses:
-        '200':
-          description: TBD
+          description: 対象期間と受付期間を登録した。応答の本文は無い。
   /managed/shifts:
     post:
       tags:
-        - Shift
+        - シフト制御
       operationId: createShift
       summary: シフトを登録する
       description: |
-        UC-201。クラス図の操作: `Shift.create(user : User, work_date : date, start_time : time, end_time : time, status : ShiftStatus) : Shift`
+        UC-201 の「シフトの登録を要求する(従業員, 勤務日, 開始時刻, 終了時刻)」。
+
+        設計クラス図の操作: `Shift.create`。状態は渡さない。制御が `DRAFT` (下書き) で登録する。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - user
+                - work_date
+                - start_time
+                - end_time
+              properties:
+                user:
+                  $ref: '#/components/schemas/Id'
+                  description: 対象の従業員の ID。
+                work_date:
+                  type: string
+                  format: date
+                  description: 勤務日。
+                start_time:
+                  $ref: '#/components/schemas/Time'
+                  description: 開始時刻。
+                end_time:
+                  $ref: '#/components/schemas/Time'
+                  description: 終了時刻。開始時刻より前なら、勤務日の翌日の時刻として扱う (ADR-0014)。
       responses:
         '201':
-          description: TBD
-    get:
-      tags:
-        - Shift
-      operationId: listManagedShifts
-      summary: 管理先の従業員のシフトの一覧を取得する
-      description: |
-        UC-202・203・216。クラス図の操作: `Shift.list_shifts(users : User[*], period_start : date [0..1], period_end : date [0..1], status : ShiftStatus [0..1]) : Shift[*]`
-      responses:
-        '200':
-          description: TBD
-  /managed/shifts/publish:
-    post:
-      tags:
-        - Shift
-      operationId: publishShifts
-      summary: シフトを公開する
-      description: |
-        UC-216。クラス図の操作: `Shift.publish()`
-      responses:
-        '200':
-          description: TBD
-  /me/organization-unit/shifts:
-    get:
-      tags:
-        - Shift
-      operationId: listOrganizationUnitShifts
-      summary: 所属単位の公開済みのシフトの一覧を取得する
-      description: |
-        UC-308。クラス図の操作: `Shift.list_shifts(users : User[*], period_start : date [0..1], period_end : date [0..1], status : ShiftStatus [0..1]) : Shift[*]`
-      responses:
-        '200':
-          description: TBD
+          description: シフトを登録した。応答の本文は無い。
   /shifts/{id}:
     parameters:
-      - name: id
-        in: path
-        required: true
-        description: 対象の識別子。
-        schema:
-          type: integer
-          format: int64
-    patch:
+      - $ref: '#/components/parameters/ShiftId'
+    put:
       tags:
-        - Shift
+        - シフト制御
       operationId: rescheduleShift
       summary: シフトを変更する
       description: |
-        UC-202。クラス図の操作: `Shift.reschedule(work_date : date, start_time : time, end_time : time, operator : User)`
+        UC-202 の「シフトの変更を要求する(シフト, 変更後の勤務日, 開始時刻, 終了時刻)」。
+
+        設計クラス図の操作: `Shift.reschedule`。公開済のシフトでは、対象の従業員への `Notification.create`。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - work_date
+                - start_time
+                - end_time
+              properties:
+                work_date:
+                  type: string
+                  format: date
+                  description: 変更後の勤務日。
+                start_time:
+                  $ref: '#/components/schemas/Time'
+                  description: 変更後の開始時刻。
+                end_time:
+                  $ref: '#/components/schemas/Time'
+                  description: 変更後の終了時刻。開始時刻より前なら、勤務日の翌日の時刻として扱う (ADR-0014)。
       responses:
-        '200':
-          description: TBD
+        '204':
+          description: シフトを変更した。
     delete:
       tags:
-        - Shift
+        - シフト制御
       operationId: deleteShift
       summary: シフトを削除する
       description: |
-        UC-203。クラス図の操作: `Shift.delete_shift(operator : User)`
+        UC-203 の「シフトの削除を要求する(シフト)」。
+
+        設計クラス図の操作: `Shift.delete_shift`。公開済のシフトでは、対象の従業員への `Notification.create`。
       responses:
         '204':
-          description: TBD
+          description: シフトを削除した。
+  /shift-preferences/{id}/approve:
+    parameters:
+      - $ref: '#/components/parameters/ShiftPreferenceId'
+    post:
+      tags:
+        - シフト希望承認制御
+      operationId: approveShiftPreference
+      summary: シフト希望を承認する
+      description: |
+        UC-205 の「承認を要求する(シフト希望)」。
+
+        設計クラス図の操作: `Shift.create` (状態は `PUBLISHED`)、`ShiftPreference.approve`、希望を送信した従業員への `Notification.create`。
+      responses:
+        '204':
+          description: シフト希望を承認した。
+  /shift-preferences/{id}/reject:
+    parameters:
+      - $ref: '#/components/parameters/ShiftPreferenceId'
+    post:
+      tags:
+        - シフト希望承認制御
+      operationId: rejectShiftPreference
+      summary: シフト希望を却下する
+      description: |
+        UC-206 の「却下を要求する(シフト希望, 却下理由)」。
+
+        設計クラス図の操作: `ShiftPreference.reject`、希望を送信した従業員への `Notification.create`。
+      requestBody:
+        $ref: '#/components/requestBodies/Rejection'
+      responses:
+        '204':
+          description: シフト希望を却下した。
+  /shift-preferences/{id}/withdraw:
+    parameters:
+      - $ref: '#/components/parameters/ShiftPreferenceId'
+    post:
+      tags:
+        - シフト希望制御
+      operationId: withdrawShiftPreference
+      summary: シフト希望を取り下げる
+      description: |
+        UC-315 の「取り下げを要求する(シフト希望)」。
+
+        設計クラス図の操作: `ShiftPreference.withdraw`。
+      responses:
+        '204':
+          description: シフト希望を取り下げた。
+  /me/attendance-correction-requests:
+    post:
+      tags:
+        - 勤怠修正申請制御
+      operationId: createAttendanceCorrectionRequest
+      summary: 勤怠修正申請を送信する
+      description: |
+        UC-306 の「送信を要求する」。シーケンス図の要求には引数が無いので、登録する内容を要求に含める。
+
+        設計クラス図の操作: `AttendanceCorrectionRequest.create`、アクターの所属を管理先に持つ勤怠管理者への `Notification.create`。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - target_date
+                - corrected_punches
+                - request_reason
+              properties:
+                target_date:
+                  type: string
+                  format: date
+                  description: 対象日。
+                corrected_punches:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/PunchInput'
+                  description: 修正後の打刻の一覧。空でもよいかは TBD (UC-306 に定義が無い)。
+                request_reason:
+                  type: string
+                  minLength: 1
+                  description: 申請理由。文字数の上限は TBD (#100 の [8])。
+      responses:
+        '201':
+          description: 勤怠修正申請を登録した。応答の本文は無い。
+  /attendance-correction-requests/{id}:
+    parameters:
+      - $ref: '#/components/parameters/AttendanceCorrectionRequestId'
+    put:
+      tags:
+        - 勤怠修正申請制御
+      operationId: updateAttendanceCorrectionRequest
+      summary: 「未処理」の勤怠修正申請を変更して送信し直す
+      description: |
+        UC-306 Alt-1 の「送信を要求する」。シーケンス図の要求には引数が無いので、対象の勤怠修正申請と変更後の内容を要求に含める。
+
+        設計クラス図の操作: `AttendanceCorrectionRequest.update_content`、アクターの所属を管理先に持つ勤怠管理者への `Notification.create`。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - corrected_punches
+                - request_reason
+              properties:
+                corrected_punches:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/PunchInput'
+                  description: 修正後の打刻の一覧。空でもよいかは TBD (UC-306 に定義が無い)。
+                request_reason:
+                  type: string
+                  minLength: 1
+                  description: 申請理由。文字数の上限は TBD (#100 の [8])。
+      responses:
+        '204':
+          description: 勤怠修正申請を変更した。
+  /attendance-correction-requests/{id}/approve:
+    parameters:
+      - $ref: '#/components/parameters/AttendanceCorrectionRequestId'
+    post:
+      tags:
+        - 勤怠修正承認制御
+      operationId: approveAttendanceCorrectionRequest
+      summary: 勤怠修正申請を承認する
+      description: |
+        UC-208 の「承認を要求する(勤怠修正申請)」。
+
+        設計クラス図の操作: `AttendanceCorrectionRequest.approve`、`AttendanceRecord.apply_request` (対象日の勤怠記録が無ければ、先に `AttendanceRecord.create`)、申請した従業員への `Notification.create`。
+      responses:
+        '204':
+          description: 勤怠修正申請を承認した。
+  /attendance-correction-requests/{id}/reject:
+    parameters:
+      - $ref: '#/components/parameters/AttendanceCorrectionRequestId'
+    post:
+      tags:
+        - 勤怠修正承認制御
+      operationId: rejectAttendanceCorrectionRequest
+      summary: 勤怠修正申請を却下する
+      description: |
+        UC-209 の「却下を要求する(勤怠修正申請, 却下理由)」。
+
+        設計クラス図の操作: `AttendanceCorrectionRequest.reject`、申請した従業員への `Notification.create`。
+      requestBody:
+        $ref: '#/components/requestBodies/Rejection'
+      responses:
+        '204':
+          description: 勤怠修正申請を却下した。
+  /attendance-correction-requests/{id}/withdraw:
+    parameters:
+      - $ref: '#/components/parameters/AttendanceCorrectionRequestId'
+    post:
+      tags:
+        - 勤怠修正申請制御
+      operationId: withdrawAttendanceCorrectionRequest
+      summary: 勤怠修正申請を取り下げる
+      description: |
+        UC-314 の「取り下げを要求する(勤怠修正申請)」。
+
+        設計クラス図の操作: `AttendanceCorrectionRequest.withdraw`。
+      responses:
+        '204':
+          description: 勤怠修正申請を取り下げた。
+  /managed/users/{id}/attendance-records/{target_date}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+      - $ref: '#/components/parameters/TargetDate'
+    put:
+      tags:
+        - 勤怠修正制御
+      operationId: correctAttendanceRecord
+      summary: 従業員の勤怠を修正する
+      description: |
+        UC-210 の「修正を要求する(従業員, 対象日, 修正後の打刻の一覧, 修正理由)」。
+
+        設計クラス図の操作: `AttendanceRecord.correct` (対象日の勤怠記録が無ければ、先に `AttendanceRecord.create`)、対象の従業員への `Notification.create`。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - punches
+                - correction_reason
+              properties:
+                punches:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/PunchInput'
+                  description: 修正後の打刻の一覧。対象日の打刻の一覧をまるごと入れ替える。
+                correction_reason:
+                  type: string
+                  minLength: 1
+                  description: 修正理由。文字数の上限は TBD (#100 の [8])。
+      responses:
+        '204':
+          description: 勤怠記録を修正した。
   /me/shift-reschedule-requests:
     post:
       tags:
-        - ShiftRescheduleRequest
+        - シフト日時変更申請制御
       operationId: createShiftRescheduleRequest
       summary: シフト日時変更申請を送信する
       description: |
-        UC-309。クラス図の操作: `ShiftRescheduleRequest.create(shift : Shift, new_work_date : date, new_start_time : time, new_end_time : time, request_reason : string) : ShiftRescheduleRequest`
+        UC-309 の「送信を要求する」。シーケンス図の要求には引数が無いので、登録する内容を要求に含める。
+
+        設計クラス図の操作: `ShiftRescheduleRequest.create`、アクターの所属を管理先に持つ勤怠管理者への `Notification.create`。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - shift
+                - new_work_date
+                - new_start_time
+                - new_end_time
+                - request_reason
+              properties:
+                shift:
+                  $ref: '#/components/schemas/Id'
+                  description: 対象のシフトの ID。
+                new_work_date:
+                  type: string
+                  format: date
+                  description: 変更後勤務日。
+                new_start_time:
+                  $ref: '#/components/schemas/Time'
+                  description: 変更後開始時刻。
+                new_end_time:
+                  $ref: '#/components/schemas/Time'
+                  description: 変更後終了時刻。変更後開始時刻より前なら、変更後勤務日の翌日の時刻として扱う (ADR-0014)。
+                request_reason:
+                  type: string
+                  minLength: 1
+                  description: 申請理由。文字数の上限は TBD (#100 の [8])。
       responses:
         '201':
-          description: TBD
-    get:
-      tags:
-        - ShiftRescheduleRequest
-      operationId: listMyShiftRescheduleRequests
-      summary: 自分のシフト日時変更申請の一覧を取得する
-      description: |
-        UC-318。クラス図の操作: `ShiftRescheduleRequest.list_requests(users : User[*], statuses : ShiftRescheduleRequestStatus[*], period_start : date [0..1], period_end : date [0..1]) : ShiftRescheduleRequest[*]`
-      responses:
-        '200':
-          description: TBD
-  /managed/shift-reschedule-requests:
-    get:
-      tags:
-        - ShiftRescheduleRequest
-      operationId: listManagedShiftRescheduleRequests
-      summary: 管理先の従業員のシフト日時変更申請の一覧を取得する
-      description: |
-        UC-212。クラス図の操作: `ShiftRescheduleRequest.list_requests(users : User[*], statuses : ShiftRescheduleRequestStatus[*], period_start : date [0..1], period_end : date [0..1]) : ShiftRescheduleRequest[*]`
-      responses:
-        '200':
-          description: TBD
+          description: シフト日時変更申請を登録した。応答の本文は無い。
   /shift-reschedule-requests/{id}/approve:
     parameters:
-      - name: id
-        in: path
-        required: true
-        description: 対象の識別子。
-        schema:
-          type: integer
-          format: int64
+      - $ref: '#/components/parameters/ShiftRescheduleRequestId'
     post:
       tags:
-        - ShiftRescheduleRequest
+        - シフト日時変更承認制御
       operationId: approveShiftRescheduleRequest
       summary: シフト日時変更申請を承認する
       description: |
-        UC-213。クラス図の操作: `ShiftRescheduleRequest.approve()`
+        UC-213 の「承認を要求する(シフト日時変更申請)」。
+
+        設計クラス図の操作: `ShiftRescheduleRequest.approve`、`Shift.apply_request`、申請した従業員への `Notification.create`。
       responses:
-        '200':
-          description: TBD
+        '204':
+          description: シフト日時変更申請を承認した。
   /shift-reschedule-requests/{id}/reject:
     parameters:
-      - name: id
-        in: path
-        required: true
-        description: 対象の識別子。
-        schema:
-          type: integer
-          format: int64
+      - $ref: '#/components/parameters/ShiftRescheduleRequestId'
     post:
       tags:
-        - ShiftRescheduleRequest
+        - シフト日時変更承認制御
       operationId: rejectShiftRescheduleRequest
       summary: シフト日時変更申請を却下する
       description: |
-        UC-214。クラス図の操作: `ShiftRescheduleRequest.reject(rejection_reason : string)`
+        UC-214 の「却下を要求する(シフト日時変更申請, 却下理由)」。
+
+        設計クラス図の操作: `ShiftRescheduleRequest.reject`、申請した従業員への `Notification.create`。
+      requestBody:
+        $ref: '#/components/requestBodies/Rejection'
       responses:
-        '200':
-          description: TBD
+        '204':
+          description: シフト日時変更申請を却下した。
   /shift-reschedule-requests/{id}/withdraw:
     parameters:
-      - name: id
-        in: path
-        required: true
-        description: 対象の識別子。
-        schema:
-          type: integer
-          format: int64
+      - $ref: '#/components/parameters/ShiftRescheduleRequestId'
     post:
       tags:
-        - ShiftRescheduleRequest
+        - シフト日時変更申請制御
       operationId: withdrawShiftRescheduleRequest
       summary: シフト日時変更申請を取り下げる
       description: |
-        UC-316。クラス図の操作: `ShiftRescheduleRequest.withdraw()`
+        UC-316 の「取り下げを要求する(シフト日時変更申請)」。
+
+        設計クラス図の操作: `ShiftRescheduleRequest.withdraw`。
       responses:
-        '200':
-          description: TBD
+        '204':
+          description: シフト日時変更申請を取り下げた。
+components:
+  parameters:
+    UserId:
+      name: id
+      in: path
+      required: true
+      description: 対象のユーザーの ID。
+      schema:
+        $ref: '#/components/schemas/Id'
+    ShiftId:
+      name: id
+      in: path
+      required: true
+      description: 対象のシフトの ID。
+      schema:
+        $ref: '#/components/schemas/Id'
+    ShiftPreferenceId:
+      name: id
+      in: path
+      required: true
+      description: 対象のシフト希望の ID。
+      schema:
+        $ref: '#/components/schemas/Id'
+    AttendanceCorrectionRequestId:
+      name: id
+      in: path
+      required: true
+      description: 対象の勤怠修正申請の ID。
+      schema:
+        $ref: '#/components/schemas/Id'
+    ShiftRescheduleRequestId:
+      name: id
+      in: path
+      required: true
+      description: 対象のシフト日時変更申請の ID。
+      schema:
+        $ref: '#/components/schemas/Id'
+    TargetDate:
+      name: target_date
+      in: path
+      required: true
+      description: 対象日。
+      schema:
+        type: string
+        format: date
+  requestBodies:
+    Rejection:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - rejection_reason
+            properties:
+              rejection_reason:
+                type: string
+                minLength: 1
+                description: 却下理由。文字数の上限は TBD (#100 の [8])。
+  schemas:
+    Id:
+      type: integer
+      format: int64
+      description: ID。DB が採番する (ADR-0070)。
+    Time:
+      type: string
+      description: 時刻。日本時間で扱う (ADR-0072、#152 でレビュー中)。書式は TBD。
+    PunchType:
+      type: string
+      enum:
+        - CLOCK_IN
+        - CLOCK_OUT
+        - BREAK_START
+        - BREAK_END
+      description: |
+        打刻種類。設計クラス図の `PunchType`。
+
+        - `CLOCK_IN`: 出勤
+        - `CLOCK_OUT`: 退勤
+        - `BREAK_START`: 休憩開始
+        - `BREAK_END`: 休憩終了
+    PunchInput:
+      type: object
+      description: |
+        打刻種類と打刻日時の組。`corrected_punches` では設計クラス図の `CorrectedPunch`、`punches` では勤怠記録に属する前の `Punch` に当たる。
+      required:
+        - type
+        - punched_at
+      properties:
+        type:
+          $ref: '#/components/schemas/PunchType'
+        punched_at:
+          type: string
+          format: date-time
+          description: 打刻日時。秒まで持つ (UC-210 備考4)。

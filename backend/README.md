@@ -12,10 +12,11 @@ backend は API だけを提供し、画面は frontend が描画する (ADR-007
 
 ## 仕様の書き方
 
-- API の操作は、[設計クラス図](../docs/class/design-class-diagram-entity.puml)のエンティティの操作から抜き出す。操作の `description` に、対応する UC と、元のクラス図の操作を書く。
-- タグは、元の操作を持つクラスの名前とする。
-- クラス図の操作のうち、制御の中の検証や処理にだけ使うもの (`find_by_user_id`、`can_punch`、`is_consistent` など) は、API の操作にしない。
-- 要求と応答の形、認証、エラーは TBD。
+- API の操作は、制御の公開の操作である ([ADR-0051](../docs/ADR/0051-control-as-api-boundary-without-datamanager.md))。[シーケンス図](../docs/sequence-diagram/src/)で画面が制御に送る要求を、API の操作にする。タグは制御の名前とする。
+- 要求の形は、[設計クラス図](../docs/class/design-class-diagram-entity.puml)のエンティティの操作に合わせる。プロパティの名前は、制御が呼ぶ操作の引数の名前とする。引数がオブジェクトのものは ID で渡し、操作するユーザーは渡さない (ADR-0051)。
+- 設計クラス図のエンティティの操作は、制御が中で呼ぶものである。そのまま API の操作にはしない。操作の `description` に、出典の UC とシーケンス図の要求の文面、制御が呼ぶ設計クラス図の操作のうち状態を変えるものを書く。
+- 列挙の値は、設計クラス図の列挙のメンバーの名前と同じ大文字で書く (`CLOCK_IN` など)。DB に保存する値 ([テーブルレイアウト](../docs/table-layout/table-layout.md)) とも同じである。
+- 設計クラス図の操作に引数がそのまま対応する要求から書く。まだ書いていないものは、`openapi.yaml` の `info.description` に挙げる。
 
 ## 確かめ方
 

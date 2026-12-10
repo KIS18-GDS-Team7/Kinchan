@@ -25,19 +25,19 @@ skinparam ranksep 80
 class "User\n従業員" as user {
   '-------Attribute-------'
   $val(- name : string,                        氏名)
-  $val(- user_id : string,                     ユーザーID)
+  $val(- username : string,                    ユーザーID)
   $val(- password : string,                    パスワード)
   $val(- attendance_status : AttendanceStatus, 勤務ステータス)
   ' deleted : bool ではなく、削除日時と一緒に扱う形で
   $val(- deleted_at : datetime,                削除日時)
   '--------Method---------'
-  + {static} create(name : string, user_id : string, password : string) : User
+  + {static} create(name : string, username : string, password : string) : User
   ' 「ユーザーIDで探す」の 3 つのメッセージ (UC-101・102・301) を 1 つにまとめた。違いは引数で渡す
   ' exclude には、編集する対象のユーザー自身を渡す (UC-102 Alt-2 は、他のユーザーとの重複だけを見る)
-  + {static} find_by_user_id(user_id : string, include_deleted : bool, exclude : User [0..1]) : User [0..1]
+  + {static} find_by_username(username : string, include_deleted : bool, exclude : User [0..1]) : User [0..1]
   ' 絞り込みの引数は UC-107 の条件。渡さなければ、その条件では絞らない
-  + {static} list_users(name : string [0..1], user_id : string [0..1], organization_unit : OrganizationUnit [0..1],\n      is_master_data_manager : bool [0..1], is_attendance_manager : bool [0..1], include_deleted : bool) : User[*]
-  + update_profile(name : string, user_id : string, password : string [0..1])
+  + {static} list_users(name : string [0..1], username : string [0..1], organization_unit : OrganizationUnit [0..1],\n      is_master_data_manager : bool [0..1], is_attendance_manager : bool [0..1], include_deleted : bool) : User[*]
+  + update_profile(name : string, username : string, password : string [0..1])
   ' 名前の理由は ADR-0052。割り当てられた管理先も、この中で外す (UC-103 メインフロー 9)
   + delete_user()
   ' 権限の付け外しを、この 4 つにした理由

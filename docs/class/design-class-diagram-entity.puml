@@ -48,6 +48,7 @@ class "User\n従業員" as user {
   + revoke_master_data_manager()
   + grant_attendance_manager()
   + revoke_attendance_manager()
+  ' 所属単位の参照履歴 (種類は AFFILIATION) の記録は、この中で行う (UC-110 備考 3)
   + set_organization_unit(organization_unit : OrganizationUnit)
   ' 打刻の種類と、今の勤務ステータスが整合するかの判定 (UC-304 メインフロー 2、UC-312)
   + can_punch(punch_type : PunchType) : bool
@@ -64,6 +65,7 @@ class "AttendanceManager\n勤怠管理者" as attendMgr {
   '--------Method---------'
   ' 管理先をまるごと入れ替える (UC-109)。空を渡すと、すべて外す
   ' ユーザーの削除 (UC-103) と権限の解除 (UC-104) では、User の delete_user と revoke_attendance_manager の中から呼ぶ
+  ' 所属単位の参照履歴 (種類は MANAGED_UNIT) の記録も、この中で行う (UC-110 備考 3)
   + set_managed_units(organization_units : OrganizationUnit[*])
   ' 管理先をたどり、さらに所属をたどるので、操作にする (UC-201・204・207・210・211・212)
   + list_managed_users(include_deleted : bool) : User[*]
@@ -73,12 +75,23 @@ class "AttendanceManager\n勤怠管理者" as attendMgr {
 
 class "OrganizationUnit\n所属単位" as orgUnit {
   '-------Attribute-------'
-  $val(- name : string, 名称)
-  ' - deleted_at : datetime
+  $val(- name : string,         名称)
+  ' 削除は論理削除 (ADR-0069)。削除できるのは未使用の所属単位だけ (UC-110、ADR-0061)
+  $val(- deleted_at : datetime, 削除日時)
   '--------Method---------'
   + {static} create(name : string) : OrganizationUnit
   ' 同じ名称の所属単位は登録できない (UC-108 備考 2)
+  ' 削除済みの所属単位は返さない。重複を見る相手は、登録済みの所属単位である (UC-108 Alt-2、UC-110 事後条件)
   + {static} find_by_name(name : string) : OrganizationUnit [0..1]
+  ' 削除済みの所属単位は返さない。所属・管理先の選択肢 (UC-105・106・109) と、削除する対象の一覧 (UC-110) に使う
+  + {static} list_organization_units() : OrganizationUnit[*]
+  ' 未使用の所属単位かの判定 (UC-110 メインフロー 4・7)
+  ' 所属単位の参照履歴・対象期間・勤怠記録のどれからも参照されていなければ、未使用とする (ADR-0073)
+  ' シフト・シフト希望・申請は所属単位への関連を持たない。その従業員の所属が参照履歴に残るので、参照履歴で判定する
+  ' 使用中の理由を種類ごとに返すかは、UC-110 に理由の種類の定義が無い (TBD)
+  + is_unused() : bool
+  ' 名前の理由は ADR-0052
+  + delete_organization_unit()
 }
 
 class "ShiftPreferencePeriod\nシフト対象受付期間" as shiftPrefPeriod {
@@ -119,6 +132,7 @@ class "AttendanceRecord\n勤怠記録" as attendRec {
   '-------Attribute-------'
   $val(- target_date : date, 対象日)
   '--------Method---------'
+  ' 作成した時点の従業員の所属を、この中で関連に付ける。その後に所属を変更しても変えない (ADR-0061)
   + {static} create(user : User, target_date : date) : AttendanceRecord
   + {static} find_by_date(user : User, target_date : date) : AttendanceRecord [0..1]
   + {static} list_by_period(users : User[*], period_start : date, period_end : date) : AttendanceRecord[*]
@@ -320,6 +334,9 @@ attendCorHist "0..*" -- "1" attendRec
 ' 申請につながっていれば「勤怠修正申請に基づく」(UC-208)、つながっていなければ「勤怠管理者の直接修正」(UC-210)
 attendCorHist "0..1" -right- "0..1" attendCorReq
 attendRec "1" -- "0..*" punch
+' 勤怠記録を作成した時点の、従業員の所属 (ADR-0061)。勤怠記録を作る従業員には所属がある (UC-304・306 の事前条件、UC-208・210 の対象は管理先の従業員)
+' norank を付けないと Graphviz が配置を組み直し、MasterDataManager が右に動いて AttendanceManager の線と重なる
+orgUnit "$role(organization_unit, 作成時の所属, 1)" -[norank]- "0..*" attendRec
 ' 修正前の内容: この修正で置き換えた打刻
 ' 修正前に打刻が無かった日は 0 件 (UC-210 備考 7)。置き換えられていない打刻 (現在の打刻) は、どの履歴にもつながらない
 attendCorHist "0..1" -- "0..*" punch
@@ -346,6 +363,19 @@ class "CorrectedPunch\n修正後の打刻" as corPunch {
 
 ' 修正後の打刻の一覧が空でもよいかは UC-306 に定義が無い (TBD)
 attendCorReq "1" -- "1..*" corPunch
+
+' 所属単位の参照履歴: 所属単位が、所属か管理先に指定されたことがあるという記録 (要件定義書 4 章、UC-110 備考 3)
+' 所属の変更 (UC-106) や管理先の入れ替え (UC-109) で今の関連が外れても残し、未使用かの判定に使う
+' 誰がいつ指定したかは持たない。所属単位と種類の組ごとに 1 件だけ記録する (ADR-0073)
+class "OrganizationUnitReferenceHistory\n所属単位の参照履歴" as orgUnitRefHist {
+  '-------Attribute-------'
+  $val(- reference_type : OrganizationUnitReferenceType, 参照種類)
+  '--------Method---------'
+  ' 操作は書かない。記録は User の set_organization_unit と AttendanceManager の set_managed_units の中で行う
+}
+
+' 種類ごとに高々 1 件なので、多重度は 0..2
+orgUnit "1" -- "0..2" orgUnitRefHist
 
 ' ごちゃつかないように列挙型として分けるやつ
 enum "PunchType\n打刻種類" as punchType {
@@ -397,6 +427,11 @@ enum "NotificationTargetType\n通知関連対象種類" as notifTargetType {
   $val(ATTENDANCE_RECORD,             勤怠記録)
 }
 
+enum "OrganizationUnitReferenceType\n所属単位参照種類" as orgUnitRefType {
+  $val(AFFILIATION,  所属)
+  $val(MANAGED_UNIT, 管理先)
+}
+
 ' 列挙型への依存。列挙型を、使うクラスの隣に置く
 shiftReSchedReq .right.> shiftReschedReqStat
 shift .right.> shiftStat
@@ -409,6 +444,8 @@ corPunch ..> punchType
 ' User の右には Notification があるので、左に置く
 user .left.> attendStat
 notif .right.> notifTargetType
+' 右に置くと図が横に広がるので、下に置く
+orgUnitRefHist ..> orgUnitRefType
 
 ' ########################## '
 

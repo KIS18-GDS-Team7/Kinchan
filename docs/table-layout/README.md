@@ -31,14 +31,18 @@ ER 図は [`docs/er/`](../er/README.md) にある ([#147](https://github.com/KIS
 その過程で、拒否されるべき 9 件のうち 6 件が通ることが分かったので、複合外部キーと履歴の削除を禁じるトリガーを足して塞いだ。
 その後のレビュー ([#150](https://github.com/KIS18-GDS-Team7/Kinchan/pull/150)) で、ユーザーID の字種と長さが UC-101 備考1 と合っていないこと、
 「下書き」と送信日時の対応が片方向であることが見つかったので、CHECK を直して確かめる件数を足した。
+所属単位の削除 ([#154](https://github.com/KIS18-GDS-Team7/Kinchan/pull/154)) で足した列・テーブル・制約も、同じ方法で確かめた。
+拒否されるべき操作 10 件と、通るべき操作 9 件を試し、どれも期待どおりだった。
 確かめに使った model と DB はリポジトリに入れていない。設計の成果物ではないためである。
 
 ## 読み方の注意
 
 - **代理キー (`id`) を置かないテーブルがある。** 親と 1 対 1 のテーブル
   (`master_data_manager`・`attendance_manager`・`shift_deletion_history`) は親の主キーを、
-  属性を持たない中間表 (`managed_unit`) は構成する外部キーの複合主キーを、それぞれ主キーにしている。
-  「キー」の欄では `PK / FK→親` で示す。条件は [ADR-0070](../ADR/0070-primary-key-without-surrogate.md) に書いてある
+  属性を持たない中間表 (`managed_unit`) は構成する外部キーの複合主キーを、
+  所属単位の参照履歴 (`organization_unit_reference_history`) は所属単位と参照種類の複合主キーを、それぞれ主キーにしている。
+  「キー」の欄では `PK / FK→親` で示す。条件は [ADR-0070](../ADR/0070-primary-key-without-surrogate.md) と
+  [ADR-0073](../ADR/0073-organization-unit-reference-history.md) に書いてある
 - **既定値の「(アプリ)」** は Django が Python 側で入れる値である。DB の既定値ではない。
   SQL で直接 INSERT するときは値を渡す必要がある
 - **生成列** (`shift.start_at`・`shift.end_at`) は DB が計算する。INSERT・UPDATE で値を渡さない

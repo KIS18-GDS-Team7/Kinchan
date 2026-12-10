@@ -1,7 +1,7 @@
 # ER 図
 
 Kinchan のテーブルとその関連を表した図。[#44](https://github.com/KIS18-GDS-Team7/Kinchan/issues/44) の成果物。
-[詳細クラス図](../class/design-class-diagram-entity.puml) のエンティティを DB のテーブルに落としたものである。17 テーブル / 95 列 / 28 関連。
+[詳細クラス図](../class/design-class-diagram-entity.puml) のエンティティを DB のテーブルに落としたものである。18 テーブル / 95 列 / 30 関連。
 
 - `er-diagram.puml`: 図の定義。**図を直すときはこれを直す**
 - `er-diagram.png` `er-diagram.svg`: CI が書き出した図 ([#138](https://github.com/KIS18-GDS-Team7/Kinchan/pull/138))。手で編集しない

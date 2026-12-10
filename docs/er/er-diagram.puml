@@ -12,6 +12,9 @@ entity "organization_unit\n所属単位" as organization_unit {
     id : bigint <<PK>> <color:gray>ID</color>
   --
   * name : varchar(100) <color:gray>名称</color>
+    deleted_at : timestamp with time zone [0..1] <color:gray>削除日時</color>
+  --
+  <color:#806000>UNIQUE (条件つき): name</color>
 }
 
 entity "notification\n通知" as notification {
@@ -49,6 +52,12 @@ entity "shift_preference_period\nシフト対象受付期間" as shift_preferenc
   <color:#806000>EXCLUDE: shift_preference_period_no_overlap</color>
 }
 
+entity "organization_unit_reference_history\n所属単位の参照履歴" as organization_unit_reference_history {
+    organization_unit_id : bigint <<PK/FK>> <color:gray>所属単位</color>
+    ' 型に括弧があると PlantUML が操作の区画に分けるので、{field} で列の区画に置く
+    {field} reference_type : varchar(20) <<PK>> <color:gray>参照種類</color>
+}
+
 ' ##### ユーザー・勤怠 #####
 entity "user\n従業員" as user {
     id : bigint <<PK>> <color:gray>ID</color>
@@ -66,6 +75,7 @@ entity "attendance_record\n勤怠記録" as attendance_record {
   --
   * user_id : bigint <<FK>> <color:gray>従業員</color>
   * target_date : date <color:gray>対象日</color>
+  * organization_unit_id : bigint <<FK>> <color:gray>作成時の所属</color>
   --
   <color:#806000>UNIQUE: user, target_date</color>
 }
@@ -187,7 +197,9 @@ attendance_record |o--o{ attendance_correction_request : 対象の勤怠記録
 attendance_record ||--o{ attendance_correction_history : 対象の勤怠記録
 attendance_record ||--o{ punch : 勤怠記録
 organization_unit |o--o{ user : 所属
+organization_unit ||--o{ attendance_record : 作成時の所属
 organization_unit ||--o{ managed_unit : 管理先
+organization_unit ||--o{ organization_unit_reference_history : 所属単位
 organization_unit ||--o{ shift_preference_period : 所属単位
 shift |o--o| shift_preference : 登録されたシフト
 shift ||--o{ shift_change_history : 対象のシフト
@@ -215,6 +227,7 @@ notification -[hidden]down- master_data_manager
 master_data_manager -[hidden]down- attendance_manager
 attendance_manager -[hidden]down- managed_unit
 managed_unit -[hidden]down- shift_preference_period
+shift_preference_period -[hidden]down- organization_unit_reference_history
 user -[hidden]down- attendance_record
 attendance_record -[hidden]down- punch
 punch -[hidden]down- attendance_correction_request

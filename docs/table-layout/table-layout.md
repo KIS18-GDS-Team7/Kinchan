@@ -5,20 +5,21 @@ ER 図 ([#44](https://github.com/KIS18-GDS-Team7/Kinchan/issues/44)) が表せ�
 
 **この文書が定義である。** 直すときはこの文書を直す。書いた内容が実装できるかは、Django と PostgreSQL 17 に実際に作って確かめてある。制約が効くか 19 件、通ってはいけない操作が通らないか 16 件を試し、拒否されるべき 9 件のうち 6 件が最初は通ったため、複合外部キーと履歴の削除を禁じるトリガーを足した。手順は [README](README.md) にある。
 
-DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブルは 17 個。
+DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブルは 18 個。
 
 ## テーブルの一覧
 
 | 分類 | 物理名 | 論理名 | 列数 | 説明 |
 | --- | --- | --- | --- | --- |
-| 組織・権限 | `organization_unit` | 所属単位 | 2 | 所属単位。入れ子にしない (ADR-0007、UC-108) |
+| 組織・権限 | `organization_unit` | 所属単位 | 3 | 所属単位。入れ子にしない (ADR-0007、UC-108)。削除は論理削除 (ADR-0069、#148) |
+| 組織・権限 | `organization_unit_reference_history` | 所属単位の参照履歴 | 2 | 所属単位の参照履歴。所属か管理先に指定されたことがある所属単位を記録する (UC-110、ADR-0061、ADR-0073) |
 | 組織・権限 | `master_data_manager` | マスタ管理者 | 1 | マスタ管理者権限 (ADR-0012)。設計クラス図では User と 0..1 -- 1 の別クラス |
 | 組織・権限 | `attendance_manager` | 勤怠管理者 | 1 | 勤怠管理者権限 (ADR-0012)。管理先を 1 つ以上持てる (ADR-0007) |
 | 組織・権限 | `managed_unit` | 管理先 | 2 | 管理先。勤怠管理者と所属単位の多対多 (ADR-0007、UC-109) |
 | 組織・権限 | `shift_preference_period` | シフト対象受付期間 | 6 | シフト対象受付期間 (ADR-0008、UC-215) |
 | 組織・権限 | `notification` | 通知 | 6 | 通知。アプリ内だけで提示する (ADR-0006) |
 | ユーザー・勤怠 | `user` | 従業員 | 7 | 従業員。すべてのユーザーが従業員として振る舞える (ADR-0012) |
-| ユーザー・勤怠 | `attendance_record` | 勤怠記録 | 3 | 勤怠記録。日次 (設計クラス図のノート) |
+| ユーザー・勤怠 | `attendance_record` | 勤怠記録 | 4 | 勤怠記録。日次 (設計クラス図のノート)。作成時の所属を持つ (ADR-0061) |
 | ユーザー・勤怠 | `punch` | 打刻 | 5 | 打刻。打刻日時は秒まで (ADR-0014) |
 | ユーザー・勤怠 | `attendance_correction_request` | 勤怠修正申請 | 8 | 勤怠修正申請。同じ対象日の「未処理」は 1 件まで (UC-306 Alt-3) |
 | ユーザー・勤怠 | `corrected_punch` | 修正後の打刻 | 4 | 修正後の打刻。申請中の内容を勤怠記録の打刻と混ぜないよう別クラスにする (設計クラス図) |
@@ -49,7 +50,7 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 2. 値が変わらない。
 3. 組が 2 列以上の場合、そのテーブルが他のテーブルから参照されていない。Django が複合主キーを参照する外部キーを許さないためである。
 
-当てはまるのは 4 テーブルで、主キーの形は 2 つある。
+当てはまるのは 5 テーブルで、主キーの形は 3 つある。
 
 | テーブル | 主キー | 形 |
 | --- | --- | --- |
@@ -57,6 +58,7 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 | `attendance_manager` | `user_id` | 親の主キーをそのまま (従業員と 1 対 1) |
 | `shift_deletion_history` | `shift_id` | 親の主キーをそのまま (シフトと 1 対 1) |
 | `managed_unit` | `(attendance_manager_id, organization_unit_id)` | 構成する外部キーの複合主キー |
+| `organization_unit_reference_history` | `(organization_unit_id, reference_type)` | 外部キーと参照種類の複合主キー ([ADR-0073](../ADR/0073-organization-unit-reference-history.md)) |
 
 残る 13 テーブルは代理キーのままである。理由は 3 つに分かれる。
 
@@ -69,25 +71,59 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 ### `organization_unit` (所属単位)
 
 所属単位。入れ子にしない (ADR-0007、UC-108)。
+削除は論理削除で、削除日時を入れる (ADR-0069、#148)。削除できるのは未使用の所属単位だけ (UC-110、ADR-0061)。
+未使用かどうかは、所属単位の参照履歴・シフト対象受付期間・勤怠記録のどれからも参照されていないことで判定する (ADR-0073)。
+同じ名称を登録できないのは、削除されていない所属単位の中だけ (UC-108 Alt-2、UC-110 事後条件)。条件つきの UNIQUE 索引で表す。
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー | 備考 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | ID | bigint |  | 自動採番 | PK |  |
 | 2 | `name` | 名称 | text |  |  |  |  |
+| 3 | `deleted_at` | 削除日時 | timestamptz | ○ |  |  |  |
 
 **制約**
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `organization_unit_pkey` | 主キー | `PRIMARY KEY (id)` |
-| `organization_unit_name_key` | UNIQUE | `UNIQUE (name)` |
 | `organization_unit_name_not_blank` | CHECK | `CHECK ((NOT (name = ''::text)))` |
 
 **索引** (制約が作るものを除く)
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `organization_unit_name_d375fbef_like` | 索引 | `public.organization_unit USING btree (name text_pattern_ops)` |
+| `organization_unit_one_active_per_name` | UNIQUE | `public.organization_unit USING btree (name) WHERE (deleted_at IS NULL)` |
+
+### `organization_unit_reference_history` (所属単位の参照履歴)
+
+所属単位の参照履歴 (要件定義書 4 章)。所属か管理先に指定されたことがある所属単位を記録する (UC-110 備考3、ADR-0061)。
+所属単位と参照種類の組ごとに 1 行で、誰がいつ指定したかは持たない (ADR-0073)。
+所属を設定・変更したとき (UC-105・106) と、管理先を割り当てたとき (UC-109) に記録する。所属の変更や管理先の入れ替えで今の参照が外れても残す。
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー | 備考 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `reference_type` | 参照種類 | varchar(20) |  |  | PK | `AFFILIATION` は所属、`MANAGED_UNIT` は管理先 |
+| 2 | `organization_unit_id` | 所属単位 | bigint |  |  | PK / FK→organization_unit |  |
+
+**制約**
+
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `organization_unit_reference_history_pkey` | 主キー | `PRIMARY KEY (organization_unit_id, reference_type)` |
+| `organization_unit_re_organization_unit_id_08f3155a_fk_organizat` | 外部キー | `FOREIGN KEY (organization_unit_id) REFERENCES organization_unit(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: PROTECT (子があると親を消せない) |
+| `organization_unit_reference_history_reference_type_valid` | CHECK | `CHECK (((reference_type)::text = ANY ((ARRAY['AFFILIATION'::character varying, 'MANAGED_UNIT'::character varying])::text[])))` |
+
+**索引** (制約が作るものを除く)
+
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `organization_unit_referenc_organization_unit_id_08f3155a` | 索引 | `public.organization_unit_reference_history USING btree (organization_unit_id)` |
+
+**トリガー**
+
+| 名前 | 定義 |
+| --- | --- |
+| `organization_unit_reference_history_no_delete` | `BEFORE DELETE ON public.organization_unit_reference_history FOR EACH ROW EXECUTE FUNCTION kinchan_forbid_delete()` |
 
 ### `master_data_manager` (マスタ管理者)
 
@@ -243,12 +279,15 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 
 勤怠記録。日次 (設計クラス図のノート)。
 日をまたぐ勤務は出勤打刻をした日の勤怠記録に属する (ADR-0014)。
+作成した時点の従業員の所属を持つ。その後に所属を変更しても変えない (ADR-0061)。
+勤怠記録を作る従業員には所属がある (UC-304・306 の事前条件。UC-208・210 の対象は管理先の従業員) ので、NULL を許さない (ADR-0073)。
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー | 備考 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | ID | bigint |  | 自動採番 | PK |  |
 | 2 | `target_date` | 対象日 | date |  |  |  |  |
 | 3 | `user_id` | 従業員 | bigint |  |  | FK→user |  |
+| 4 | `organization_unit_id` | 作成時の所属 | bigint |  |  | FK→organization_unit |  |
 
 **制約**
 
@@ -258,12 +297,14 @@ DBMS は PostgreSQL ([ADR-0047](../ADR/0047-use-postgresql.md))。テーブル�
 | `attendance_record_id_user_date_key` | UNIQUE | `UNIQUE (id, user_id, target_date)` |
 | `attendance_record_id_user_key` | UNIQUE | `UNIQUE (id, user_id)` |
 | `attendance_record_one_per_date` | UNIQUE | `UNIQUE (user_id, target_date)` |
+| `attendance_record_organization_unit_id_b0f8ff61_fk_organizat` | 外部キー | `FOREIGN KEY (organization_unit_id) REFERENCES organization_unit(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: PROTECT (子があると親を消せない) |
 | `attendance_record_user_id_d62e1233_fk_user_id` | 外部キー | `FOREIGN KEY (user_id) REFERENCES "user"(id) DEFERRABLE INITIALLY DEFERRED` — 親を消すとき: PROTECT (子があると親を消せない) |
 
 **索引** (制約が作るものを除く)
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
+| `attendance_record_organization_unit_id_b0f8ff61` | 索引 | `public.attendance_record USING btree (organization_unit_id)` |
 | `attendance_record_user_id_d62e1233` | 索引 | `public.attendance_record USING btree (user_id)` |
 
 ### `punch` (打刻)

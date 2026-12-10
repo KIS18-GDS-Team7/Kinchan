@@ -27,7 +27,8 @@
   - API の操作の決め方。[ADR-0075](./0075-derive-api-operations-from-control-requests.md) で決める。
   - OpenAPI の版。`backend/openapi.yaml` は 3.1 で書き始めている。frontend の Orval (#140) と platform の自動テスト (#146) が読める版に合わせる。
   - `v1` の次の版を作る条件。
-  - 認証の方式と、要求を受け付けない場合の応答の形。
+  - 認証の方式。
+  - 要求を受け付けない場合の応答の形。[ADR-0078](./0078-error-responses.md) で決める。
   - 仕様と実装が合っていることを検査する方法。platform が整備する (#146)。
   - 仕様を読むための画面 (Swagger UI など) を公開するかどうか。
   - frontend の言語・フレームワーク・API client の作り方 (#140)。

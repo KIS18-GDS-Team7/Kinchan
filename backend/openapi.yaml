@@ -8,14 +8,14 @@ info:
     ## 操作の決め方
 
     - API の操作は、制御の公開の操作である (ADR-0051、ADR-0075)。シーケンス図 (`docs/sequence-diagram/src/`) で画面が制御に送る要求を、API の操作にする。タグは制御の名前とする。
-    - 要求の形は、設計クラス図 (`docs/class/design-class-diagram-entity.puml`) のエンティティの操作に合わせる。プロパティの名前は、制御が呼ぶ操作の引数の名前とする。
+    - 要求の形は、詳細クラス図 (`docs/class/design-class-diagram-entity.puml`) のエンティティの操作に合わせる。プロパティの名前は、制御が呼ぶ操作の引数の名前とする。
     - 引数がオブジェクトのものは、ID で渡す (ADR-0051)。複数のものは ID の配列で渡す。
     - 操作するユーザー (`operator`、`corrector`、本人を表す `user`) は渡さない。制御がログインの状態から得る (ADR-0051)。
-    - 各操作の `description` に、出典の UC とシーケンス図の要求の文面、制御が呼ぶ設計クラス図の操作のうち状態を変えるものを書く。
+    - 各操作の `description` に、出典の UC とシーケンス図の要求の文面、制御が呼ぶ詳細クラス図の操作のうち状態を変えるものを書く。
 
     ## 値の書き方
 
-    - 列挙の値は、設計クラス図の列挙のメンバーの名前と同じ大文字で書く (`CLOCK_IN` など)。DB に保存する値 (`docs/table-layout/table-layout.md`) とも同じである (ADR-0076)。
+    - 列挙の値は、詳細クラス図の列挙のメンバーの名前と同じ大文字で書く (`CLOCK_IN` など)。DB に保存する値 (`docs/table-layout/table-layout.md`) とも同じである (ADR-0076)。
     - 日付は `date`、日時は `date-time` の書式とする。日本時間で扱う (ADR-0072、#152 でレビュー中)。時刻の書式は TBD。
     - ID は DB が採番する整数である (ADR-0070)。
 
@@ -36,7 +36,7 @@ info:
 
     ## まだ書いていないもの
 
-    いまは、状態を変える要求のうち、設計クラス図の操作に引数がそのまま対応するものだけを書いている。次のものは TBD。
+    いまは、状態を変える要求のうち、詳細クラス図の操作に引数がそのまま対応するものだけを書いている。次のものは TBD。
 
     - 一覧の取得と、1 件の取得。
     - 保存せずに検証だけを行う要求、確認のための内容の要求、入力を始めるための要求。
@@ -87,7 +87,7 @@ paths:
       description: |
         UC-101 の「ユーザーの登録を要求する(氏名, ユーザーID, パスワード)」。
 
-        設計クラス図の操作: `User.create`。
+        詳細クラス図の操作: `User.create`。
       requestBody:
         required: true
         content:
@@ -127,7 +127,7 @@ paths:
       description: |
         UC-103 の「ユーザーの削除を要求する(ユーザー)」。
 
-        設計クラス図の操作: `User.delete_user`、対象のユーザーの勤務日が翌日以降のシフトごとに `Shift.delete_shift`。
+        詳細クラス図の操作: `User.delete_user`、対象のユーザーの勤務日が翌日以降のシフトごとに `Shift.delete_shift`。
       responses:
         '204':
           description: ユーザーを削除した。
@@ -142,7 +142,7 @@ paths:
       description: |
         UC-102 の「ユーザー情報の変更を要求する(ユーザー, 氏名, ユーザーID, パスワード)」。
 
-        設計クラス図の操作: `User.update_profile`。
+        詳細クラス図の操作: `User.update_profile`。
       requestBody:
         required: true
         content:
@@ -181,7 +181,7 @@ paths:
       description: |
         UC-104 の「権限の変更を要求する(ユーザー, 変更後の権限)」。
 
-        設計クラス図の操作: `User.grant_master_data_manager`、`User.revoke_master_data_manager`、`User.grant_attendance_manager`、`User.revoke_attendance_manager`。
+        詳細クラス図の操作: `User.grant_master_data_manager`、`User.revoke_master_data_manager`、`User.grant_attendance_manager`、`User.revoke_attendance_manager`。
         変更後の権限と現在の権限を比べて、制御が必要なものを呼ぶ。勤怠管理者権限を外すと、管理先の割り当ても外れる。
       requestBody:
         required: true
@@ -213,7 +213,7 @@ paths:
       description: |
         UC-105 の「所属の設定を要求する(ユーザー, 所属単位)」と、UC-106 の「所属の変更を要求する(ユーザー, 所属単位)」。
 
-        設計クラス図の操作: `User.set_organization_unit`。設計クラス図では設定と変更が同じ操作なので、API の操作も 1 つにする。
+        詳細クラス図の操作: `User.set_organization_unit`。詳細クラス図では設定と変更が同じ操作なので、API の操作も 1 つにする。
       requestBody:
         required: true
         content:
@@ -240,7 +240,7 @@ paths:
       description: |
         UC-109 の「管理先の割り当てを要求する(ユーザー, 所属単位の一覧)」。
 
-        設計クラス図の操作: `AttendanceManager.set_managed_units`。管理先をまるごと入れ替える。
+        詳細クラス図の操作: `AttendanceManager.set_managed_units`。管理先をまるごと入れ替える。
       requestBody:
         required: true
         content:
@@ -269,7 +269,7 @@ paths:
       description: |
         UC-108 の「所属単位の登録を要求する(名称)」。
 
-        設計クラス図の操作: `OrganizationUnit.create`。
+        詳細クラス図の操作: `OrganizationUnit.create`。
       requestBody:
         required: true
         content:
@@ -295,7 +295,7 @@ paths:
       description: |
         UC-215 の「登録を要求する(管理先, 対象期間, 受付期間)」。
 
-        設計クラス図の操作: `ShiftPreferencePeriod.create`。
+        詳細クラス図の操作: `ShiftPreferencePeriod.create`。
       requestBody:
         required: true
         content:
@@ -340,7 +340,7 @@ paths:
       description: |
         UC-201 の「シフトの登録を要求する(従業員, 勤務日, 開始時刻, 終了時刻)」。
 
-        設計クラス図の操作: `Shift.create`。状態は渡さない。制御が `DRAFT` (下書き) で登録する。
+        詳細クラス図の操作: `Shift.create`。状態は渡さない。制御が `DRAFT` (下書き) で登録する。
       requestBody:
         required: true
         content:
@@ -380,7 +380,7 @@ paths:
       description: |
         UC-202 の「シフトの変更を要求する(シフト, 変更後の勤務日, 開始時刻, 終了時刻)」。
 
-        設計クラス図の操作: `Shift.reschedule`。公開済のシフトでは、対象の従業員への `Notification.create`。
+        詳細クラス図の操作: `Shift.reschedule`。公開済のシフトでは、対象の従業員への `Notification.create`。
       requestBody:
         required: true
         content:
@@ -413,7 +413,7 @@ paths:
       description: |
         UC-203 の「シフトの削除を要求する(シフト)」。
 
-        設計クラス図の操作: `Shift.delete_shift`。公開済のシフトでは、対象の従業員への `Notification.create`。
+        詳細クラス図の操作: `Shift.delete_shift`。公開済のシフトでは、対象の従業員への `Notification.create`。
       responses:
         '204':
           description: シフトを削除した。
@@ -428,7 +428,7 @@ paths:
       description: |
         UC-205 の「承認を要求する(シフト希望)」。
 
-        設計クラス図の操作: `Shift.create` (状態は `PUBLISHED`)、`ShiftPreference.approve`、希望を送信した従業員への `Notification.create`。
+        詳細クラス図の操作: `Shift.create` (状態は `PUBLISHED`)、`ShiftPreference.approve`、希望を送信した従業員への `Notification.create`。
       responses:
         '204':
           description: シフト希望を承認した。
@@ -443,7 +443,7 @@ paths:
       description: |
         UC-206 の「却下を要求する(シフト希望, 却下理由)」。
 
-        設計クラス図の操作: `ShiftPreference.reject`、希望を送信した従業員への `Notification.create`。
+        詳細クラス図の操作: `ShiftPreference.reject`、希望を送信した従業員への `Notification.create`。
       requestBody:
         $ref: '#/components/requestBodies/Rejection'
       responses:
@@ -460,7 +460,7 @@ paths:
       description: |
         UC-315 の「取り下げを要求する(シフト希望)」。
 
-        設計クラス図の操作: `ShiftPreference.withdraw`。
+        詳細クラス図の操作: `ShiftPreference.withdraw`。
       responses:
         '204':
           description: シフト希望を取り下げた。
@@ -473,7 +473,7 @@ paths:
       description: |
         UC-304 と UC-312 の「打刻を要求する(打刻の種類)」。
 
-        設計クラス図の操作: `Punch.create` (出勤打刻で、属する勤怠記録が無ければ、先に `AttendanceRecord.create`)、`User.update_attendance_status`。打刻日時は制御が現在の日時を入れる。
+        詳細クラス図の操作: `Punch.create` (出勤打刻で、属する勤怠記録が無ければ、先に `AttendanceRecord.create`)、`User.update_attendance_status`。打刻日時は制御が現在の日時を入れる。
 
         出勤打刻で、当日を勤務日とするアクターの公開済のシフトが無い場合も、打刻を受け付ける (UC-304 Alt-2、ADR-0028)。この API は確認を扱わない。シフトが無いことの提示と確認は、画面がシフトの取得 (TBD) の結果を使って行う。
         シーケンス図の UC-304 は、シフトが無い場合に打刻できないとしていて、UC-304 の記述より古い。UC-304 の記述に合わせる。
@@ -518,7 +518,7 @@ paths:
       description: |
         UC-306 の「送信を要求する」。シーケンス図の要求には引数が無いので、登録する内容を要求に含める。
 
-        設計クラス図の操作: `AttendanceCorrectionRequest.create`、アクターの所属を管理先に持つ勤怠管理者への `Notification.create`。
+        詳細クラス図の操作: `AttendanceCorrectionRequest.create`、アクターの所属を管理先に持つ勤怠管理者への `Notification.create`。
       requestBody:
         required: true
         content:
@@ -557,7 +557,7 @@ paths:
       description: |
         UC-306 Alt-1 の「送信を要求する」。シーケンス図の要求には引数が無いので、対象の勤怠修正申請と変更後の内容を要求に含める。
 
-        設計クラス図の操作: `AttendanceCorrectionRequest.update_content`、アクターの所属を管理先に持つ勤怠管理者への `Notification.create`。
+        詳細クラス図の操作: `AttendanceCorrectionRequest.update_content`、アクターの所属を管理先に持つ勤怠管理者への `Notification.create`。
       requestBody:
         required: true
         content:
@@ -591,7 +591,7 @@ paths:
       description: |
         UC-208 の「承認を要求する(勤怠修正申請)」。
 
-        設計クラス図の操作: `AttendanceCorrectionRequest.approve`、`AttendanceRecord.apply_request` (対象日の勤怠記録が無ければ、先に `AttendanceRecord.create`)、申請した従業員への `Notification.create`。
+        詳細クラス図の操作: `AttendanceCorrectionRequest.approve`、`AttendanceRecord.apply_request` (対象日の勤怠記録が無ければ、先に `AttendanceRecord.create`)、申請した従業員への `Notification.create`。
       responses:
         '204':
           description: 勤怠修正申請を承認した。
@@ -606,7 +606,7 @@ paths:
       description: |
         UC-209 の「却下を要求する(勤怠修正申請, 却下理由)」。
 
-        設計クラス図の操作: `AttendanceCorrectionRequest.reject`、申請した従業員への `Notification.create`。
+        詳細クラス図の操作: `AttendanceCorrectionRequest.reject`、申請した従業員への `Notification.create`。
       requestBody:
         $ref: '#/components/requestBodies/Rejection'
       responses:
@@ -623,7 +623,7 @@ paths:
       description: |
         UC-314 の「取り下げを要求する(勤怠修正申請)」。
 
-        設計クラス図の操作: `AttendanceCorrectionRequest.withdraw`。
+        詳細クラス図の操作: `AttendanceCorrectionRequest.withdraw`。
       responses:
         '204':
           description: 勤怠修正申請を取り下げた。
@@ -639,7 +639,7 @@ paths:
       description: |
         UC-210 の「修正を要求する(従業員, 対象日, 修正後の打刻の一覧, 修正理由)」。
 
-        設計クラス図の操作: `AttendanceRecord.correct` (対象日の勤怠記録が無ければ、先に `AttendanceRecord.create`)、対象の従業員への `Notification.create`。
+        詳細クラス図の操作: `AttendanceRecord.correct` (対象日の勤怠記録が無ければ、先に `AttendanceRecord.create`)、対象の従業員への `Notification.create`。
       requestBody:
         required: true
         content:
@@ -671,7 +671,7 @@ paths:
       description: |
         UC-309 の「送信を要求する」。シーケンス図の要求には引数が無いので、登録する内容を要求に含める。
 
-        設計クラス図の操作: `ShiftRescheduleRequest.create`、アクターの所属を管理先に持つ勤怠管理者への `Notification.create`。
+        詳細クラス図の操作: `ShiftRescheduleRequest.create`、アクターの所属を管理先に持つ勤怠管理者への `Notification.create`。
       requestBody:
         required: true
         content:
@@ -716,7 +716,7 @@ paths:
       description: |
         UC-213 の「承認を要求する(シフト日時変更申請)」。
 
-        設計クラス図の操作: `ShiftRescheduleRequest.approve`、`Shift.apply_request`、申請した従業員への `Notification.create`。
+        詳細クラス図の操作: `ShiftRescheduleRequest.approve`、`Shift.apply_request`、申請した従業員への `Notification.create`。
       responses:
         '204':
           description: シフト日時変更申請を承認した。
@@ -731,7 +731,7 @@ paths:
       description: |
         UC-214 の「却下を要求する(シフト日時変更申請, 却下理由)」。
 
-        設計クラス図の操作: `ShiftRescheduleRequest.reject`、申請した従業員への `Notification.create`。
+        詳細クラス図の操作: `ShiftRescheduleRequest.reject`、申請した従業員への `Notification.create`。
       requestBody:
         $ref: '#/components/requestBodies/Rejection'
       responses:
@@ -748,7 +748,7 @@ paths:
       description: |
         UC-316 の「取り下げを要求する(シフト日時変更申請)」。
 
-        設計クラス図の操作: `ShiftRescheduleRequest.withdraw`。
+        詳細クラス図の操作: `ShiftRescheduleRequest.withdraw`。
       responses:
         '204':
           description: シフト日時変更申請を取り下げた。
@@ -827,7 +827,7 @@ components:
         - BREAK_START
         - BREAK_END
       description: |
-        打刻種類。設計クラス図の `PunchType`。
+        打刻種類。詳細クラス図の `PunchType`。
 
         - `CLOCK_IN`: 出勤
         - `CLOCK_OUT`: 退勤
@@ -840,7 +840,7 @@ components:
         - OFF_DUTY
         - ON_BREAK
       description: |
-        勤務ステータス。設計クラス図の `AttendanceStatus`。
+        勤務ステータス。詳細クラス図の `AttendanceStatus`。
 
         - `ON_DUTY`: 出勤中
         - `OFF_DUTY`: 退勤中
@@ -848,7 +848,7 @@ components:
     PunchInput:
       type: object
       description: |
-        打刻種類と打刻日時の組。`corrected_punches` では設計クラス図の `CorrectedPunch`、`punches` では勤怠記録に属する前の `Punch` に当たる。
+        打刻種類と打刻日時の組。`corrected_punches` では詳細クラス図の `CorrectedPunch`、`punches` では勤怠記録に属する前の `Punch` に当たる。
       required:
         - type
         - punched_at

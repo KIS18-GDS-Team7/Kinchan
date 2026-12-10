@@ -18,15 +18,20 @@
 - [ADR-0070](./0070-primary-key-without-surrogate.md) は、`managed_unit` の複合主キーの決定が「admin を書き込み経路にしないこと」を前提にすると 3 か所に書き、この方針そのものと理由は別の ADR で記録されるとした (#147)。
 - ADR-0071 は、Django admin の扱いを「この ADR では決めない」として挙げた (#151)。
 - backend のコーディング規約案 ([#123](https://github.com/KIS18-GDS-Team7/Kinchan/pull/123)) には、`### Django admin` の節、ファイル構成の `admin.py`、未決のチェックリスト項目「Django admin を UC の画面 (マスタ管理、UC-101〜109) として使うか」がある (2026/12/09 時点)。
+- `django.contrib.admin` を `INSTALLED_APPS` から外した場合について、Django 6.1 と PostgreSQL 17 で次のことが分かった (2026/12/10)。
+  - admin が作るテーブルは `django_admin_log` だけである。`auth_permission`・`django_content_type`・`django_session`・`user_groups`・`user_user_permissions` は auth・contenttypes・sessions のもので、admin を外しても残る。`createsuperuser` は `auth` のコマンドで残る。
+  - `INSTALLED_APPS` と admin の URL の両方を外した状態で `manage.py check` が通る。URL を残して `INSTALLED_APPS` から外すと `LookupError: No installed app with label 'admin'` になり、`manage.py check` が通らない。
+  - admin の URL を公開しなければ、`INSTALLED_APPS` に入れたままでも admin からの書き込みはできない。外す理由に挙がるのは、`urls.py` に 2 行足せば書き込み経路が戻ること、`django_admin_log` が無くなることである。外す代償は、開発中に DB の内容を読む手段が無くなることである。
 
 ## 決定
 
 - Django admin は使わない。マスタ管理 (UC-101〜109) の画面は Kinchan の画面として作り、frontend が描画する (ADR-0071)。
 - データの書き込みは、制御の公開の操作を通す (ADR-0051)。admin を書き込み経路にしない。
-- `django.contrib.admin` は `INSTALLED_APPS` に入れず、admin の URL も公開しない。入れたままにすると、制御を通らない書き込み経路が残るためである。
+- admin の URL は公開しない。admin からの書き込みは、URL を公開しないことで防ぐ。
 - ADR-0070 が前提とした「admin を書き込み経路にしない」方針は、この ADR で決定になる。`managed_unit` の複合主キーは代理キーに戻さない。
 - ADR-0033 が Django を選んだ理由のうち、Django admin の分は無くなる。ADR-0033 の決定 (backend を Django にする) は変えない。ログイン・パスワードの変更、権限と管理先による絞り込み、ORM と migration、CSRF 対策・セッション・パスワードのハッシュ化、構成と書き方が規約で決まっていること、という理由が残るためである。ADR-0033 と ADR-0051 のファイルは書き換えない。
 - #123 の `### Django admin` の節、`admin.py` の記述、チェックリストの項目「Django admin を UC の画面として使うか」は、この ADR に合わせて直す。
 - 次のことは、この ADR では決めない。
+  - `django.contrib.admin` を `INSTALLED_APPS` に入れるか。admin の URL を公開しなければ admin からの書き込みはできないので、入れたままにするか外すかは、この ADR では決めない。賛否は [#155](https://github.com/KIS18-GDS-Team7/Kinchan/pull/155) に書いた。
   - 開発中に DB の内容を読む手段。
   - マスタ管理の画面の構成とボタンの配置。画面設計で扱う。

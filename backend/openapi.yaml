@@ -33,6 +33,7 @@ info:
     - 他のエンティティへの関連は、関連先の ID で返す。プロパティの名前は、要求と同じく、関連先を表す名前とする (`shift` など)。
       - ユーザーと所属単位への関連は、ID と名前の組 (`UserRef`、`OrganizationUnit`) で返す。ユーザーの一覧を取得できない操作者にも、UC が提示する氏名を返すためである。
       - 自分の ID で取得する操作が無いもの (打刻、修正後の打刻、シフト変更履歴) は、関連元の応答に含めて返す。
+    - 複数のエンティティから制御が求める判定と集計 (UC-207・UC-211・UC-212) は、エンティティの取得とは別の操作で返す。値だけを返し、提示する文言や表は画面が組み立てる。
     - 一覧の条件は、詳細クラス図の検索の操作 (`list_users`、`list_shifts` など) の引数と同じ名前のクエリで渡す。渡さない条件では絞らない。複数の値を取るものは、同じ名前を繰り返して渡す (`statuses=PENDING&statuses=REJECTED`)。
     - UC が最初に提示するとしている範囲 (「未処理」だけ、当月、受付期間中の対象期間) は、画面が条件として渡す。
     - 一覧は、操作するユーザーの範囲 (本人、所属単位、管理先) にあるものだけを返す。条件が範囲の外を指している場合は、エラーにせず、当たるものが無いものとして扱う。
@@ -90,10 +91,6 @@ info:
     - シフト希望の送信と下書きとしての保存 (UC-307)。対象期間の各日をまとめて受け取る形が決まっていない。
     - シフトの公開 (UC-216)。管理先と対象期間の指定の形が決まっていない。
     - ログインとログアウト (UC-301・UC-302)、認証の方式。ログインに失敗した場合の応答と、ログインしているユーザー自身の情報 (権限、所属、勤務ステータス) の取得を含む。
-    - 制御が求めて画面に渡す判定と集計。backend が値として返すか、画面が取得したデータから求めるかが決まっていない。
-      - 勤務実態の、遅刻・早退・欠勤・打刻漏れの判定、期間の合計、残業時間、36 協定の警告 (UC-211)。CSV ファイルへの出力 (UC-211 備考8) を含む。
-      - 勤怠修正申請の修正後の打刻の一覧と、対象日のシフトとの矛盾の判定 (UC-207)。
-      - シフト日時変更申請の変更後の日時と、同じ従業員の他のシフトとの重複の判定 (UC-212)。
 servers:
   - url: /api/v1
     description: backend の API の version 1。配信元の host は platform が決める (#146)。
@@ -1590,7 +1587,7 @@ paths:
       description: |
         UC-310 と UC-207 の「勤怠修正申請の詳細を要求する(勤怠修正申請)」。通知が指す勤怠修正申請を読むのにも使う。
 
-        修正後の打刻の一覧が対象日のシフトと矛盾しているかの判定と、シフトとの差 (UC-207 メインフロー 5・6、Alt-5) は返さない。TBD。
+        修正後の打刻の一覧が対象日のシフトと矛盾しているかの判定と、シフトとの差 (UC-207 メインフロー 5・6、Alt-5) は、`getAttendanceCorrectionRequestShiftComparison` で返す。
 
         範囲: 操作するユーザー自身の勤怠修正申請と、管理先の従業員の勤怠修正申請。
 
@@ -1663,6 +1660,42 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalError'
+  /attendance-correction-requests/{id}/shift-comparison:
+    parameters:
+      - $ref: '#/components/parameters/AttendanceCorrectionRequestId'
+    get:
+      tags:
+        - 勤怠修正承認制御
+      operationId: getAttendanceCorrectionRequestShiftComparison
+      summary: 勤怠修正申請の修正後の打刻と、対象日のシフトを比べた結果を取得する
+      description: |
+        UC-207 の「勤怠修正申請の詳細を要求する(勤怠修正申請)」のうち、制御が求める判定 (メインフロー 5・6、Alt-5)。
+
+        詳細クラス図に、対応する操作は無い。制御が、申請の修正後の打刻の一覧と `Shift.list_shifts` の結果から求める。
+        比べる対象は、申請した従業員の、対象日を勤務日とする公開済みのシフトだけである (UC-207 備考1)。
+        矛盾していても、申請は承認できる (ADR-0019)。
+
+        範囲: 勤怠管理者。管理先の従業員の勤怠修正申請。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `403` | `FORBIDDEN` | 操作するユーザーが勤怠管理者権限を持たない。 |
+        | `404` | `NOT_FOUND` | 対象の勤怠修正申請が無い、または管理先の従業員の勤怠修正申請でない。 |
+      responses:
+        '200':
+          description: 修正後の打刻と、対象日のシフトを比べた結果。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftComparison'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /attendance-correction-requests/{id}/approve:
     parameters:
       - $ref: '#/components/parameters/AttendanceCorrectionRequestId'
@@ -1784,7 +1817,7 @@ paths:
         UC-210 の「勤怠記録を要求する(従業員, 対象日)」のうち、対象日の勤怠記録。
 
         詳細クラス図の操作: `AttendanceRecord.list_by_period`。期間は、対象日で絞る。
-        遅刻・早退・欠勤・打刻漏れの判定、期間の合計、残業時間、36 協定の警告 (UC-211 メインフロー 5・6・9・10) は返さない。TBD。
+        遅刻・早退・欠勤・打刻漏れの判定、期間の合計、残業時間、36 協定の警告 (UC-211 メインフロー 5・6・9・10) は、`listManagedAttendanceSummaries` で返す。
 
         範囲: 勤怠管理者。管理先の従業員の勤怠記録。
 
@@ -1821,6 +1854,65 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/AttendanceRecord'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /managed/attendance-summaries:
+    get:
+      tags:
+        - 勤務実態制御
+      operationId: listManagedAttendanceSummaries
+      summary: 管理先の従業員の勤務実態の判定と集計を取得する
+      description: |
+        UC-211 の「勤務実態を要求する(従業員, 期間)」のうち、制御が求める判定と集計 (メインフロー 5・6・9・10、Alt-4)。従業員ごとに 1 件を返す。
+        現在の勤務ステータスは `listManagedUsers`、日ごとの打刻・休憩時間・勤務時間は `listManagedAttendanceRecords` で読む。
+        CSV ファイル (UC-211 備考8) は、画面がこれらの応答から作る。
+
+        詳細クラス図に、対応する検索の操作は無い。制御が、`AttendanceRecord.list_by_period` と `Shift.list_shifts` の結果から求める。
+        判定の対象は、公開済みのシフトだけである (UC-211 備考7)。
+
+        - 対象の従業員は、勤怠記録も公開済みのシフトも無くても返す。その場合、`days` は空である (UC-211 Alt-1)。
+        - 打刻漏れを判定する時点は TBD (UC-211 備考11)。
+        - 1 日に複数のシフトや勤務がある場合に、どの勤務をどのシフトと比べるかは TBD (UC-211 に定義が無い)。
+
+        範囲: 勤怠管理者。管理先の従業員。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `400` | `INVALID_INPUT` | クエリの値が誤っている。期間の開始日が終了日より後である場合を含む (UC-211 Alt-2)。 |
+        | `403` | `FORBIDDEN` | 操作するユーザーが勤怠管理者権限を持たない。 |
+      parameters:
+        - $ref: '#/components/parameters/ManagedUsers'
+        - $ref: '#/components/parameters/ManagedOrganizationUnit'
+        - $ref: '#/components/parameters/IncludeDeleted'
+        - name: period_start
+          in: query
+          required: true
+          description: 期間の開始日。
+          schema:
+            type: string
+            format: date
+        - name: period_end
+          in: query
+          required: true
+          description: 期間の終了日。
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: 従業員ごとの、勤務実態の判定と集計の一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AttendanceSummary'
         '400':
           $ref: '#/components/responses/InvalidInput'
         '401':
@@ -2170,7 +2262,7 @@ paths:
       description: |
         UC-318 と UC-212 の「詳細を要求する(シフト日時変更申請)」。通知が指すシフト日時変更申請を読むのにも使う。
 
-        変更後の日時が同じ従業員の他のシフトと重複するかの判定 (UC-212 メインフロー 5・6、Alt-5) は返さない。TBD。
+        変更後の日時が同じ従業員の他のシフトと重複するかの判定 (UC-212 メインフロー 5・6、Alt-5) は、`listShiftRescheduleRequestOverlappingShifts` で返す。
 
         範囲: 操作するユーザー自身のシフト日時変更申請と、管理先の従業員のシフト日時変更申請。
 
@@ -2188,6 +2280,44 @@ paths:
                 $ref: '#/components/schemas/ShiftRescheduleRequest'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /shift-reschedule-requests/{id}/overlapping-shifts:
+    parameters:
+      - $ref: '#/components/parameters/ShiftRescheduleRequestId'
+    get:
+      tags:
+        - シフト日時変更承認制御
+      operationId: listShiftRescheduleRequestOverlappingShifts
+      summary: シフト日時変更申請の変更後の日時と重複するシフトの一覧を取得する
+      description: |
+        UC-212 の「詳細を要求する(シフト日時変更申請)」のうち、制御が求める重複の判定 (メインフロー 5・6、Alt-5)。
+        重複するシフトが無ければ、空の一覧を返す。
+
+        詳細クラス図の操作: `Shift.list_overlapping`。申請した従業員の、対象のシフトを除くシフトから探す。下書きのシフトも返す。削除済みのシフトは返さない。
+        重複がある申請は、承認できない (UC-212 備考1、`approveShiftRescheduleRequest` の `SHIFT_OVERLAPPING`)。
+
+        範囲: 勤怠管理者。管理先の従業員のシフト日時変更申請。
+
+        受け付けない場合 (`401` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `403` | `FORBIDDEN` | 操作するユーザーが勤怠管理者権限を持たない。 |
+        | `404` | `NOT_FOUND` | 対象のシフト日時変更申請が無い、または管理先の従業員のシフト日時変更申請でない。 |
+      responses:
+        '200':
+          description: 変更後の日時と重複するシフトの一覧。
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Shift'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /shift-reschedule-requests/{id}/approve:
@@ -2963,6 +3093,129 @@ components:
         work_minutes:
           type: integer
           description: 勤務時間 (分)。詳細クラス図の `work_minutes`。
+    OvertimeWarning:
+      type: string
+      enum:
+        - CAUTION
+        - EXCEEDED
+      description: |
+        36 協定の警告。当月の残業時間から判定する (ADR-0009)。
+
+        - `CAUTION`: 注意。36 時間以上、45 時間未満。
+        - `EXCEEDED`: 超過。45 時間以上。
+    AttendanceSummary:
+      type: object
+      description: 従業員 1 人の、勤務実態の判定と集計 (UC-211)。時間は、打刻の秒を切り捨てて分で求める (UC-211 備考3)。
+      required:
+        - user
+        - work_minutes
+        - overtime_minutes
+        - late_count
+        - early_leave_count
+        - absence_count
+        - current_month_overtime_minutes
+        - overtime_warning
+        - days
+      properties:
+        user:
+          $ref: '#/components/schemas/UserRef'
+          description: 従業員。
+        work_minutes:
+          type: integer
+          description: 期間の合計勤務時間 (分)。
+        overtime_minutes:
+          type: integer
+          description: 期間の残業時間 (分)。1 日 8 時間を超えた勤務時間の合計 (ADR-0009)。
+        late_count:
+          type: integer
+          description: 期間の遅刻の回数。`days` の `late_count` の合計。
+        early_leave_count:
+          type: integer
+          description: 期間の早退の回数。`days` の `early_leave_count` の合計。
+        absence_count:
+          type: integer
+          description: 期間の欠勤の回数。`days` の `absence_count` の合計。
+        current_month_overtime_minutes:
+          type: integer
+          description: 当月の残業時間 (分)。要求の期間によらず、現在の日付を含む月で求める。
+        overtime_warning:
+          oneOf:
+            - $ref: '#/components/schemas/OvertimeWarning'
+            - type: 'null'
+          description: 36 協定の警告。当たらなければ `null`。
+        days:
+          type: array
+          description: 期間のうち、勤怠記録または公開済みのシフトがある日の一覧。
+          items:
+            $ref: '#/components/schemas/AttendanceSummaryDay'
+    AttendanceSummaryDay:
+      type: object
+      description: 1 日の勤務の判定 (UC-211 備考7・備考11)。
+      required:
+        - target_date
+        - late_count
+        - early_leave_count
+        - absence_count
+        - has_missing_punch
+      properties:
+        target_date:
+          type: string
+          format: date
+          description: 勤怠記録の対象日、またはシフトの勤務日。
+        late_count:
+          type: integer
+          description: 遅刻の回数。出勤打刻がシフトの開始時刻より後であるシフトの数。
+        early_leave_count:
+          type: integer
+          description: 早退の回数。退勤打刻がシフトの終了時刻より前であるシフトの数。
+        absence_count:
+          type: integer
+          description: 欠勤の回数。対応する勤務が無い、勤務済みのシフトの数。
+        has_missing_punch:
+          type: boolean
+          description: 打刻漏れがあるか。出勤打刻か退勤打刻の一方だけがある勤務があれば `true`。
+    ShiftComparison:
+      type: object
+      description: 勤怠修正申請の修正後の打刻と、対象日の公開済みのシフトを比べた結果 (UC-207)。
+      required:
+        - contradicts_shift
+        - differences
+      properties:
+        contradicts_shift:
+          type: boolean
+          description: 矛盾しているか。対象日に公開済みのシフトが無いのに、修正後の打刻の一覧に勤務があれば `true` (UC-207 備考1)。
+        differences:
+          type: array
+          description: シフトと修正後の勤務の差の一覧。シフトと勤務の、すべての組について返す。対象日に公開済みのシフトが無ければ、空。
+          items:
+            $ref: '#/components/schemas/ShiftDifference'
+    ShiftDifference:
+      type: object
+      description: シフト 1 件と、修正後の勤務 1 回 (出勤打刻から退勤打刻まで) の差。差は、打刻の秒を切り捨てて分で求める (ADR-0014)。
+      required:
+        - shift
+        - clock_in_at
+        - clock_out_at
+        - start_difference_minutes
+        - end_difference_minutes
+      properties:
+        shift:
+          $ref: '#/components/schemas/Id'
+          description: 比べたシフトの ID。
+        clock_in_at:
+          type: string
+          format: date-time
+          description: 修正後の勤務の、出勤打刻の打刻日時。
+        clock_out_at:
+          type: string
+          format: date-time
+          description: 修正後の勤務の、退勤打刻の打刻日時。
+        start_difference_minutes:
+          type: integer
+          description: 出勤打刻からシフトの開始時刻を引いた差 (分)。打刻のほうが遅ければ正、早ければ負。
+        end_difference_minutes:
+          type: integer
+          description: 退勤打刻からシフトの終了時刻を引いた差 (分)。打刻のほうが遅ければ正、早ければ負。
     AttendanceCorrectionHistory:
       type: object
       description: 勤怠修正履歴。詳細クラス図の `AttendanceCorrectionHistory`。

@@ -75,7 +75,7 @@ info:
     - `/me/organization-unit`: ログインしているユーザーの所属単位。
     - `/managed`: ログインしているユーザーの管理先。勤怠管理者としての操作。
     - `/users`、`/organization-units`: マスタ管理者としての操作。
-    - `/<対象>/{id}`: 1 件のシフト・シフト希望・申請・勤怠記録への操作。
+    - `/<対象>/{id}`: 1 件のシフト・シフト希望・申請・勤怠記録・対象期間への操作。
 
     ## API の操作にしないもの
 
@@ -84,12 +84,22 @@ info:
     - 保存せずに検証だけを行う要求。入力の検証と、確認の前の誤りの提示は、画面が行う。backend は、状態を変える操作の中で同じ検査を行う。
     - 確認のための内容の要求と、入力を始めるための要求。画面が、取得の操作の結果から組み立てる。
 
+    ## 仮に置いているもの
+
+    次の操作は、形を仮に置いている (2026/12/16)。チームで決めてから直す。`summary` の先頭に「(仮)」を付ける。
+
+    - `saveShiftPreferences` (UC-307)。決めることは次のとおり。
+      - 送信と下書きとしての保存を、1 つの操作にまとめるか。
+      - 受付期間外の、下書きとしての保存を受け付けるか (UC-307 備考11 で TBD)。仮に、受け付けないとしている。
+      - 「未処理」の日を変更して、下書きとして保存することを受け付けるか (UC-307 備考13 で TBD)。仮に、受け付けないとしている。
+      - 入力の途中で取り下げられた日を区別するか。UC-307 備考6 は Alt-6 (変更できない) に当たるとしているが、仮の形では、シフト希望が無い日と区別できず、新しく登録する。
+    - `publishShifts` (UC-216)。決めることは次のとおり。
+      - 確認の提示の後に登録された下書きのシフトを、公開するか。仮の形では、あわせて公開する。
+
     ## まだ書いていないもの
 
-    状態を変える要求は、詳細クラス図の操作に引数がそのまま対応するものだけを書いている。次のものは TBD。
+    次のものは TBD。
 
-    - シフト希望の送信と下書きとしての保存 (UC-307)。対象期間の各日をまとめて受け取る形が決まっていない。
-    - シフトの公開 (UC-216)。管理先と対象期間の指定の形が決まっていない。
     - ログインとログアウト (UC-301・UC-302)、認証の方式。ログインに失敗した場合の応答と、ログインしているユーザー自身の情報 (権限、所属、勤務ステータス) の取得を含む。
 servers:
   - url: /api/v1
@@ -817,6 +827,42 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /shift-preference-periods/{id}/publish-shifts:
+    parameters:
+      - $ref: '#/components/parameters/ShiftPreferencePeriodId'
+    post:
+      tags:
+        - シフト制御
+      operationId: publishShifts
+      summary: (仮) 対象期間の下書きのシフトをまとめて公開する
+      description: |
+        仮に置いている操作である。「仮に置いているもの」を参照。
+
+        UC-216 の「公開を要求する(管理先, 対象期間)」。対象期間は 1 つの所属単位に登録されているので、管理先は渡さない。
+        公開するのは、その所属単位の従業員の、対象期間に勤務日がある下書きのシフトのすべてである。公開済みのシフトは変えない (UC-216 備考2)。
+
+        詳細クラス図の操作: `Shift.publish`、公開したシフトがある従業員への `Notification.create`。削除済みユーザーには通知しない (UC-216 備考5)。
+
+        受け付けない場合 (`401` と `500` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `403` | `FORBIDDEN` | 操作するユーザーが勤怠管理者権限を持たない。 |
+        | `404` | `NOT_FOUND` | 対象期間が無い、または操作するユーザーの管理先に登録されたものでない。 |
+        | `409` | `NO_DRAFT_SHIFTS` | 対象期間に勤務日がある下書きのシフトが無い (UC-216 Alt-1)。 |
+      responses:
+        '204':
+          description: シフトを公開した。
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /managed/shifts:
     get:
       tags:
@@ -1221,6 +1267,88 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+        - シフト希望制御
+      operationId: saveShiftPreferences
+      summary: (仮) 対象期間のシフト希望をまとめて送信する、または下書きとして保存する
+      description: |
+        仮に置いている操作である。「仮に置いているもの」を参照。
+
+        UC-307 の「送信を要求する(各日の希望開始時刻・希望終了時刻)」と「下書きとしての保存を要求する(各日の希望開始時刻・希望終了時刻)」。どちらかは `status` で分ける。
+
+        - `shift_preferences` に挙げた日に、「取り下げ」以外のシフト希望があれば更新し、無ければ登録する (UC-307 Alt-1、備考6)。
+        - `shift_preferences` に挙げていない日のシフト希望は変えない。「下書き」のシフト希望を外す場合の扱いは TBD (UC-307 備考12)。
+        - まとめて保存する。1 日でも受け付けられない日があれば、どの日も保存しない。
+
+        詳細クラス図の操作: `ShiftPreference.create`、`ShiftPreference.update_times`。送信の場合は、`ShiftPreference.submit` と、アクターの所属を管理先に持つ勤怠管理者への `Notification.create`。
+
+        受け付けない場合 (`401` と `500` は、どの操作にも共通):
+
+        | 状態コード | `code` | 場合 |
+        | --- | --- | --- |
+        | `400` | `INVALID_INPUT` | 入力された内容に誤りがある。希望を出す日が 1 日も無い場合、希望終了時刻が希望開始時刻と同じ場合 (UC-307 Alt-2、Alt-3)、同じ希望日が 2 つ以上ある場合を含む。 |
+        | `403` | `ORGANIZATION_UNIT_NOT_SET` | 操作するユーザーの所属が設定されていない (UC-307 事前条件)。 |
+        | `404` | `NOT_FOUND` | 対象期間が無い、または操作するユーザーの所属単位に登録されたものでない。 |
+        | `409` | `OUTSIDE_ACCEPTANCE_PERIOD` | 現在が受付期間内でない (UC-307 Alt-5)。下書きとして保存する場合にも返す (仮)。 |
+        | `409` | `OUTSIDE_SHIFT_PREFERENCE_PERIOD` | 希望日が、指定された対象期間に含まれない。 |
+        | `409` | `SHIFT_PREFERENCE_NOT_EDITABLE` | 挙げた日のシフト希望の処理状態が「承認済」「却下」である (UC-307 Alt-6)。下書きとして保存する場合は、「未処理」であるときにも返す (仮)。 |
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - shift_preference_period
+                - status
+                - shift_preferences
+              properties:
+                shift_preference_period:
+                  $ref: '#/components/schemas/Id'
+                  description: 対象期間の ID。
+                status:
+                  type: string
+                  enum:
+                    - DRAFT
+                    - PENDING
+                  description: 保存した後の処理状態。送信する場合は `PENDING`、下書きとして保存する場合は `DRAFT`。
+                shift_preferences:
+                  type: array
+                  minItems: 1
+                  description: 希望を出す日の一覧。1 日に 1 件とする。
+                  items:
+                    type: object
+                    required:
+                      - preferred_date
+                      - preferred_start_time
+                      - preferred_end_time
+                    properties:
+                      preferred_date:
+                        type: string
+                        format: date
+                        description: 希望日。
+                      preferred_start_time:
+                        $ref: '#/components/schemas/Time'
+                        description: 希望開始時刻。
+                      preferred_end_time:
+                        $ref: '#/components/schemas/Time'
+                        description: 希望終了時刻。希望開始時刻より前なら、希望日の翌日の時刻として扱う (ADR-0014)。
+      responses:
+        '204':
+          description: シフト希望を送信した、または下書きとして保存した。
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /shift-preferences/{id}:
     parameters:
       - $ref: '#/components/parameters/ShiftPreferenceId'
@@ -2474,6 +2602,13 @@ components:
       description: 対象のシフトの ID。
       schema:
         $ref: '#/components/schemas/Id'
+    ShiftPreferencePeriodId:
+      name: id
+      in: path
+      required: true
+      description: 対象期間の ID。
+      schema:
+        $ref: '#/components/schemas/Id'
     ShiftPreferenceId:
       name: id
       in: path
@@ -3302,6 +3437,9 @@ components:
         - SHIFT_PREFERENCE_PERIOD_OVERLAPPING
         - WORK_DATE_IN_PAST
         - OUTSIDE_SHIFT_PREFERENCE_PERIOD
+        - OUTSIDE_ACCEPTANCE_PERIOD
+        - SHIFT_PREFERENCE_NOT_EDITABLE
+        - NO_DRAFT_SHIFTS
         - SHIFT_OVERLAPPING
         - SHIFT_UNCHANGED
         - SHIFT_WORKED
@@ -3330,7 +3468,10 @@ components:
         - `ORGANIZATION_UNIT_NAME_DUPLICATED` (`409`): 同じ名称の所属単位がある。
         - `SHIFT_PREFERENCE_PERIOD_OVERLAPPING` (`409`): 対象期間が、登録済みの対象期間と重なっている。
         - `WORK_DATE_IN_PAST` (`409`): 勤務日が当日より前である。
-        - `OUTSIDE_SHIFT_PREFERENCE_PERIOD` (`409`): 勤務日が、登録された対象期間に含まれない。
+        - `OUTSIDE_SHIFT_PREFERENCE_PERIOD` (`409`): 勤務日または希望日が、登録された対象期間に含まれない。
+        - `OUTSIDE_ACCEPTANCE_PERIOD` (`409`): 現在が受付期間内でない。
+        - `SHIFT_PREFERENCE_NOT_EDITABLE` (`409`): シフト希望の処理状態が、変更できるものでない。
+        - `NO_DRAFT_SHIFTS` (`409`): 公開する下書きのシフトが無い。
         - `SHIFT_OVERLAPPING` (`409`): 同じ従業員の他のシフトと重複している。
         - `SHIFT_UNCHANGED` (`409`): 変更後の内容が変更前と同じである。
         - `SHIFT_WORKED` (`409`): シフトが勤務済みである。

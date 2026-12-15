@@ -20,7 +20,7 @@
 - ユーザーID の名前は `username` とする (PM、2026/12/10)。詳細クラス図の属性と操作の引数、DB の列、API の要求と応答のプロパティで、同じ名前を使う。
   - 詳細クラス図の `User.user_id` を `username` に、`find_by_user_id` を `find_by_username` に直す。`create` `list_users` `update_profile` の引数も `username` にする。
 - `user_id` は、`user` テーブルへの外部キーの列の名前としてだけ使う。ユーザーID を指す名前には使わない。
-- API で従業員を指すプロパティの名前は、詳細クラス図の操作の引数の名前 (`user`) とし、値は従業員の `id` とする ([ADR-0075](./0075-derive-api-operations-from-control-requests.md))。
+- API の要求で従業員を指すプロパティの名前は、詳細クラス図の操作の引数の名前 (`user`) とし、値は従業員の `id` とする ([ADR-0075](./0075-derive-api-operations-from-control-requests.md))。応答での形は [ADR-0079](./0079-fetch-operations-per-entity.md) で決める。
 - 日本語では、これまでどおり「ユーザーID」と書く。UC の記述と、詳細クラス図・テーブルレイアウトの日本語名は変えない。
 - 次のことは、この ADR では決めない。
   - テーブルレイアウトの CHECK 制約の名前 `user_user_id_format` を変えるかどうか。

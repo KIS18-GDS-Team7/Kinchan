@@ -38,3 +38,4 @@
 - PR を開くと Claude Code Review が自動で走る。再レビューは `claude-review` ラベルを付け直す。
 - Issue や PR のコメントで `@claude` と書くと Claude が応答する (読み取りとコメントのみ)。
 - Issue を開くと重複チェックが走る。
+- review request、assign、PR や Issue へのコメント、レビューは Discord に転送される。本文に `@<アカウント>` `@<org>/<team>` と書くと、その相手に Discord の通知が飛ぶ (ADR-0080)。通知する意図のない名前は backtick で囲む。

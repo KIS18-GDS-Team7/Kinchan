@@ -76,6 +76,23 @@ Apps Script が 10 分ごとに GitHub を読み、Shared Drive の指定フォ�
 | Claude Code Review | PR を開く、draft を解除する、再オープンする、`claude-review` ラベルを付ける (ラベルは draft の PR でも動く) | 差分をレビューし、inline comment と総評を書く。push では動かない。ラベルは実行後に自動で外れるので、再レビューはラベルを付け直す |
 | Claude Code | Issue / PR のコメント、PR のレビュー、Issue の本文かタイトル (作成時・assign 時) に `@claude` と書く | 質問に答える、調査する。承認・編集・close はしない。write 権限のあるメンバーのみ起動できる |
 | Issue duplicate check | Issue を開く | 既存 Issue との重複を判定し、重複があればコメントする |
+| Discord notify | review request、assign、`@<アカウント>` `@<org>/<team>` の mention、PR / Issue へのコメント、レビューの提出、PR の merge・close | Discord の channel に、宛先の user と role への mention を付けて投稿する。操作した本人には通知しない |
+
+### Discord への通知
+
+GitHub のアカウントと Discord の user、org Team と Discord の role の対応表に従って通知する ([ADR-0080](docs/ADR/0080-forward-github-notifications-to-discord.md))。対応表に無いアカウントが宛先のときは、mention の代わりにアカウント名を文字で投稿する。
+
+- 自分の Discord の user ID を登録するには、Discord の設定で開発者モードを有効にし、自分のアイコンのメニューから「ユーザー ID をコピー」で得た ID を PM に伝える。
+- 対応表は Actions の variable `DISCORD_NOTIFY_MAP` にあり、repo には置かない (public な repo に Discord の ID を公開しないため)。PM が更新する。
+
+  ```sh
+  gh variable get DISCORD_NOTIFY_MAP --repo KIS18-GDS-Team7/Kinchan > map.json
+  # map.json を編集する。key は GitHub のアカウント名と Team の slug、値は Discord の ID (文字列)
+  # {"users": {"<GitHub のアカウント>": "<Discord の user ID>"}, "teams": {"<Team の slug>": "<Discord の role ID>"}}
+  gh variable set DISCORD_NOTIFY_MAP --repo KIS18-GDS-Team7/Kinchan < map.json
+  ```
+
+- 投稿先の channel は secret `DISCORD_WEBHOOK_URL` の webhook で決まる。
 
 ## 設定の変更
 
@@ -101,4 +118,5 @@ CODEOWNERS (`.github/CODEOWNERS`) は所有の宣言と review request の自動
 - [ADR-0042 Google Drive の成果物フォルダを main と PR ごとに分けて置く](docs/ADR/0042-deliver-main-and-pr-to-drive.md)
 - [ADR-0043 教員レビューを Google Drive の成果物フォルダで受け、タグと Release の記録をやめる](docs/ADR/0043-review-on-drive-without-tags.md)
 - [ADR-0044 main への PR の head に stacked PR を出してよい](docs/ADR/0044-allow-stacked-prs.md)
+- [ADR-0080 GitHub の通知を Actions から Discord の channel に転送する](docs/ADR/0080-forward-github-notifications-to-discord.md)
 - [AGENTS.md](AGENTS.md): AI コーディングエージェント向けの決まり

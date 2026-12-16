@@ -21,6 +21,7 @@
 - API の仕様は OpenAPI で書き、`backend/openapi.yaml` に置く (PM、2026/12/10)。形式は YAML とする (#146)。
 - この仕様を API の定義とする。仕様を先に書いて公開し、backend は仕様を満たすように実装する。frontend は仕様に従って API を呼ぶ (#146)。
 - 仕様は、`backend/openapi.yaml` を変更する PR で変える。`backend/` は backend チームの管轄である。
+- 「仕様を先に書いて公開し」は、仕様を先に確定させることをいう。実装がある操作の仕様は、実装と同じ PR で変え、レビューでは `backend/openapi.yaml` の差分を先に確定させる。仕様だけを先にマージしない ([#157](https://github.com/KIS18-GDS-Team7/Kinchan/issues/157)、#140)。
 - API のパスは `/api/v1` の下に置く (PM、2026/12/10)。
 - ADR-0051 が「API の仕様で決める」とした URL の付け方、HTTP のメソッド、応答に含める項目は、`backend/openapi.yaml` に書く。
 - 次のことは、この ADR では決めない。

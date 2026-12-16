@@ -256,7 +256,7 @@ function describeEvent(eventName, payload) {
   };
 
   switch (`${eventName}/${payload.action}`) {
-    case 'pull_request_target/review_requested':
+    case 'pull_request/review_requested':
       if (!pr) return null;
       return {
         ...base,
@@ -268,7 +268,7 @@ function describeEvent(eventName, payload) {
         // 作者が起こした依頼は PR の author_association で判定し、作者以外が起こした依頼は常に trusted
         principal: sameLogin(payload.sender?.login, pr.user?.login) ? pr : null,
       };
-    case 'pull_request_target/assigned':
+    case 'pull_request/assigned':
       if (!pr) return null;
       return {
         ...base,
@@ -276,10 +276,10 @@ function describeEvent(eventName, payload) {
         subject: subjectOf(pr, undefined, true),
         explicitUsers: nonEmptyStrings(payload.assignee?.login),
       };
-    case 'pull_request_target/opened':
+    case 'pull_request/opened':
       if (!pr || pr.draft === true) return null;
     // fallthrough
-    case 'pull_request_target/ready_for_review':
+    case 'pull_request/ready_for_review':
       if (!pr) return null;
       return {
         ...base,
@@ -289,7 +289,7 @@ function describeEvent(eventName, payload) {
         excerpt: pr.body ?? '',
         principal: pr,
       };
-    case 'pull_request_target/closed':
+    case 'pull_request/closed':
       if (!pr) return null;
       return {
         ...base,
@@ -368,12 +368,14 @@ function isTrusted(spec, payload) {
   return TRUSTED_ASSOCIATIONS.has(spec.principal?.author_association);
 }
 
+const PULL_REQUEST_EVENTS = new Set(['pull_request', 'pull_request_review', 'pull_request_review_comment']);
+
 /**
- * pull_request_review 系は fork の PR だと secret が渡らない。通知を諦める event かどうかを判定する。
- * head の repo が消えている (fork の削除) 場合も fork として扱う。
+ * PR 系の event (pull_request、pull_request_review、pull_request_review_comment) は fork の PR だと secret が渡らない。
+ * 通知を諦める event かどうかを判定する。head の repo が消えている (fork の削除) 場合も fork として扱う。
  */
-export function isForkReviewEvent(eventName, payload) {
-  if (eventName !== 'pull_request_review' && eventName !== 'pull_request_review_comment') return false;
+export function isForkPullRequestEvent(eventName, payload) {
+  if (!PULL_REQUEST_EVENTS.has(eventName)) return false;
   const head = payload?.pull_request?.head?.repo?.full_name;
   const base = payload?.repository?.full_name;
   return typeof head !== 'string' || typeof base !== 'string' || head.toLowerCase() !== base.toLowerCase();

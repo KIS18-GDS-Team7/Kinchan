@@ -8,7 +8,9 @@
 // - 通知先は allowed_mentions で明示する (parse は常に空)。本文中の @everyone や任意の <@id> では通知が飛ばない
 // - 権限のない人が起こした event (author_association が OWNER / MEMBER / COLLABORATOR 以外) は投稿するが、
 //   allowed_mentions を空にして通知は飛ばさない。assigned など操作に権限が要る event は常に trusted。
-//   review_requested は PR の作者が権限なしで起こせるので、作者が起こしたものは PR の author_association で判定する
+//   review_requested は PR の作者が権限なしで起こせるので、作者が起こしたものは PR の author_association で判定する。
+//   org の所属を公開していないメンバーは author_association が MEMBER にならないので、
+//   対応表の users にある人が作者なら author_association に関わらず trusted とする (ADR-0082)
 // - GitHub login と Discord ID の対応表は public な repo に置かず、repository variable から渡す (parseMap)。
 //   対応表にない explicit な宛先は ID の代わりに login を文字で出す。本文中の mention は対応表にあるものだけ使う
 // - 二重通知を避ける: bot のインラインコメントだけの review は捨て、review comment では PR の作者を宛先から外す
@@ -437,10 +439,13 @@ function describeEvent(eventName, payload) {
   }
 }
 
-function isTrusted(spec, payload) {
+// principal の作者 (本文を書いた人) で判定する。ready_for_review などは sender と作者が違うことがある
+function isTrusted(spec, payload, map) {
   if (spec.principal === null) return true;
   if (payload.sender?.type === 'Bot') return true;
-  return TRUSTED_ASSOCIATIONS.has(spec.principal?.author_association);
+  if (TRUSTED_ASSOCIATIONS.has(spec.principal?.author_association)) return true;
+  const author = spec.principal?.user?.login;
+  return typeof author === 'string' && map.users.has(author.toLowerCase());
 }
 
 const PULL_REQUEST_EVENTS = new Set(['pull_request', 'pull_request_review', 'pull_request_review_comment']);
@@ -519,7 +524,7 @@ export async function buildNotification({ eventName, payload, map = emptyMap(), 
 
   return {
     kind: spec.kind,
-    trusted: isTrusted(spec, payload),
+    trusted: isTrusted(spec, payload, map),
     users: [...users.values()],
     teams: [...teams.values()],
     actor: {

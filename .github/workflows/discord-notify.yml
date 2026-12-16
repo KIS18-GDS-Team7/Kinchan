@@ -16,7 +16,8 @@
 #   webhook URL が未設定なら通知せず正常終了する。対応表が未設定なら mention なしで投稿する
 # - 通知先: Discord の allowed_mentions で明示する。本文中の @everyone や任意の <@id> では通知が飛ばない。
 #   untrusted な文字列 (タイトル、本文の抜粋) は embed にだけ入れ、markdown を escape する。
-#   author_association が OWNER・MEMBER・COLLABORATOR 以外の人が起こした event は、投稿するが通知は飛ばさない
+#   author_association が OWNER・MEMBER・COLLABORATOR 以外の人が起こした event は、投稿するが通知は飛ばさない。
+#   ただし対応表の users にある人は trusted とする (org の所属を公開していないメンバーのため。ADR-0082)
 # - 通知の重複を避ける: bot のインラインコメントだけの review は通知しない (総評の comment が作られたときに通知する)。
 #   comment の更新 (edited) では通知しない。Claude Code Review の総評は開始時に作られ、完了時と再レビュー時は更新なので、
 #   通知は開始時の 1 回だけになる

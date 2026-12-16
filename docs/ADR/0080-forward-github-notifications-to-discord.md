@@ -2,7 +2,7 @@
 
 ## ステータス
 
-決定。workflow を `pull_request_target` で動かす点は [ADR-0081](./0081-trigger-discord-notify-on-pull-request.md) で置き換え
+決定。workflow を `pull_request_target` で動かす点は [ADR-0081](./0081-trigger-discord-notify-on-pull-request.md) で置き換え。通知を付けるかの判定には [ADR-0082](./0082-trust-accounts-in-discord-notify-map.md) で条件を追加
 
 ## 背景
 

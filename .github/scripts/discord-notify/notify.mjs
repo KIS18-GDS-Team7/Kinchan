@@ -150,16 +150,22 @@ function stripInlineCode(text) {
   return text.replace(INLINE_CODE_PATTERN, ' ');
 }
 
+// inline code を退避する placeholder。Unicode の私用領域の文字で囲み、入力にあるこの文字は先に取り除く
+const PLACEHOLDER_OPEN = '\uE000';
+const PLACEHOLDER_CLOSE = '\uE001';
+const PLACEHOLDER_CHARS = /[\uE000\uE001]/g;
+const PLACEHOLDER_PATTERN = /\uE000(\d+)\uE001/g;
+
 // code (fenced code block と inline code) の外側の文字列だけに fn をかける。code の中はそのまま残す。
+// inline code は placeholder に置き換えてから段落全体に fn をかけ、後で戻す。
+// [`a.ts`](url) のように link の表示文字に inline code があっても、fn は link を一続きの文字列として見る
 function mapOutsideCode(text, fn) {
   const mapInline = (segment) => {
-    let result = '';
-    let last = 0;
-    for (const match of segment.matchAll(INLINE_CODE_PATTERN)) {
-      result += fn(segment.slice(last, match.index)) + match[0];
-      last = match.index + match[0].length;
-    }
-    return result + fn(segment.slice(last));
+    const spans = [];
+    const masked = segment
+      .replace(PLACEHOLDER_CHARS, '')
+      .replace(INLINE_CODE_PATTERN, (span) => `${PLACEHOLDER_OPEN}${spans.push(span) - 1}${PLACEHOLDER_CLOSE}`);
+    return fn(masked).replace(PLACEHOLDER_PATTERN, (_, index) => spans[Number(index)]);
   };
   const out = [];
   let prose = [];

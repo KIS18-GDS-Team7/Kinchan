@@ -966,6 +966,15 @@ describe('escapeMarkdown / formatExcerpt', () => {
     assert.equal(formatExcerpt('<@123456789012345678> <https://example.com> <a@example.com> 1 < 2 > 0'), '<@123456789012345678> <https://example.com> <a@example.com> 1 < 2 > 0');
   });
 
+  it('formatExcerpt: link の表示文字にある inline code は残して link を文字だけにする', () => {
+    assert.equal(formatExcerpt('見て [`a.ts`](https://x.example/a) です'), '見て `a.ts` です');
+    assert.equal(formatExcerpt('[`a` と `b`](https://x.example/a) と ![`c`](https://x.example/c.png)'), '`a` と `b` と');
+  });
+
+  it('formatExcerpt: 入力にある placeholder の文字は取り除き、inline code の復元を乱さない', () => {
+    assert.equal(formatExcerpt('a\uE0000\uE001 `x` [l](u)'), 'a0 `x` l');
+  });
+
   it('formatExcerpt: code block と inline code の中は変えない', () => {
     const body = '`<div>` と `[a](b)` を使う\n```html\n<b>x</b> [a](b)\n```\n[a](b) <b>y</b>';
     assert.equal(formatExcerpt(body), '`<div>` と `[a](b)` を使う\n```html\n<b>x</b> [a](b)\n```\na y');

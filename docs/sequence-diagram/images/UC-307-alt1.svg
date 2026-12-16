@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="3626" height="3024" viewBox="0 0 3626 3024" font-family="&#x27;Noto Sans CJK JP&#x27;,&#x27;Noto Sans JP&#x27;,&#x27;Hiragino Sans&#x27;,&#x27;Yu Gothic&#x27;,&#x27;Meiryo&#x27;,&#x27;IPAGothic&#x27;,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="3631" height="3024" viewBox="0 0 3631 3024" font-family="&#x27;Noto Sans CJK JP&#x27;,&#x27;Noto Sans JP&#x27;,&#x27;Hiragino Sans&#x27;,&#x27;Yu Gothic&#x27;,&#x27;Meiryo&#x27;,&#x27;IPAGothic&#x27;,sans-serif">
 <title>UC-307 Alt-1 既存のシフト希望がある対象期間に送信する</title>
 <rect width="100%" height="100%" fill="#fff"/>
-<rect x="10" y="10" width="3606.0" height="3004.0" fill="none" stroke="#222"/><path d="M10 10 H447.9 V24 L437.9 34 H10 Z" fill="#fff" stroke="#222"/>
+<rect x="10" y="10" width="3611.5" height="3004.0" fill="none" stroke="#222"/><path d="M10 10 H447.9 V24 L437.9 34 H10 Z" fill="#fff" stroke="#222"/>
 <line x1="148.0" y1="205.0" x2="578.7" y2="205.0" stroke="#222" stroke-width="1"/>
 <polygon points="579.7,205.0 569.7,200.0 569.7,210.0" fill="#222"/>
 <line x1="579.7" y1="205.0" x2="2808.3" y2="205.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
@@ -259,18 +259,18 @@
 <rect x="1588.1" y="1545.0" width="56.0" height="17.0" fill="#fff"/>
 <text x="1616.1" y="1558.0" font-size="13" text-anchor="middle">処理状態</text>
 <rect x="1396.6" y="1579.0" width="398.2" height="17.0" fill="#fff"/>
-<text x="1398.6" y="1592.0" font-size="13" text-anchor="start">27: 処理状態が「下書き」「未処理」のままであることを検証する</text>
+<text x="1398.6" y="1592.0" font-size="13" text-anchor="start">27: 処理状態が「承認済」「却下」になっていないことを検証する</text>
 <text x="68.0" y="1657.0" font-size="13" text-anchor="start" font-weight="bold">alt</text>
-<rect x="68.0" y="1663.0" width="318.1" height="17.0" fill="#fff"/>
-<text x="70.0" y="1676.0" font-size="13" text-anchor="start">[処理状態が「下書き」「未処理」でなくなっている]</text>
+<rect x="68.0" y="1663.0" width="279.1" height="17.0" fill="#fff"/>
+<text x="70.0" y="1676.0" font-size="13" text-anchor="start">[処理状態が「承認済」「却下」になっている]</text>
 <rect x="1077.6" y="1689.0" width="177.2" height="17.0" fill="#fff"/>
 <text x="1166.2" y="1702.0" font-size="13" text-anchor="middle">28: 変更できないことを渡す</text>
 <rect x="332.8" y="1723.0" width="424.2" height="17.0" fill="#fff"/>
 <text x="544.9" y="1736.0" font-size="13" text-anchor="middle">29: 既存のシフト希望の処理状態が変わったため変更できないことを提</text>
 <rect x="523.4" y="1740.0" width="43.0" height="17.0" fill="#fff"/>
 <text x="544.9" y="1753.0" font-size="13" text-anchor="middle">示する</text>
-<rect x="68.0" y="1774.0" width="253.1" height="17.0" fill="#fff"/>
-<text x="70.0" y="1787.0" font-size="13" text-anchor="start">[処理状態が「下書き」「未処理」のまま]</text>
+<rect x="68.0" y="1774.0" width="292.1" height="17.0" fill="#fff"/>
+<text x="70.0" y="1787.0" font-size="13" text-anchor="start">[処理状態が「承認済」「却下」になっていない]</text>
 <rect x="1508.0" y="1800.0" width="216.2" height="17.0" fill="#fff"/>
 <text x="1616.1" y="1813.0" font-size="13" text-anchor="middle">30: 対象期間の受付期間を取得する</text>
 <rect x="2033.2" y="1834.0" width="216.2" height="17.0" fill="#fff"/>
@@ -373,17 +373,18 @@
 <text x="2816.3" y="1370.0" font-size="13" text-anchor="start">下書きとしての保存(Alt-4)は UC-307 の図に描いた</text>
 <path d="M2808.3300000000004 1747 H3177.8100000000004 L3187.8100000000004 1757 V1811 H2808.3300000000004 Z" fill="#fde2e2" stroke="#222"/>
 <text x="2816.3" y="1767.0" font-size="13" text-anchor="start">Alt-6。Alt-1の1に戻る(既存のシフト希望を取得し直して提</text>
-<text x="2816.3" y="1785.0" font-size="13" text-anchor="start">示する)。提示した後に承認・却下・取り下げされた場合(備</text>
-<text x="2816.3" y="1803.0" font-size="13" text-anchor="start">考6)</text>
+<text x="2816.3" y="1785.0" font-size="13" text-anchor="start">示する)。提示した後に承認・却下された場合。取り下げられ</text>
+<text x="2816.3" y="1803.0" font-size="13" text-anchor="start">た日は Alt-6 に当たらない(備考6)</text>
 <path d="M2808.3300000000004 1943 H3116.1900000000005 L3126.1900000000005 1953 V1971 H2808.3300000000004 Z" fill="#fde2e2" stroke="#222"/>
 <text x="2816.3" y="1963.0" font-size="13" text-anchor="start">Alt-1の8。送信を指示した時点で判定する(備考9)</text>
 <path d="M2808.3300000000004 2104 H3034.03 L3044.03 2114 V2132 H2808.3300000000004 Z" fill="#fde2e2" stroke="#222"/>
 <text x="2816.3" y="2124.0" font-size="13" text-anchor="start">Alt-5。このユースケースを終了する</text>
 <path d="M2808.3300000000004 2162 H2900.6500000000005 L2910.6500000000005 2172 V2190 H2808.3300000000004 Z" fill="#fde2e2" stroke="#222"/>
 <text x="2816.3" y="2182.0" font-size="13" text-anchor="start">Alt-1の9〜10</text>
-<path d="M2808.3300000000004 2334 H3172.3500000000004 L3182.3500000000004 2344 V2380 H2808.3300000000004 Z" fill="#fde2e2" stroke="#222"/>
-<text x="2816.3" y="2354.0" font-size="13" text-anchor="start">Alt-1の11。更新と登録はまとめて保存する(Ex-2 の事後条</text>
-<text x="2816.3" y="2372.0" font-size="13" text-anchor="start">件)</text>
+<path d="M2808.3300000000004 2334 H3168.1900000000005 L3178.1900000000005 2344 V2398 H2808.3300000000004 Z" fill="#fde2e2" stroke="#222"/>
+<text x="2816.3" y="2354.0" font-size="13" text-anchor="start">Alt-1の11。提示した後に取り下げられた日も、ここで新し</text>
+<text x="2816.3" y="2372.0" font-size="13" text-anchor="start">く登録する(備考6)。更新と登録はまとめて保存する(Ex-2 </text>
+<text x="2816.3" y="2390.0" font-size="13" text-anchor="start">の事後条件)</text>
 <path d="M2808.3300000000004 2596 H3149.7300000000005 L3159.7300000000005 2606 V2624 H2808.3300000000004 Z" fill="#fde2e2" stroke="#222"/>
 <text x="2816.3" y="2616.0" font-size="13" text-anchor="start">Ex-2。入力された内容を保持したまま、Alt-1の5に戻る</text>
 <path d="M2808.3300000000004 2826 H3132.05 L3142.05 2836 V2872 H2808.3300000000004 Z" fill="#fde2e2" stroke="#222"/>
@@ -392,9 +393,9 @@
 <path d="M2808.3300000000004 2880 H3168.1900000000005 L3178.1900000000005 2890 V2926 H2808.3300000000004 Z" fill="#fde2e2" stroke="#222"/>
 <text x="2816.3" y="2900.0" font-size="13" text-anchor="start">Alt-1の13。メインフロー10に進む。入力確認ダイアログの</text>
 <text x="2816.3" y="2918.0" font-size="13" text-anchor="start">送信ボタンからシフト希望一覧表示画面に移る(画面遷移図)</text>
-<path d="M3218.3300000000004 40 H3585.9900000000002 L3595.9900000000002 50 V104 H3218.3300000000004 Z" fill="#fde2e2" stroke="#222"/>
+<path d="M3218.3300000000004 40 H3591.4500000000007 L3601.4500000000007 50 V104 H3218.3300000000004 Z" fill="#fde2e2" stroke="#222"/>
 <text x="3226.3" y="60.0" font-size="13" text-anchor="start">UC-307 Alt-1 既存のシフト希望がある対象期間に送信する</text>
 <text x="3226.3" y="78.0" font-size="13" text-anchor="start">(Alt-1、Alt-3、Alt-5、Alt-6、Ex-1、Ex-2。メインフロ</text>
-<text x="3226.3" y="96.0" font-size="13" text-anchor="start">ーと Alt-2、Alt-4(下書き保存)は別図(UC-307))</text>
+<text x="3226.3" y="96.0" font-size="13" text-anchor="start">ーと Alt-2、Alt-4(下書き保存)、Alt-7 は別図(UC-307))</text>
 <text x="16" y="27" font-size="14"><tspan font-weight="bold">sd</tspan> UC-307 Alt-1 既存のシフト希望がある対象期間に送信する</text>
 </svg>

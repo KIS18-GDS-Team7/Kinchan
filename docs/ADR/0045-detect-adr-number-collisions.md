@@ -15,6 +15,7 @@
   - `workflow_run` の event は、指定した workflow の run が完了したときに起動する。Render PlantUML の run は人の push で起動しているので、`GITHUB_TOKEN` の push の後でも起動する。
   - 退けた案: Render PlantUML の書き出しの後に、ADR number check を `workflow_dispatch` で起動する (`GITHUB_TOKEN` でも `workflow_dispatch` は起動する)。Render PlantUML に `actions: write` の権限が要り、書き出しの workflow が ADR の検査に依存する。
   - 退けた案: 書き出しの push に `GITHUB_TOKEN` 以外の token (PAT、GitHub App) を使う。secret の管理が要り、書き出しの push で Render PlantUML 自体も再実行される。
+- `dev/feat/<name>` に入った変更は、`dev/feat/<name>` から `main` への PR でまとめて `main` に入る ([ADR-0004](./0004-branch-strategy.md))。ADR の番号の重複は、`main` への PR を判定すれば、`main` に入る前に検知できる。
 - ADR の番号は、ファイル名と、他のファイルからの参照に現れる。参照には `ADR-NNNN` の表記と、`docs/ADR/NNNN-slug.md` `./NNNN-slug.md` `../ADR/NNNN-slug.md` などのリンクがある。
 - 検討して退けた案。
   - `main` への merge の後に、bot が `main` の上で番号を振る案。bot に `main` への直接 push を許す bypass が必要になり、`main` は PR でだけ変える ([ADR-0004](./0004-branch-strategy.md)) に反する。参照の書き換えも bot が行うことになる。

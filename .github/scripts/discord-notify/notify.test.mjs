@@ -14,7 +14,7 @@ import {
   escapeMarkdown,
   extractMentions,
   formatExcerpt,
-  isForkReviewEvent,
+  isForkPullRequestEvent,
   parseMap,
   parseWebhookUrl,
   renderMessage,
@@ -217,8 +217,8 @@ describe('extractMentions', () => {
 // ---------------------------------------------------------------------------
 
 describe('buildNotification: 表の各行', () => {
-  it('pull_request_target / review_requested (user)', async () => {
-    const n = await notify('pull_request_target', {
+  it('pull_request / review_requested (user)', async () => {
+    const n = await notify('pull_request', {
       action: 'review_requested',
       sender: person('author'),
       pull_request: pullRequest(),
@@ -236,8 +236,8 @@ describe('buildNotification: 表の各行', () => {
     assert.deepEqual(n.actor, { login: 'author', avatarUrl: 'https://avatars.example/author.png', url: 'https://github.com/author' });
   });
 
-  it('pull_request_target / review_requested (team)', async () => {
-    const n = await notify('pull_request_target', {
+  it('pull_request / review_requested (team)', async () => {
+    const n = await notify('pull_request', {
       action: 'review_requested',
       sender: person('author'),
       pull_request: pullRequest(),
@@ -247,8 +247,8 @@ describe('buildNotification: 表の各行', () => {
     assert.deepEqual(n.teams, [{ slug: 'platform', org: ORG, id: ID.platform }]);
   });
 
-  it('pull_request_target / assigned', async () => {
-    const n = await notify('pull_request_target', {
+  it('pull_request / assigned', async () => {
+    const n = await notify('pull_request', {
       action: 'assigned',
       sender: person('author'),
       pull_request: pullRequest(),
@@ -261,8 +261,8 @@ describe('buildNotification: 表の各行', () => {
   });
 
   for (const action of ['opened', 'ready_for_review']) {
-    it(`pull_request_target / ${action}: PR body の mention を通知し、抜粋は PR body`, async () => {
-      const n = await notify('pull_request_target', {
+    it(`pull_request / ${action}: PR body の mention を通知し、抜粋は PR body`, async () => {
+      const n = await notify('pull_request', {
         action,
         sender: person('author'),
         pull_request: pullRequest({ body: 'レビューお願いします @alice @claude' }),
@@ -275,15 +275,15 @@ describe('buildNotification: 表の各行', () => {
     });
   }
 
-  it('pull_request_target / opened: draft は null、ready_for_review では draft でも通知する', async () => {
+  it('pull_request / opened: draft は null、ready_for_review では draft でも通知する', async () => {
     const base = { sender: person('author'), pull_request: pullRequest({ draft: true, body: '@alice' }) };
-    assert.equal(await notify('pull_request_target', { action: 'opened', ...base }), null);
-    assert.notEqual(await notify('pull_request_target', { action: 'ready_for_review', ...base }), null);
+    assert.equal(await notify('pull_request', { action: 'opened', ...base }), null);
+    assert.notEqual(await notify('pull_request', { action: 'ready_for_review', ...base }), null);
   });
 
-  it('pull_request_target / closed: merged か closed かで kind が変わり、PR の作者に通知する', async () => {
+  it('pull_request / closed: merged か closed かで kind が変わり、PR の作者に通知する', async () => {
     const closer = person('alice');
-    const merged = await notify('pull_request_target', {
+    const merged = await notify('pull_request', {
       action: 'closed',
       sender: closer,
       pull_request: pullRequest({ merged: true, user: person('bob') }),
@@ -293,7 +293,7 @@ describe('buildNotification: 表の各行', () => {
     assert.equal(merged.trusted, true);
     assert.equal(merged.excerpt, '');
 
-    const closed = await notify('pull_request_target', {
+    const closed = await notify('pull_request', {
       action: 'closed',
       sender: closer,
       pull_request: pullRequest({ merged: false, user: person('bob') }),
@@ -434,15 +434,15 @@ describe('buildNotification: 表の各行', () => {
   it('表に無い event / action は null', async () => {
     const sender = person('author');
     const cases = [
-      ['pull_request_target', { action: 'synchronize', pull_request: pullRequest() }],
-      ['pull_request_target', { action: 'labeled', pull_request: pullRequest() }],
-      ['pull_request_target', { action: 'unassigned', pull_request: pullRequest(), assignee: person('bob') }],
+      ['pull_request', { action: 'synchronize', pull_request: pullRequest() }],
+      ['pull_request', { action: 'labeled', pull_request: pullRequest() }],
+      ['pull_request', { action: 'unassigned', pull_request: pullRequest(), assignee: person('bob') }],
       ['issues', { action: 'closed', issue: issue() }],
       ['issues', { action: 'labeled', issue: issue() }],
       ['issue_comment', { action: 'edited', issue: issue(), comment: { body: '@bob' } }],
       ['pull_request_review', { action: 'dismissed', pull_request: pullRequest(), review: { state: 'approved' } }],
       ['pull_request_review_comment', { action: 'edited', pull_request: pullRequest(), comment: { body: '@bob' } }],
-      ['pull_request', { action: 'opened', pull_request: pullRequest({ body: '@bob' }) }],
+      ['pull_request_target', { action: 'opened', pull_request: pullRequest({ body: '@bob' }) }],
       ['push', {}],
     ];
     for (const [eventName, payload] of cases) {
@@ -453,7 +453,7 @@ describe('buildNotification: 表の各行', () => {
 
 describe('buildNotification: 宛先', () => {
   it('自分自身には通知しない (大文字小文字を無視)', async () => {
-    const n = await notify('pull_request_target', {
+    const n = await notify('pull_request', {
       action: 'assigned',
       sender: person('Alice'),
       pull_request: pullRequest({ body: '' }),
@@ -485,7 +485,7 @@ describe('buildNotification: 宛先', () => {
 
   it('IGNORED_ACTORS の操作は通知しない', async () => {
     assert.deepEqual(IGNORED_ACTORS, ['github-actions[bot]']);
-    const n = await notify('pull_request_target', {
+    const n = await notify('pull_request', {
       action: 'assigned',
       sender: person('github-actions[bot]', { type: 'Bot' }),
       pull_request: pullRequest(),
@@ -525,7 +525,7 @@ describe('buildNotification: 宛先', () => {
   });
 
   it('explicit で未登録の user と team は id を null にして残す', async () => {
-    const n = await notify('pull_request_target', {
+    const n = await notify('pull_request', {
       action: 'review_requested',
       sender: person('author'),
       pull_request: pullRequest(),
@@ -679,7 +679,7 @@ describe('buildNotification: trusted', () => {
   });
 
   it('主体 object は event ごとに違う (PR body、issue body、review)', async () => {
-    const opened = await notify('pull_request_target', {
+    const opened = await notify('pull_request', {
       action: 'opened',
       sender: person('outsider'),
       pull_request: pullRequest({ body: '@alice', author_association: 'NONE' }),
@@ -704,10 +704,10 @@ describe('buildNotification: trusted', () => {
     const outsider = person('outsider');
     const pr = pullRequest({ author_association: 'NONE' });
     const results = await Promise.all([
-      notify('pull_request_target', { action: 'review_requested', sender: outsider, pull_request: pr, requested_reviewer: person('alice') }),
-      notify('pull_request_target', { action: 'assigned', sender: outsider, pull_request: pr, assignee: person('alice') }),
-      notify('pull_request_target', { action: 'closed', sender: outsider, pull_request: { ...pr, merged: true } }),
-      notify('pull_request_target', { action: 'closed', sender: outsider, pull_request: pr }),
+      notify('pull_request', { action: 'review_requested', sender: outsider, pull_request: pr, requested_reviewer: person('alice') }),
+      notify('pull_request', { action: 'assigned', sender: outsider, pull_request: pr, assignee: person('alice') }),
+      notify('pull_request', { action: 'closed', sender: outsider, pull_request: { ...pr, merged: true } }),
+      notify('pull_request', { action: 'closed', sender: outsider, pull_request: pr }),
       notify('issues', { action: 'assigned', sender: outsider, issue: issue({ author_association: 'NONE' }), assignee: person('alice') }),
     ]);
     assert.deepEqual(results.map((n) => n?.trusted), [true, true, true, true, true]);
@@ -715,7 +715,7 @@ describe('buildNotification: trusted', () => {
 
   it('PR の作者が起こした review_requested は PR の author_association で判定する', async () => {
     const byAuthor = (association) =>
-      notify('pull_request_target', {
+      notify('pull_request', {
         action: 'review_requested',
         sender: person('Author'),
         pull_request: pullRequest({ author_association: association }),
@@ -749,7 +749,7 @@ describe('renderMessage', () => {
   it('payload の形', () => {
     const message = renderMessage(baseNotification());
     assert.deepEqual(message, {
-      content: `<@${ID.alice}> コメント`,
+      content: `<@${ID.alice}> bob が #12 にコメントしました`,
       embeds: [
         {
           author: { name: 'bob', url: 'https://github.com/bob', icon_url: 'https://avatars.example/bob.png' },
@@ -765,23 +765,23 @@ describe('renderMessage', () => {
     assert.equal(typeof message.embeds[0].color, 'number');
   });
 
-  it('kind ごとのラベルと色', () => {
-    const labels = {
-      review_requested: 'レビュー依頼',
-      assigned: 'アサイン',
-      mentioned: 'メンション',
-      commented: 'コメント',
-      approved: 'レビュー: 承認',
-      changes_requested: 'レビュー: 修正依頼',
-      review_commented: 'レビュー: コメント',
-      review_comment: 'レビューコメント',
-      merged: 'マージ',
-      closed: 'クローズ',
+  it('kind ごとの文と色', () => {
+    const actions = {
+      review_requested: 'のレビューを依頼しました',
+      assigned: 'にアサインしました',
+      mentioned: 'でメンションしました',
+      commented: 'にコメントしました',
+      approved: 'を承認しました',
+      changes_requested: 'に修正を依頼しました',
+      review_commented: 'をレビューしました',
+      review_comment: 'にレビューコメントを付けました',
+      merged: 'をマージしました',
+      closed: 'をクローズしました',
     };
     const colors = new Set();
-    for (const [kind, label] of Object.entries(labels)) {
+    for (const [kind, action] of Object.entries(actions)) {
       const message = renderMessage(baseNotification({ kind }));
-      assert.equal(message.content, `<@${ID.alice}> ${label}`);
+      assert.equal(message.content, `<@${ID.alice}> bob が #12 ${action}`);
       colors.add(message.embeds[0].color);
     }
     assert.ok(colors.size >= 4, '承認・修正依頼・マージ・クローズ・その他で色を分ける');
@@ -798,7 +798,7 @@ describe('renderMessage', () => {
         teams: [{ slug: 'platform', org: ORG, id: ID.platform }],
       }),
     );
-    assert.equal(message.content, `<@${ID.alice}> <@${ID.bob}> <@&${ID.platform}> コメント`);
+    assert.equal(message.content, `<@${ID.alice}> <@${ID.bob}> <@&${ID.platform}> bob が #12 にコメントしました`);
     assert.deepEqual(message.allowed_mentions, { parse: [], users: [ID.alice, ID.bob], roles: [ID.platform] });
   });
 
@@ -806,7 +806,7 @@ describe('renderMessage', () => {
     const message = renderMessage(
       baseNotification({ trusted: false, teams: [{ slug: 'platform', org: ORG, id: ID.platform }] }),
     );
-    assert.equal(message.content, `<@${ID.alice}> <@&${ID.platform}> コメント`);
+    assert.equal(message.content, `<@${ID.alice}> <@&${ID.platform}> bob が #12 にコメントしました`);
     assert.deepEqual(message.allowed_mentions, { parse: [], users: [], roles: [] });
   });
 
@@ -818,19 +818,24 @@ describe('renderMessage', () => {
         kind: 'review_requested',
       }),
     );
-    assert.equal(message.content, `\`@stranger\` \`@${ORG}/unknown-team\` レビュー依頼`);
+    assert.equal(message.content, `\`@stranger\` \`@${ORG}/unknown-team\` bob が #12 のレビューを依頼しました`);
     assert.deepEqual(message.allowed_mentions, { parse: [], users: [], roles: [] });
+  });
+
+  it('content の操作した人は login を escape して出す (bot の [ ] を link にしない)', () => {
+    const message = renderMessage(baseNotification({ actor: { login: 'claude[bot]' } }));
+    assert.equal(message.content, `<@${ID.alice}> claude\\[bot\\] が #12 にコメントしました`);
   });
 
   it('code span に backtick を持ち込まない', () => {
     const message = renderMessage(baseNotification({ users: [{ login: 'a`b`c', id: null }] }));
-    assert.equal(message.content, '`@abc` コメント');
+    assert.equal(message.content, '`@abc` bob が #12 にコメントしました');
   });
 
   it('title と抜粋の @everyone・masked link・role mention は content に現れず、embed 内で無害化される', () => {
     const hostile = '@everyone @here [x](http://evil.example) <@&123456789012345678> <@123456789012345678> <#123456789012345678>';
     const message = renderMessage(baseNotification({ subject: { number: 3, title: hostile, url: 'https://github.com/o/r/pull/3', isPullRequest: true }, excerpt: hostile }));
-    assert.equal(message.content, `<@${ID.alice}> コメント`);
+    assert.equal(message.content, `<@${ID.alice}> bob が #3 にコメントしました`);
     const [embed] = message.embeds;
     for (const text of [embed.title, embed.description]) {
       assert.ok(!text.includes('@everyone'), text);
@@ -973,21 +978,21 @@ describe('parseWebhookUrl', () => {
   }
 });
 
-describe('isForkReviewEvent', () => {
+describe('isForkPullRequestEvent', () => {
   const payload = (headRepo) => ({ repository, pull_request: { head: { repo: headRepo } } });
 
-  it('pull_request_review 系で head が別の repo なら fork', () => {
-    for (const eventName of ['pull_request_review', 'pull_request_review_comment']) {
-      assert.equal(isForkReviewEvent(eventName, payload({ full_name: 'someone/Kinchan' })), true);
-      assert.equal(isForkReviewEvent(eventName, payload(null)), true, 'fork が削除された PR');
-      assert.equal(isForkReviewEvent(eventName, payload({ full_name: REPO })), false);
-      assert.equal(isForkReviewEvent(eventName, payload({ full_name: REPO.toLowerCase() })), false);
+  it('PR 系の event で head が別の repo なら fork', () => {
+    for (const eventName of ['pull_request', 'pull_request_review', 'pull_request_review_comment']) {
+      assert.equal(isForkPullRequestEvent(eventName, payload({ full_name: 'someone/Kinchan' })), true);
+      assert.equal(isForkPullRequestEvent(eventName, payload(null)), true, 'fork が削除された PR');
+      assert.equal(isForkPullRequestEvent(eventName, payload({ full_name: REPO })), false);
+      assert.equal(isForkPullRequestEvent(eventName, payload({ full_name: REPO.toLowerCase() })), false);
     }
   });
 
   it('それ以外の event は fork でも対象 (secret が渡る)', () => {
-    for (const eventName of ['pull_request_target', 'issue_comment', 'issues']) {
-      assert.equal(isForkReviewEvent(eventName, payload({ full_name: 'someone/Kinchan' })), false);
+    for (const eventName of ['issue_comment', 'issues']) {
+      assert.equal(isForkPullRequestEvent(eventName, payload({ full_name: 'someone/Kinchan' })), false);
     }
   });
 });
@@ -1219,7 +1224,7 @@ describe('run', () => {
     });
     assert.equal(code, 0);
     const message = JSON.parse(out.join('\n'));
-    assert.equal(message.content, `<@${ID.alice}> コメント`);
+    assert.equal(message.content, `<@${ID.alice}> bob が #5 にコメントしました`);
     assert.deepEqual(message.allowed_mentions, { parse: [], users: [ID.alice], roles: [] });
     assert.deepEqual(err, []);
   });
@@ -1253,6 +1258,20 @@ describe('run', () => {
       review: { state: 'approved', body: '', html_url: 'https://github.com/r', author_association: 'MEMBER' },
     });
     const { code, out } = await capture(baseEnv(path, { GITHUB_EVENT_NAME: 'pull_request_review', DISCORD_WEBHOOK_URL: WEBHOOK }), {
+      fetchImpl: async () => assert.fail('送信しない'),
+    });
+    assert.equal(code, 0);
+    assert.match(out.join('\n'), /^::notice::/);
+  });
+
+  it('fork の PR の pull_request は notice を出して正常終了する', async () => {
+    const path = eventFile('fork-pr', {
+      action: 'review_requested',
+      sender: person('alice'),
+      pull_request: pullRequest({ head: { repo: { full_name: 'someone/Kinchan' } } }),
+      requested_reviewer: person('bob'),
+    });
+    const { code, out } = await capture(baseEnv(path, { GITHUB_EVENT_NAME: 'pull_request', DISCORD_WEBHOOK_URL: WEBHOOK }), {
       fetchImpl: async () => assert.fail('送信しない'),
     });
     assert.equal(code, 0);
@@ -1331,7 +1350,7 @@ describe('run', () => {
     );
     assert.equal(code, 0);
     assert.equal(posts.length, 1);
-    assert.equal(posts[0].content, `<@${ID.bob}> レビューコメント`);
+    assert.equal(posts[0].content, `<@${ID.bob}> alice が #7 にレビューコメントを付けました`);
     assert.match(out.join('\n'), /^::warning::.*返信先/m);
   });
 

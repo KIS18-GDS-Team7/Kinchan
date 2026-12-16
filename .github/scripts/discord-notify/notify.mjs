@@ -3,7 +3,8 @@
 //
 // 設計判断:
 // - event の本文・タイトルはすべて untrusted (public repo なので外部の人も issue や comment を作れる)。
-//   untrusted な文字列は embed にだけ入れ、markdown を escape する。content には mention とラベルしか入れない
+//   untrusted な文字列は embed にだけ入れ、markdown を escape する。content には mention と
+//   「<操作した人> が #<番号> <操作>」の 1 文しか入れない (login と番号は GitHub が文字種を制限している)
 // - 通知先は allowed_mentions で明示する (parse は常に空)。本文中の @everyone や任意の <@id> では通知が飛ばない
 // - 権限のない人が起こした event (author_association が OWNER / MEMBER / COLLABORATOR 以外) は投稿するが、
 //   allowed_mentions を空にして通知は飛ばさない。assigned など操作に権限が要る event は常に trusted。
@@ -24,17 +25,18 @@ const ELLIPSIS = '…';
 export const EXCERPT_MAX_CODE_POINTS = 300;
 export const TITLE_MAX_LENGTH = 256;
 
-const LABELS = {
-  review_requested: 'レビュー依頼',
-  assigned: 'アサイン',
-  mentioned: 'メンション',
-  commented: 'コメント',
-  approved: 'レビュー: 承認',
-  changes_requested: 'レビュー: 修正依頼',
-  review_commented: 'レビュー: コメント',
-  review_comment: 'レビューコメント',
-  merged: 'マージ',
-  closed: 'クローズ',
+// content の文の「#<番号>」に続く部分。通知だけを読んで何が起きたかが分かるように、操作を文で書く
+const ACTIONS = {
+  review_requested: 'のレビューを依頼しました',
+  assigned: 'にアサインしました',
+  mentioned: 'でメンションしました',
+  commented: 'にコメントしました',
+  approved: 'を承認しました',
+  changes_requested: 'に修正を依頼しました',
+  review_commented: 'をレビューしました',
+  review_comment: 'にレビューコメントを付けました',
+  merged: 'をマージしました',
+  closed: 'をクローズしました',
 };
 
 const BLUE = 0x3498db;
@@ -256,7 +258,7 @@ function describeEvent(eventName, payload) {
   };
 
   switch (`${eventName}/${payload.action}`) {
-    case 'pull_request_target/review_requested':
+    case 'pull_request/review_requested':
       if (!pr) return null;
       return {
         ...base,
@@ -268,7 +270,7 @@ function describeEvent(eventName, payload) {
         // 作者が起こした依頼は PR の author_association で判定し、作者以外が起こした依頼は常に trusted
         principal: sameLogin(payload.sender?.login, pr.user?.login) ? pr : null,
       };
-    case 'pull_request_target/assigned':
+    case 'pull_request/assigned':
       if (!pr) return null;
       return {
         ...base,
@@ -276,10 +278,10 @@ function describeEvent(eventName, payload) {
         subject: subjectOf(pr, undefined, true),
         explicitUsers: nonEmptyStrings(payload.assignee?.login),
       };
-    case 'pull_request_target/opened':
+    case 'pull_request/opened':
       if (!pr || pr.draft === true) return null;
     // fallthrough
-    case 'pull_request_target/ready_for_review':
+    case 'pull_request/ready_for_review':
       if (!pr) return null;
       return {
         ...base,
@@ -289,7 +291,7 @@ function describeEvent(eventName, payload) {
         excerpt: pr.body ?? '',
         principal: pr,
       };
-    case 'pull_request_target/closed':
+    case 'pull_request/closed':
       if (!pr) return null;
       return {
         ...base,
@@ -368,12 +370,14 @@ function isTrusted(spec, payload) {
   return TRUSTED_ASSOCIATIONS.has(spec.principal?.author_association);
 }
 
+const PULL_REQUEST_EVENTS = new Set(['pull_request', 'pull_request_review', 'pull_request_review_comment']);
+
 /**
- * pull_request_review 系は fork の PR だと secret が渡らない。通知を諦める event かどうかを判定する。
- * head の repo が消えている (fork の削除) 場合も fork として扱う。
+ * PR 系の event (pull_request、pull_request_review、pull_request_review_comment) は fork の PR だと secret が渡らない。
+ * 通知を諦める event かどうかを判定する。head の repo が消えている (fork の削除) 場合も fork として扱う。
  */
-export function isForkReviewEvent(eventName, payload) {
-  if (eventName !== 'pull_request_review' && eventName !== 'pull_request_review_comment') return false;
+export function isForkPullRequestEvent(eventName, payload) {
+  if (!PULL_REQUEST_EVENTS.has(eventName)) return false;
   const head = payload?.pull_request?.head?.repo?.full_name;
   const base = payload?.repository?.full_name;
   return typeof head !== 'string' || typeof base !== 'string' || head.toLowerCase() !== base.toLowerCase();
@@ -492,7 +496,9 @@ export function renderMessage(notification) {
       mentionParts.push(codeSpan(team.org ? `@${team.org}/${team.slug}` : `@${team.slug}`));
     }
   }
-  const content = [...unique(mentionParts), LABELS[kind] ?? kind].join(' ');
+  // actor の login は bot だと claude[bot] のように [ ] を含むので escape する
+  const sentence = `${escapeMarkdown(actor.login)} が #${subject.number} ${ACTIONS[kind] ?? kind}`;
+  const content = [...unique(mentionParts), sentence].join(' ');
 
   const prefix = `#${subject.number} `;
   const embed = {

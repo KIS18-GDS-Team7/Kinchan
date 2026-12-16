@@ -1,13 +1,14 @@
 # PR・Issue・レビューなどの GitHub の通知を Discord の channel に転送し、宛先の人や team を mention する。
 #
 # 設計判断:
-# - 起動方式: PR の opened などは pull_request_target を使う (fork の PR でも secret が要るため)。
-#   PR のコードは checkout も実行もしない。checkout するのは default branch の .github/scripts だけ。
-#   pull_request_review 系は PR の merge commit の workflow で動くが、script は ref を明示して必ず default branch のものを使う
-# - fork の PR: pull_request_review と pull_request_review_comment には secret が渡らないので、通知しない
-#   (script が notice を出して正常終了する)。全員がこのリポジトリのブランチで作業する (AGENTS.md)
-# - 導入前に切った PR: base ブランチにこの workflow が無い PR (導入前に切った stacked PR の親など) では、
-#   pull_request_target の通知が動かない。script が default branch に無い間 (この workflow を足す PR 自身など) も何もしない
+# - 起動方式: PR の opened などは pull_request を使う。public な repo では GitHub が pull_request_target を既定で止めるため (ADR-0081)。
+#   PR 系の event (pull_request、pull_request_review、pull_request_review_comment) は PR の merge commit の workflow で動く。
+#   PR のコードは checkout も実行もしない。script は ref を明示して必ず default branch の .github/scripts を使う
+# - fork の PR: PR 系の event には secret が渡らないので、通知しない (script が notice を出して正常終了する)。
+#   全員がこのリポジトリのブランチで作業する (AGENTS.md)
+# - 動かない PR: merge conflict がある PR では、PR 系の event の workflow が起動しない。
+#   base と head のどちらにもこの workflow が無い PR (導入前に切ったブランチへの stacked PR など) でも動かない。
+#   script が default branch に無い間 (この workflow を足す PR 自身など) は何もしない
 # - 入力: event の本文・タイトルはすべて untrusted (public repo なので外部の人も issue や comment を作れる)。
 #   run: に ${{ github.event.* }} を展開せず、script が $GITHUB_EVENT_PATH の JSON を読む
 # - 対応表: GitHub login と Discord ID の対応は public な repo に置かず、repository variable DISCORD_NOTIFY_MAP (JSON) に置く。
@@ -25,7 +26,7 @@
 name: Discord notify
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, ready_for_review, review_requested, assigned, closed]
   pull_request_review:
     types: [submitted]

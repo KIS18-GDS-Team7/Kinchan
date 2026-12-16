@@ -15,7 +15,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import {
   buildNotification,
-  isForkReviewEvent,
+  isForkPullRequestEvent,
   parseMap,
   parseWebhookUrl,
   renderMessage,
@@ -177,7 +177,7 @@ export async function run(env = process.env, { fetchImpl = fetch, sleepImpl = sl
     }
     const payload = JSON.parse(readFileSync(eventPath, 'utf8'));
 
-    if (isForkReviewEvent(eventName, payload)) {
+    if (isForkPullRequestEvent(eventName, payload)) {
       log.notice(`fork の PR の ${eventName} には secret が渡らないので通知しない`);
       return 0;
     }

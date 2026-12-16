@@ -2,7 +2,7 @@
 
 ## ステータス
 
-決定
+決定。workflow を `pull_request_target` で動かす点は [ADR-0081](./0081-trigger-discord-notify-on-pull-request.md) で置き換え
 
 ## 背景
 

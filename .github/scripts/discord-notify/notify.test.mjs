@@ -844,9 +844,11 @@ describe('renderMessage', () => {
       assert.ok(!/(?<!\\)[[\]<]/.test(text), `escape されていない [ ] < が残っている: ${text}`);
       assert.ok(!/@(?!\u200b)/.test(text), `zero-width space の無い @ が残っている: ${text}`);
       assert.ok(text.includes('@\u200beveryone'), text);
-      assert.ok(text.includes('\\[x\\]'), text);
       assert.ok(text.includes('\\<@\u200b&123456789012345678>'), text);
     }
+    // title は escape で masked link を崩す。抜粋は link を文字だけにするので URL も残らない
+    assert.ok(embed.title.includes('\\[x\\]'), embed.title);
+    assert.ok(!embed.description.includes('evil.example'), embed.description);
     assert.deepEqual(message.allowed_mentions, { parse: [], users: [ID.alice], roles: [] });
   });
 
@@ -938,6 +940,44 @@ describe('escapeMarkdown / formatExcerpt', () => {
     assert.equal(formatExcerpt('<!-- c -->\n\n  本文1\n\n\n\n本文2\r\n\r\n\r\n本文3  \n'), '本文1\n\n本文2\n\n本文3');
     assert.equal(formatExcerpt('a<!-- 複数\n行 -->b'), 'ab');
     assert.equal(formatExcerpt(null), '');
+  });
+
+  it('formatExcerpt: HTML の tag と画像を取り除き、link を文字だけにする (Claude Code の作業中のコメント)', () => {
+    const body =
+      'Claude Code is working… <img src="https://github.com/user-attachments/assets/x" width="14px" height="14px" style="vertical-align: middle; margin-left: 4px;" />\n\n' +
+      "I'll analyze this and get back to you.\n\n" +
+      '[View job run](https://github.com/o/r/actions/runs/1)';
+    assert.equal(formatExcerpt(body), "Claude Code is working…\n\nI'll analyze this and get back to you.\n\nView job run");
+  });
+
+  it('formatExcerpt: 段落を区切る要素の tag は改行、それ以外の tag は取り除く', () => {
+    assert.equal(formatExcerpt('<details><summary>概要</summary>本文</details>'), '概要\n本文');
+    assert.equal(formatExcerpt('a<br>b<br/>c<BR />d'), 'a\nb\nc\nd');
+    assert.equal(formatExcerpt('<b>太字</b>と<a href="https://x">link</a>'), '太字とlink');
+  });
+
+  it('formatExcerpt: 画像は取り除き、link の title と url の ( ) も扱う', () => {
+    assert.equal(formatExcerpt('見て ![image](https://a/b.png) と [Issue](https://github.com/o/r/issues/1 "title")'), '見て  と Issue');
+    assert.equal(formatExcerpt('[wiki](https://e.example/a_(b)) です'), 'wiki です');
+    assert.equal(formatExcerpt('[空]() と [ref][1] と [x]'), '空 と [ref][1] と [x]');
+  });
+
+  it('formatExcerpt: tag の形でない <@id>・<https://…>・比較の < は残す (escape で無害化する)', () => {
+    assert.equal(formatExcerpt('<@123456789012345678> <https://example.com> <a@example.com> 1 < 2 > 0'), '<@123456789012345678> <https://example.com> <a@example.com> 1 < 2 > 0');
+  });
+
+  it('formatExcerpt: link の表示文字にある inline code は残して link を文字だけにする', () => {
+    assert.equal(formatExcerpt('見て [`a.ts`](https://x.example/a) です'), '見て `a.ts` です');
+    assert.equal(formatExcerpt('[`a` と `b`](https://x.example/a) と ![`c`](https://x.example/c.png)'), '`a` と `b` と');
+  });
+
+  it('formatExcerpt: 入力にある placeholder の文字は取り除き、inline code の復元を乱さない', () => {
+    assert.equal(formatExcerpt('a\uE0000\uE001 `x` [l](u)'), 'a0 `x` l');
+  });
+
+  it('formatExcerpt: code block と inline code の中は変えない', () => {
+    const body = '`<div>` と `[a](b)` を使う\n```html\n<b>x</b> [a](b)\n```\n[a](b) <b>y</b>';
+    assert.equal(formatExcerpt(body), '`<div>` と `[a](b)` を使う\n```html\n<b>x</b> [a](b)\n```\na y');
   });
 });
 

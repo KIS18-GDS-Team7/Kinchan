@@ -112,30 +112,97 @@ function stripHtmlComments(text) {
   return text.replace(/<!--[\s\S]*?(?:-->|$)/g, '');
 }
 
-// fenced code block (``` と ~~~)。閉じていない fence は末尾まで code として扱う (CommonMark と同じ)。
-function stripFencedCode(text) {
-  const kept = [];
+// fenced code block (``` と ~~~) を行単位で見分け、行ごとに { line, code } を返す。fence の開始行と終了行も code とする。
+// 閉じていない fence は末尾まで code として扱う (CommonMark と同じ)。
+function classifyFencedLines(text) {
+  const lines = [];
   let fence = null;
   for (const line of text.split('\n')) {
     if (fence) {
       const close = /^[ \t]*(`{3,}|~{3,})[ \t]*$/.exec(line);
       if (close && close[1][0] === fence.char && close[1].length >= fence.length) fence = null;
+      lines.push({ line, code: true });
       continue;
     }
     const open = /^[ \t]*(`{3,}|~{3,})(.*)$/.exec(line);
     // info string に ` を含む ``` 行は fence ではなく inline code
     if (open && !(open[1][0] === '`' && open[2].includes('`'))) {
       fence = { char: open[1][0], length: open[1].length };
+      lines.push({ line, code: true });
       continue;
     }
-    kept.push(line);
+    lines.push({ line, code: false });
   }
-  return kept.join('\n');
+  return lines;
+}
+
+function stripFencedCode(text) {
+  return classifyFencedLines(text)
+    .filter(({ code }) => !code)
+    .map(({ line }) => line)
+    .join('\n');
 }
 
 // 同じ長さの ` の連続で囲んだ範囲。空行 (段落の切れ目) はまたがない。
+const INLINE_CODE_PATTERN = /(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?(?<!`)\1(?!`)/g;
+
 function stripInlineCode(text) {
-  return text.replace(/(?<!`)(`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?(?<!`)\1(?!`)/g, ' ');
+  return text.replace(INLINE_CODE_PATTERN, ' ');
+}
+
+// inline code を退避する placeholder。Unicode の私用領域の文字で囲み、入力にあるこの文字は先に取り除く
+const PLACEHOLDER_OPEN = '\uE000';
+const PLACEHOLDER_CLOSE = '\uE001';
+const PLACEHOLDER_CHARS = /[\uE000\uE001]/g;
+const PLACEHOLDER_PATTERN = /\uE000(\d+)\uE001/g;
+
+// code (fenced code block と inline code) の外側の文字列だけに fn をかける。code の中はそのまま残す。
+// inline code は placeholder に置き換えてから段落全体に fn をかけ、後で戻す。
+// [`a.ts`](url) のように link の表示文字に inline code があっても、fn は link を一続きの文字列として見る
+function mapOutsideCode(text, fn) {
+  const mapInline = (segment) => {
+    const spans = [];
+    const masked = segment
+      .replace(PLACEHOLDER_CHARS, '')
+      .replace(INLINE_CODE_PATTERN, (span) => `${PLACEHOLDER_OPEN}${spans.push(span) - 1}${PLACEHOLDER_CLOSE}`);
+    return fn(masked).replace(PLACEHOLDER_PATTERN, (_, index) => spans[Number(index)]);
+  };
+  const out = [];
+  let prose = [];
+  for (const { line, code } of classifyFencedLines(text)) {
+    if (!code) {
+      prose.push(line);
+      continue;
+    }
+    if (prose.length > 0) out.push(mapInline(prose.join('\n')));
+    prose = [];
+    out.push(line);
+  }
+  if (prose.length > 0) out.push(mapInline(prose.join('\n')));
+  return out.join('\n');
+}
+
+// 段落を区切る HTML の要素。tag を改行に置き換える
+const BLOCK_TAGS = new Set([
+  'blockquote', 'br', 'details', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr',
+  'li', 'ol', 'p', 'pre', 'summary', 'table', 'tbody', 'thead', 'tr', 'ul',
+]);
+
+// HTML の tag を取り除く (tag の間の文字は残す)。段落を区切る要素の tag は改行にする。
+// <@id>、<#id>、<https://…>、<foo@example.com> は tag の形ではないので残る (escape で無害化する)
+function stripHtmlTags(text) {
+  return text.replace(/<\/?([A-Za-z][A-Za-z0-9-]*)(?:\s[^<>]*)?\/?>/g, (_, name) =>
+    BLOCK_TAGS.has(name.toLowerCase()) ? '\n' : '',
+  );
+}
+
+// 画像 ![alt](url) は取り除き、link [text](url) は text だけにする。url の中の ( ) は 1 段までの入れ子を扱う
+const LINK_DESTINATION = String.raw`\((?:[^()\s]|\([^()\s]*\))*(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'))?\)`;
+const IMAGE_PATTERN = new RegExp(String.raw`!\[[^\[\]\n]*\]` + LINK_DESTINATION, 'g');
+const LINK_PATTERN = new RegExp(String.raw`\[([^\[\]\n]*)\]` + LINK_DESTINATION, 'g');
+
+function flattenLinks(text) {
+  return text.replace(IMAGE_PATTERN, '').replace(LINK_PATTERN, '$1');
 }
 
 function stripQuoteLines(text) {
@@ -182,9 +249,15 @@ export function extractMentions(text, { org } = {}) {
   return result;
 }
 
-/** 前後の空白を除き、3 行以上の連続改行を 2 行にし、code point 単位で切る。escape の前に呼ぶ。 */
+/**
+ * 抜粋を作る。escape の前に呼ぶ。
+ * HTML comment を除き、code の外側では HTML の tag と画像を除いて link を文字だけにする。
+ * 行末と前後の空白を除き、3 行以上の連続改行を 2 行にし、code point 単位で切る。
+ */
 export function formatExcerpt(text, limit = EXCERPT_MAX_CODE_POINTS) {
-  let body = stripHtmlComments(normalizeNewlines(text)).trim();
+  let body = stripHtmlComments(normalizeNewlines(text));
+  body = mapOutsideCode(body, (segment) => flattenLinks(stripHtmlTags(segment)).replace(/[ \t]+(?=\n)/g, ''));
+  body = body.trim();
   body = body.replace(/\n(?:[ \t]*\n){2,}/g, '\n\n');
   const codePoints = Array.from(body);
   if (codePoints.length <= limit) return body;

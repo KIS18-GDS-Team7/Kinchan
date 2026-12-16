@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="3519" height="3107" viewBox="0 0 3519 3107" font-family="&#x27;Noto Sans CJK JP&#x27;,&#x27;Noto Sans JP&#x27;,&#x27;Hiragino Sans&#x27;,&#x27;Yu Gothic&#x27;,&#x27;Meiryo&#x27;,&#x27;IPAGothic&#x27;,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="3519" height="3311" viewBox="0 0 3519 3311" font-family="&#x27;Noto Sans CJK JP&#x27;,&#x27;Noto Sans JP&#x27;,&#x27;Hiragino Sans&#x27;,&#x27;Yu Gothic&#x27;,&#x27;Meiryo&#x27;,&#x27;IPAGothic&#x27;,sans-serif">
 <title>UC-210 従業員の勤怠を修正する</title>
 <rect width="100%" height="100%" fill="#fff"/>
-<rect x="10" y="10" width="3499.2" height="3087.0" fill="none" stroke="#222"/><path d="M10 10 H273.2 V24 L263.2 34 H10 Z" fill="#fff" stroke="#222"/>
+<rect x="10" y="10" width="3499.2" height="3291.0" fill="none" stroke="#222"/><path d="M10 10 H273.2 V24 L263.2 34 H10 Z" fill="#fff" stroke="#222"/>
 <line x1="136.0" y1="188.0" x2="496.2" y2="188.0" stroke="#222" stroke-width="1"/>
 <polygon points="497.2,188.0 487.2,183.0 487.2,193.0" fill="#222"/>
 <line x1="497.2" y1="188.0" x2="2796.7" y2="188.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
@@ -128,74 +128,86 @@
 <polygon points="1723.5,2480.0 1713.5,2475.0 1713.5,2485.0" fill="#222"/>
 <line x1="1723.5" y1="2531.0" x2="2180.2" y2="2531.0" stroke="#222" stroke-width="1"/>
 <polygon points="2181.2,2531.0 2171.2,2526.0 2171.2,2536.0" fill="#222"/>
-<line x1="2181.2" y1="2531.0" x2="2796.7" y2="2531.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
-<path d="M62 2553 H108.62 V2565 L100.62 2573 H62 Z" fill="#fff" stroke="#222"/>
-<line x1="1265.8" y1="2619.0" x2="808.3" y2="2619.0" stroke="#222" stroke-width="1"/>
-<polygon points="807.3,2619.0 817.3,2614.0 817.3,2624.0" fill="#222"/>
-<line x1="807.3" y1="2653.0" x2="137.0" y2="2653.0" stroke="#222" stroke-width="1"/>
-<polygon points="136.0,2653.0 146.0,2648.0 146.0,2658.0" fill="#222"/>
-<line x1="807.3" y1="2653.0" x2="2796.7" y2="2653.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
-<line x1="1265.8" y1="2713.0" x2="1722.5" y2="2713.0" stroke="#222" stroke-width="1"/>
-<polygon points="1723.5,2713.0 1713.5,2708.0 1713.5,2718.0" fill="#222"/>
-<line x1="1723.5" y1="2747.0" x2="2575.7" y2="2747.0" stroke="#222" stroke-width="1"/>
-<polygon points="2576.7,2747.0 2566.7,2742.0 2566.7,2752.0" fill="#222"/>
-<line x1="2576.7" y1="2781.0" x2="1724.5" y2="2781.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
-<polyline points="1733.5,2776.0 1723.5,2781.0 1733.5,2786.0" fill="none" stroke="#222"/>
-<line x1="1723.5" y1="2815.0" x2="1266.8" y2="2815.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
-<polyline points="1275.8,2810.0 1265.8,2815.0 1275.8,2820.0" fill="none" stroke="#222"/>
-<line x1="1723.5" y1="2815.0" x2="2796.7" y2="2815.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
-<path d="M1243.8 2837 H1290.4199999999998 V2849 L1282.4199999999998 2857 H1243.8 Z" fill="#fff" stroke="#222"/>
-<line x1="1265.8" y1="2903.0" x2="1722.5" y2="2903.0" stroke="#222" stroke-width="1"/>
-<polygon points="1723.5,2903.0 1713.5,2898.0 1713.5,2908.0" fill="#222"/>
-<line x1="1723.5" y1="2937.0" x2="2705.7" y2="2937.0" stroke="#222" stroke-width="1"/>
-<polygon points="2706.7,2937.0 2696.7,2932.0 2696.7,2942.0" fill="#222"/>
-<line x1="2706.7" y1="2937.0" x2="2796.7" y2="2937.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
-<rect x="1243.8" y="2837.0" width="1526.9" height="116.0" rx="0" fill="none" stroke="#222"/>
-<line x1="1265.8" y1="2987.0" x2="995.9" y2="2987.0" stroke="#222" stroke-width="1"/>
-<polygon points="994.9,2987.0 1004.9,2982.0 1004.9,2992.0" fill="#222"/>
-<line x1="1265.8" y1="2987.0" x2="2796.7" y2="2987.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
-<line x1="994.9" y1="3021.0" x2="137.0" y2="3021.0" stroke="#222" stroke-width="1"/>
-<polygon points="136.0,3021.0 146.0,3016.0 146.0,3026.0" fill="#222"/>
-<rect x="62.0" y="2553.0" width="2720.7" height="484.0" rx="0" fill="none" stroke="#222"/>
-<line x1="62.0" y1="2665.0" x2="2782.7" y2="2665.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<line x1="1265.8" y1="2565.0" x2="1722.5" y2="2565.0" stroke="#222" stroke-width="1"/>
+<polygon points="1723.5,2565.0 1713.5,2560.0 1713.5,2570.0" fill="#222"/>
+<line x1="1723.5" y1="2599.0" x2="2180.2" y2="2599.0" stroke="#222" stroke-width="1"/>
+<polygon points="2181.2,2599.0 2171.2,2594.0 2171.2,2604.0" fill="#222"/>
+<line x1="2181.2" y1="2633.0" x2="1724.5" y2="2633.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<polyline points="1733.5,2628.0 1723.5,2633.0 1733.5,2638.0" fill="none" stroke="#222"/>
+<line x1="1723.5" y1="2667.0" x2="1266.8" y2="2667.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<polyline points="1275.8,2662.0 1265.8,2667.0 1275.8,2672.0" fill="none" stroke="#222"/>
+<line x1="1265.8" y1="2701.0" x2="1722.5" y2="2701.0" stroke="#222" stroke-width="1"/>
+<polygon points="1723.5,2701.0 1713.5,2696.0 1713.5,2706.0" fill="#222"/>
+<line x1="1723.5" y1="2735.0" x2="2575.7" y2="2735.0" stroke="#222" stroke-width="1"/>
+<polygon points="2576.7,2735.0 2566.7,2730.0 2566.7,2740.0" fill="#222"/>
+<line x1="2576.7" y1="2735.0" x2="2796.7" y2="2735.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<path d="M62 2757 H108.62 V2769 L100.62 2777 H62 Z" fill="#fff" stroke="#222"/>
+<line x1="1265.8" y1="2823.0" x2="808.3" y2="2823.0" stroke="#222" stroke-width="1"/>
+<polygon points="807.3,2823.0 817.3,2818.0 817.3,2828.0" fill="#222"/>
+<line x1="807.3" y1="2857.0" x2="137.0" y2="2857.0" stroke="#222" stroke-width="1"/>
+<polygon points="136.0,2857.0 146.0,2852.0 146.0,2862.0" fill="#222"/>
+<line x1="807.3" y1="2857.0" x2="2796.7" y2="2857.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<line x1="1265.8" y1="2917.0" x2="1722.5" y2="2917.0" stroke="#222" stroke-width="1"/>
+<polygon points="1723.5,2917.0 1713.5,2912.0 1713.5,2922.0" fill="#222"/>
+<line x1="1723.5" y1="2951.0" x2="2575.7" y2="2951.0" stroke="#222" stroke-width="1"/>
+<polygon points="2576.7,2951.0 2566.7,2946.0 2566.7,2956.0" fill="#222"/>
+<line x1="2576.7" y1="2985.0" x2="1724.5" y2="2985.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<polyline points="1733.5,2980.0 1723.5,2985.0 1733.5,2990.0" fill="none" stroke="#222"/>
+<line x1="1723.5" y1="3019.0" x2="1266.8" y2="3019.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<polyline points="1275.8,3014.0 1265.8,3019.0 1275.8,3024.0" fill="none" stroke="#222"/>
+<line x1="1723.5" y1="3019.0" x2="2796.7" y2="3019.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<path d="M1243.8 3041 H1290.4199999999998 V3053 L1282.4199999999998 3061 H1243.8 Z" fill="#fff" stroke="#222"/>
+<line x1="1265.8" y1="3107.0" x2="1722.5" y2="3107.0" stroke="#222" stroke-width="1"/>
+<polygon points="1723.5,3107.0 1713.5,3102.0 1713.5,3112.0" fill="#222"/>
+<line x1="1723.5" y1="3141.0" x2="2705.7" y2="3141.0" stroke="#222" stroke-width="1"/>
+<polygon points="2706.7,3141.0 2696.7,3136.0 2696.7,3146.0" fill="#222"/>
+<line x1="2706.7" y1="3141.0" x2="2796.7" y2="3141.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<rect x="1243.8" y="3041.0" width="1526.9" height="116.0" rx="0" fill="none" stroke="#222"/>
+<line x1="1265.8" y1="3191.0" x2="995.9" y2="3191.0" stroke="#222" stroke-width="1"/>
+<polygon points="994.9,3191.0 1004.9,3186.0 1004.9,3196.0" fill="#222"/>
+<line x1="1265.8" y1="3191.0" x2="2796.7" y2="3191.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<line x1="994.9" y1="3225.0" x2="137.0" y2="3225.0" stroke="#222" stroke-width="1"/>
+<polygon points="136.0,3225.0 146.0,3220.0 146.0,3230.0" fill="#222"/>
+<rect x="62.0" y="2757.0" width="2720.7" height="484.0" rx="0" fill="none" stroke="#222"/>
+<line x1="62.0" y1="2869.0" x2="2782.7" y2="2869.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
 <circle cx="136" cy="70" r="6" fill="#fefbd8" stroke="#222"/>
 <path d="M136 76 V88 M126 81 H146 M136 88 L128 98 M136 88 L144 98" fill="none" stroke="#222"/>
-<line x1="136.0" y1="130.0" x2="136.0" y2="3067.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<line x1="136.0" y1="130.0" x2="136.0" y2="3271.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
 <circle cx="502.24" cy="82" r="13" fill="#fefbd8" stroke="#222"/>
 <path d="M489.24 82 H479.24 M479.24 71 V93" fill="none" stroke="#222"/>
-<line x1="497.2" y1="130.0" x2="497.2" y2="3067.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<line x1="497.2" y1="130.0" x2="497.2" y2="3271.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
 <circle cx="663.78" cy="82" r="13" fill="#fefbd8" stroke="#222"/>
 <path d="M650.78 82 H640.78 M640.78 71 V93" fill="none" stroke="#222"/>
-<line x1="658.8" y1="130.0" x2="658.8" y2="3067.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<line x1="658.8" y1="130.0" x2="658.8" y2="3271.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
 <circle cx="812.3199999999999" cy="82" r="13" fill="#fefbd8" stroke="#222"/>
 <path d="M799.3199999999999 82 H789.3199999999999 M789.3199999999999 71 V93" fill="none" stroke="#222"/>
-<line x1="807.3" y1="130.0" x2="807.3" y2="3067.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<line x1="807.3" y1="130.0" x2="807.3" y2="3271.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
 <circle cx="999.8599999999999" cy="82" r="13" fill="#fefbd8" stroke="#222"/>
 <path d="M986.8599999999999 82 H976.8599999999999 M976.8599999999999 71 V93" fill="none" stroke="#222"/>
-<line x1="994.9" y1="130.0" x2="994.9" y2="3067.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<line x1="994.9" y1="130.0" x2="994.9" y2="3271.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
 <circle cx="1265.8" cy="82" r="13" fill="#fefbd8" stroke="#222"/>
 <path d="M1266.8 69 l6 -5 M1266.8 69 l6 5" fill="none" stroke="#222"/>
-<line x1="1265.8" y1="130.0" x2="1265.8" y2="3067.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<line x1="1265.8" y1="130.0" x2="1265.8" y2="3271.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
 <rect x="1707.5" y="69" width="32" height="24" fill="#fefbd8" stroke="#222"/>
-<line x1="1723.5" y1="130.0" x2="1723.5" y2="3067.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<line x1="1723.5" y1="130.0" x2="1723.5" y2="3271.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
 <circle cx="2004.6599999999999" cy="80" r="13" fill="#fefbd8" stroke="#222"/>
 <path d="M1991.6599999999999 95 H2017.6599999999999" fill="none" stroke="#222"/>
-<line x1="2004.7" y1="130.0" x2="2004.7" y2="3067.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<line x1="2004.7" y1="130.0" x2="2004.7" y2="3271.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
 <circle cx="2181.2" cy="80" r="13" fill="#fefbd8" stroke="#222"/>
 <path d="M2168.2 95 H2194.2" fill="none" stroke="#222"/>
-<line x1="2181.2" y1="130.0" x2="2181.2" y2="3067.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<line x1="2181.2" y1="130.0" x2="2181.2" y2="3271.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
 <circle cx="2311.2" cy="80" r="13" fill="#fefbd8" stroke="#222"/>
 <path d="M2298.2 95 H2324.2" fill="none" stroke="#222"/>
-<line x1="2311.2" y1="130.0" x2="2311.2" y2="3067.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<line x1="2311.2" y1="130.0" x2="2311.2" y2="3271.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
 <circle cx="2446.74" cy="80" r="13" fill="#fefbd8" stroke="#222"/>
 <path d="M2433.74 95 H2459.74" fill="none" stroke="#222"/>
-<line x1="2446.7" y1="130.0" x2="2446.7" y2="3067.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<line x1="2446.7" y1="130.0" x2="2446.7" y2="3271.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
 <circle cx="2576.74" cy="80" r="13" fill="#fefbd8" stroke="#222"/>
 <path d="M2563.74 95 H2589.74" fill="none" stroke="#222"/>
-<line x1="2576.7" y1="130.0" x2="2576.7" y2="3067.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<line x1="2576.7" y1="130.0" x2="2576.7" y2="3271.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
 <circle cx="2706.74" cy="80" r="13" fill="#fefbd8" stroke="#222"/>
 <path d="M2693.74 95 H2719.74" fill="none" stroke="#222"/>
-<line x1="2706.7" y1="130.0" x2="2706.7" y2="3067.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
+<line x1="2706.7" y1="130.0" x2="2706.7" y2="3271.0" stroke="#222" stroke-width="1" stroke-dasharray="6 4"/>
 <rect x="152.8" y="169.0" width="327.7" height="17.0" fill="#fff"/>
 <text x="316.6" y="182.0" font-size="13" text-anchor="middle">1: 勤怠修正申請ボタンを押す(勤怠の修正を要求する)</text>
 <rect x="790.2" y="203.0" width="182.6" height="17.0" fill="#fff"/>
@@ -336,34 +348,46 @@
 <text x="1952.3" y="2508.0" font-size="13" text-anchor="middle">43: 勤怠記録を修正後の打刻の一覧に更新する(勤怠記録が無ければ登録</text>
 <rect x="1933.6" y="2512.0" width="37.5" height="17.0" fill="#fff"/>
 <text x="1952.3" y="2525.0" font-size="13" text-anchor="middle">する)</text>
-<text x="68.0" y="2568.0" font-size="13" text-anchor="start" font-weight="bold">alt</text>
-<rect x="68.0" y="2574.0" width="110.1" height="17.0" fill="#fff"/>
-<text x="70.0" y="2587.0" font-size="13" text-anchor="start">[保存に失敗した]</text>
-<rect x="941.5" y="2600.0" width="190.2" height="17.0" fill="#fff"/>
-<text x="1036.6" y="2613.0" font-size="13" text-anchor="middle">44: 保存に失敗したことを渡す</text>
-<rect x="363.6" y="2634.0" width="216.2" height="17.0" fill="#fff"/>
-<text x="471.7" y="2647.0" font-size="13" text-anchor="middle">45: 保存に失敗したことを提示する</text>
-<rect x="68.0" y="2668.0" width="110.1" height="17.0" fill="#fff"/>
-<text x="70.0" y="2681.0" font-size="13" text-anchor="start">[保存に成功した]</text>
-<rect x="1367.1" y="2694.0" width="255.2" height="17.0" fill="#fff"/>
-<text x="1494.7" y="2707.0" font-size="13" text-anchor="middle">46: 対象の従業員が削除済みかを取得する</text>
-<rect x="2022.5" y="2728.0" width="255.2" height="17.0" fill="#fff"/>
-<text x="2150.1" y="2741.0" font-size="13" text-anchor="middle">47: 対象の従業員が削除済みかを取得する</text>
-<rect x="2096.1" y="2762.0" width="108.0" height="17.0" fill="#fff"/>
-<text x="2150.1" y="2775.0" font-size="13" text-anchor="middle">削除済みかどうか</text>
-<rect x="1440.7" y="2796.0" width="108.0" height="17.0" fill="#fff"/>
-<text x="1494.7" y="2809.0" font-size="13" text-anchor="middle">削除済みかどうか</text>
-<text x="1249.8" y="2852.0" font-size="13" text-anchor="start" font-weight="bold">opt</text>
-<rect x="1249.8" y="2858.0" width="253.1" height="17.0" fill="#fff"/>
-<text x="1251.8" y="2871.0" font-size="13" text-anchor="start">[対象の従業員が削除済みユーザーでない]</text>
-<rect x="1313.0" y="2884.0" width="363.3" height="17.0" fill="#fff"/>
-<text x="1494.7" y="2897.0" font-size="13" text-anchor="middle">48: 通知を登録する(対象の従業員, 勤怠記録が修正された)</text>
-<rect x="2033.5" y="2918.0" width="363.3" height="17.0" fill="#fff"/>
-<text x="2215.1" y="2931.0" font-size="13" text-anchor="middle">49: 通知を登録する(対象の従業員, 勤怠記録が修正された)</text>
-<rect x="1061.2" y="2968.0" width="138.2" height="17.0" fill="#fff"/>
-<text x="1130.3" y="2981.0" font-size="13" text-anchor="middle">50: 修正の完了を渡す</text>
-<rect x="457.3" y="3002.0" width="216.2" height="17.0" fill="#fff"/>
-<text x="565.4" y="3015.0" font-size="13" text-anchor="middle">51: 修正が完了したことを提示する</text>
+<rect x="1321.6" y="2546.0" width="346.2" height="17.0" fill="#fff"/>
+<text x="1494.7" y="2559.0" font-size="13" text-anchor="middle">44: 対象の従業員の打刻日時が最も新しい打刻を取得する</text>
+<rect x="1779.3" y="2580.0" width="346.2" height="17.0" fill="#fff"/>
+<text x="1952.3" y="2593.0" font-size="13" text-anchor="middle">45: 対象の従業員の打刻日時が最も新しい打刻を取得する</text>
+<rect x="1883.3" y="2614.0" width="138.2" height="17.0" fill="#fff"/>
+<text x="1952.3" y="2627.0" font-size="13" text-anchor="middle">打刻(種類, 打刻日時)</text>
+<rect x="1425.6" y="2648.0" width="138.2" height="17.0" fill="#fff"/>
+<text x="1494.7" y="2661.0" font-size="13" text-anchor="middle">打刻(種類, 打刻日時)</text>
+<rect x="1327.0" y="2682.0" width="335.2" height="17.0" fill="#fff"/>
+<text x="1494.7" y="2695.0" font-size="13" text-anchor="middle">46: 勤務ステータスを更新する(最も新しい打刻の種類)</text>
+<rect x="1982.5" y="2716.0" width="335.2" height="17.0" fill="#fff"/>
+<text x="2150.1" y="2729.0" font-size="13" text-anchor="middle">47: 勤務ステータスを更新する(最も新しい打刻の種類)</text>
+<text x="68.0" y="2772.0" font-size="13" text-anchor="start" font-weight="bold">alt</text>
+<rect x="68.0" y="2778.0" width="110.1" height="17.0" fill="#fff"/>
+<text x="70.0" y="2791.0" font-size="13" text-anchor="start">[保存に失敗した]</text>
+<rect x="941.5" y="2804.0" width="190.2" height="17.0" fill="#fff"/>
+<text x="1036.6" y="2817.0" font-size="13" text-anchor="middle">48: 保存に失敗したことを渡す</text>
+<rect x="363.6" y="2838.0" width="216.2" height="17.0" fill="#fff"/>
+<text x="471.7" y="2851.0" font-size="13" text-anchor="middle">49: 保存に失敗したことを提示する</text>
+<rect x="68.0" y="2872.0" width="110.1" height="17.0" fill="#fff"/>
+<text x="70.0" y="2885.0" font-size="13" text-anchor="start">[保存に成功した]</text>
+<rect x="1367.1" y="2898.0" width="255.2" height="17.0" fill="#fff"/>
+<text x="1494.7" y="2911.0" font-size="13" text-anchor="middle">50: 対象の従業員が削除済みかを取得する</text>
+<rect x="2022.5" y="2932.0" width="255.2" height="17.0" fill="#fff"/>
+<text x="2150.1" y="2945.0" font-size="13" text-anchor="middle">51: 対象の従業員が削除済みかを取得する</text>
+<rect x="2096.1" y="2966.0" width="108.0" height="17.0" fill="#fff"/>
+<text x="2150.1" y="2979.0" font-size="13" text-anchor="middle">削除済みかどうか</text>
+<rect x="1440.7" y="3000.0" width="108.0" height="17.0" fill="#fff"/>
+<text x="1494.7" y="3013.0" font-size="13" text-anchor="middle">削除済みかどうか</text>
+<text x="1249.8" y="3056.0" font-size="13" text-anchor="start" font-weight="bold">opt</text>
+<rect x="1249.8" y="3062.0" width="253.1" height="17.0" fill="#fff"/>
+<text x="1251.8" y="3075.0" font-size="13" text-anchor="start">[対象の従業員が削除済みユーザーでない]</text>
+<rect x="1313.0" y="3088.0" width="363.3" height="17.0" fill="#fff"/>
+<text x="1494.7" y="3101.0" font-size="13" text-anchor="middle">52: 通知を登録する(対象の従業員, 勤怠記録が修正された)</text>
+<rect x="2033.5" y="3122.0" width="363.3" height="17.0" fill="#fff"/>
+<text x="2215.1" y="3135.0" font-size="13" text-anchor="middle">53: 通知を登録する(対象の従業員, 勤怠記録が修正された)</text>
+<rect x="1061.2" y="3172.0" width="138.2" height="17.0" fill="#fff"/>
+<text x="1130.3" y="3185.0" font-size="13" text-anchor="middle">54: 修正の完了を渡す</text>
+<rect x="457.3" y="3206.0" width="216.2" height="17.0" fill="#fff"/>
+<text x="565.4" y="3219.0" font-size="13" text-anchor="middle">55: 修正が完了したことを提示する</text>
 <text x="136.0" y="120.0" font-size="13" text-anchor="middle">:勤怠管理者</text>
 <text x="497.2" y="120.0" font-size="13" text-anchor="middle">:勤怠実態一覧表示画面</text>
 <text x="658.8" y="120.0" font-size="13" text-anchor="middle">:勤務修正画面</text>
@@ -407,17 +431,19 @@
 <text x="2804.7" y="2437.0" font-size="13" text-anchor="start">修正者・根拠は概念クラス図にない(UC-210 事後条件、暫定)。</text>
 <text x="2804.7" y="2455.0" font-size="13" text-anchor="start">根拠は備考1。勤怠記録が無かった場合は修正前の勤怠記録が</text>
 <text x="2804.7" y="2473.0" font-size="13" text-anchor="start">無いことを記録する(備考7)</text>
-<path d="M2796.74 2519 H3024.5199999999995 L3034.5199999999995 2529 V2547 H2796.74 Z" fill="#fde2e2" stroke="#222"/>
-<text x="2804.7" y="2539.0" font-size="13" text-anchor="start">まとめて保存する(Ex-2 の事後条件)</text>
-<path d="M2796.74 2641 H3165.4399999999996 L3175.4399999999996 2651 V2669 H2796.74 Z" fill="#fde2e2" stroke="#222"/>
-<text x="2804.7" y="2661.0" font-size="13" text-anchor="start">Ex-2。入力された内容を保持したまま、メインフロー7に戻る</text>
-<path d="M2796.74 2803 H3164.14 L3174.14 2813 V2831 H2796.74 Z" fill="#fde2e2" stroke="#222"/>
-<text x="2804.7" y="2823.0" font-size="13" text-anchor="start">削除済みを表す属性は概念クラス図にない(ADR-0013、暫定)</text>
-<path d="M2796.74 2925 H3046.3599999999997 L3056.3599999999997 2935 V2953 H2796.74 Z" fill="#fde2e2" stroke="#222"/>
-<text x="2804.7" y="2945.0" font-size="13" text-anchor="start">削除済みユーザーには通知しない(備考9)</text>
-<path d="M2796.74 2975 H3166.74 L3176.74 2985 V3021 H2796.74 Z" fill="#fde2e2" stroke="#222"/>
-<text x="2804.7" y="2995.0" font-size="13" text-anchor="start">勤務修正確認画面の変更ボタンから勤怠修正申請一覧表示画面</text>
-<text x="2804.7" y="3013.0" font-size="13" text-anchor="start">に移る(画面遷移図)</text>
+<path d="M2796.74 2723 H3166.74 L3176.74 2733 V2787 H2796.74 Z" fill="#fde2e2" stroke="#222"/>
+<text x="2804.7" y="2743.0" font-size="13" text-anchor="start">最も新しい打刻が修正で変わらなければ、勤務ステータスも変</text>
+<text x="2804.7" y="2761.0" font-size="13" text-anchor="start">わらない(備考16、UC-304 備考2、#157)。まとめて保存す</text>
+<text x="2804.7" y="2779.0" font-size="13" text-anchor="start">る(Ex-2 の事後条件)</text>
+<path d="M2796.74 2845 H3165.4399999999996 L3175.4399999999996 2855 V2873 H2796.74 Z" fill="#fde2e2" stroke="#222"/>
+<text x="2804.7" y="2865.0" font-size="13" text-anchor="start">Ex-2。入力された内容を保持したまま、メインフロー7に戻る</text>
+<path d="M2796.74 3007 H3164.14 L3174.14 3017 V3035 H2796.74 Z" fill="#fde2e2" stroke="#222"/>
+<text x="2804.7" y="3027.0" font-size="13" text-anchor="start">削除済みを表す属性は概念クラス図にない(ADR-0013、暫定)</text>
+<path d="M2796.74 3129 H3046.3599999999997 L3056.3599999999997 3139 V3157 H2796.74 Z" fill="#fde2e2" stroke="#222"/>
+<text x="2804.7" y="3149.0" font-size="13" text-anchor="start">削除済みユーザーには通知しない(備考9)</text>
+<path d="M2796.74 3179 H3166.74 L3176.74 3189 V3225 H2796.74 Z" fill="#fde2e2" stroke="#222"/>
+<text x="2804.7" y="3199.0" font-size="13" text-anchor="start">勤務修正確認画面の変更ボタンから勤怠修正申請一覧表示画面</text>
+<text x="2804.7" y="3217.0" font-size="13" text-anchor="start">に移る(画面遷移図)</text>
 <path d="M3222.6 40 H3479.24 L3489.24 50 V86 H3222.6 Z" fill="#fde2e2" stroke="#222"/>
 <text x="3230.6" y="60.0" font-size="13" text-anchor="start">UC-210 従業員の勤怠を修正する</text>
 <text x="3230.6" y="78.0" font-size="13" text-anchor="start">(メインフロー、Alt-1〜5、Ex-1、Ex-2)</text>

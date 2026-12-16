@@ -94,6 +94,7 @@ GitHub のアカウントと Discord の user、org Team と Discord の role �
 
 - 投稿先の channel は secret `DISCORD_WEBHOOK_URL` の webhook で決まる。
 - fork からの PR と、merge conflict がある PR の event は通知しない ([ADR-0081](docs/ADR/0081-trigger-discord-notify-on-pull-request.md))。
+- 対応表に無いアカウントの操作は、org の所属を公開していなければ、mention による通知を付けずに投稿する。メンバーが加わったら対応表に載せる ([ADR-0082](docs/ADR/0082-trust-accounts-in-discord-notify-map.md))。
 
 ## 設定の変更
 
@@ -121,4 +122,5 @@ CODEOWNERS (`.github/CODEOWNERS`) は所有の宣言と review request の自動
 - [ADR-0044 main への PR の head に stacked PR を出してよい](docs/ADR/0044-allow-stacked-prs.md)
 - [ADR-0080 GitHub の通知を Actions から Discord の channel に転送する](docs/ADR/0080-forward-github-notifications-to-discord.md)
 - [ADR-0081 Discord への通知の workflow を PR の event では pull_request で起動する](docs/ADR/0081-trigger-discord-notify-on-pull-request.md)
+- [ADR-0082 Discord への通知で、対応表にあるアカウントが書いた本文の event も信頼する](docs/ADR/0082-trust-accounts-in-discord-notify-map.md)
 - [AGENTS.md](AGENTS.md): AI コーディングエージェント向けの決まり

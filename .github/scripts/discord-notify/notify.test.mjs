@@ -713,6 +713,40 @@ describe('buildNotification: trusted', () => {
     assert.deepEqual(results.map((n) => n?.trusted), [true, true, true, true, true]);
   });
 
+  it('対応表の users にある人が作者なら author_association に関わらず trusted (所属を公開していないメンバー)', async () => {
+    const reviewRequestedBy = (login, association) =>
+      notify('pull_request', {
+        action: 'review_requested',
+        sender: person(login),
+        pull_request: pullRequest({ user: person(login), author_association: association }),
+        requested_team: { slug: 'platform' },
+      });
+    const member = await reviewRequestedBy('unrealkinoko', 'CONTRIBUTOR');
+    assert.equal(member.trusted, true, '対応表の key は大文字小文字を区別しない');
+    assert.deepEqual(renderMessage(member).allowed_mentions, { parse: [], users: [], roles: [ID.platform] });
+    assert.equal((await reviewRequestedBy('stranger', 'CONTRIBUTOR')).trusted, false);
+
+    const commentBy = (login, association) =>
+      notify('issue_comment', {
+        action: 'created',
+        sender: person(login),
+        issue: issue({ user: person('alice') }),
+        comment: { html_url: 'https://github.com/c', body: 'hi', user: person(login), author_association: association },
+      });
+    assert.equal((await commentBy('Bob', 'NONE')).trusted, true);
+    assert.equal((await commentBy('stranger', 'NONE')).trusted, false);
+  });
+
+  it('対応表で判定するのは本文の作者で、event を起こした人ではない', async () => {
+    // 対応表にある alice が、対応表に無い outsider の PR を ready_for_review にしても、本文の mention は untrusted
+    const n = await notify('pull_request', {
+      action: 'ready_for_review',
+      sender: person('alice'),
+      pull_request: pullRequest({ user: person('outsider'), body: '@Bob', author_association: 'NONE' }),
+    });
+    assert.equal(n.trusted, false);
+  });
+
   it('PR の作者が起こした review_requested は PR の author_association で判定する', async () => {
     const byAuthor = (association) =>
       notify('pull_request', {

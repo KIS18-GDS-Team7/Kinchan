@@ -3,7 +3,8 @@
 //
 // 設計判断:
 // - event の本文・タイトルはすべて untrusted (public repo なので外部の人も issue や comment を作れる)。
-//   untrusted な文字列は embed にだけ入れ、markdown を escape する。content には mention とラベルしか入れない
+//   untrusted な文字列は embed にだけ入れ、markdown を escape する。content には mention と
+//   「<操作した人> が #<番号> <操作>」の 1 文しか入れない (login と番号は GitHub が文字種を制限している)
 // - 通知先は allowed_mentions で明示する (parse は常に空)。本文中の @everyone や任意の <@id> では通知が飛ばない
 // - 権限のない人が起こした event (author_association が OWNER / MEMBER / COLLABORATOR 以外) は投稿するが、
 //   allowed_mentions を空にして通知は飛ばさない。assigned など操作に権限が要る event は常に trusted。
@@ -24,17 +25,18 @@ const ELLIPSIS = '…';
 export const EXCERPT_MAX_CODE_POINTS = 300;
 export const TITLE_MAX_LENGTH = 256;
 
-const LABELS = {
-  review_requested: 'レビュー依頼',
-  assigned: 'アサイン',
-  mentioned: 'メンション',
-  commented: 'コメント',
-  approved: 'レビュー: 承認',
-  changes_requested: 'レビュー: 修正依頼',
-  review_commented: 'レビュー: コメント',
-  review_comment: 'レビューコメント',
-  merged: 'マージ',
-  closed: 'クローズ',
+// content の文の「#<番号>」に続く部分。通知だけを読んで何が起きたかが分かるように、操作を文で書く
+const ACTIONS = {
+  review_requested: 'のレビューを依頼しました',
+  assigned: 'にアサインしました',
+  mentioned: 'でメンションしました',
+  commented: 'にコメントしました',
+  approved: 'を承認しました',
+  changes_requested: 'に修正を依頼しました',
+  review_commented: 'をレビューしました',
+  review_comment: 'にレビューコメントを付けました',
+  merged: 'をマージしました',
+  closed: 'をクローズしました',
 };
 
 const BLUE = 0x3498db;
@@ -494,7 +496,9 @@ export function renderMessage(notification) {
       mentionParts.push(codeSpan(team.org ? `@${team.org}/${team.slug}` : `@${team.slug}`));
     }
   }
-  const content = [...unique(mentionParts), LABELS[kind] ?? kind].join(' ');
+  // actor の login は bot だと claude[bot] のように [ ] を含むので escape する
+  const sentence = `${escapeMarkdown(actor.login)} が #${subject.number} ${ACTIONS[kind] ?? kind}`;
+  const content = [...unique(mentionParts), sentence].join(' ');
 
   const prefix = `#${subject.number} `;
   const embed = {

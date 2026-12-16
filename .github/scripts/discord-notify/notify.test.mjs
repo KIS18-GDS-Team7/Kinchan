@@ -749,7 +749,7 @@ describe('renderMessage', () => {
   it('payload の形', () => {
     const message = renderMessage(baseNotification());
     assert.deepEqual(message, {
-      content: `<@${ID.alice}> コメント`,
+      content: `<@${ID.alice}> bob が #12 にコメントしました`,
       embeds: [
         {
           author: { name: 'bob', url: 'https://github.com/bob', icon_url: 'https://avatars.example/bob.png' },
@@ -765,23 +765,23 @@ describe('renderMessage', () => {
     assert.equal(typeof message.embeds[0].color, 'number');
   });
 
-  it('kind ごとのラベルと色', () => {
-    const labels = {
-      review_requested: 'レビュー依頼',
-      assigned: 'アサイン',
-      mentioned: 'メンション',
-      commented: 'コメント',
-      approved: 'レビュー: 承認',
-      changes_requested: 'レビュー: 修正依頼',
-      review_commented: 'レビュー: コメント',
-      review_comment: 'レビューコメント',
-      merged: 'マージ',
-      closed: 'クローズ',
+  it('kind ごとの文と色', () => {
+    const actions = {
+      review_requested: 'のレビューを依頼しました',
+      assigned: 'にアサインしました',
+      mentioned: 'でメンションしました',
+      commented: 'にコメントしました',
+      approved: 'を承認しました',
+      changes_requested: 'に修正を依頼しました',
+      review_commented: 'をレビューしました',
+      review_comment: 'にレビューコメントを付けました',
+      merged: 'をマージしました',
+      closed: 'をクローズしました',
     };
     const colors = new Set();
-    for (const [kind, label] of Object.entries(labels)) {
+    for (const [kind, action] of Object.entries(actions)) {
       const message = renderMessage(baseNotification({ kind }));
-      assert.equal(message.content, `<@${ID.alice}> ${label}`);
+      assert.equal(message.content, `<@${ID.alice}> bob が #12 ${action}`);
       colors.add(message.embeds[0].color);
     }
     assert.ok(colors.size >= 4, '承認・修正依頼・マージ・クローズ・その他で色を分ける');
@@ -798,7 +798,7 @@ describe('renderMessage', () => {
         teams: [{ slug: 'platform', org: ORG, id: ID.platform }],
       }),
     );
-    assert.equal(message.content, `<@${ID.alice}> <@${ID.bob}> <@&${ID.platform}> コメント`);
+    assert.equal(message.content, `<@${ID.alice}> <@${ID.bob}> <@&${ID.platform}> bob が #12 にコメントしました`);
     assert.deepEqual(message.allowed_mentions, { parse: [], users: [ID.alice, ID.bob], roles: [ID.platform] });
   });
 
@@ -806,7 +806,7 @@ describe('renderMessage', () => {
     const message = renderMessage(
       baseNotification({ trusted: false, teams: [{ slug: 'platform', org: ORG, id: ID.platform }] }),
     );
-    assert.equal(message.content, `<@${ID.alice}> <@&${ID.platform}> コメント`);
+    assert.equal(message.content, `<@${ID.alice}> <@&${ID.platform}> bob が #12 にコメントしました`);
     assert.deepEqual(message.allowed_mentions, { parse: [], users: [], roles: [] });
   });
 
@@ -818,19 +818,24 @@ describe('renderMessage', () => {
         kind: 'review_requested',
       }),
     );
-    assert.equal(message.content, `\`@stranger\` \`@${ORG}/unknown-team\` レビュー依頼`);
+    assert.equal(message.content, `\`@stranger\` \`@${ORG}/unknown-team\` bob が #12 のレビューを依頼しました`);
     assert.deepEqual(message.allowed_mentions, { parse: [], users: [], roles: [] });
+  });
+
+  it('content の操作した人は login を escape して出す (bot の [ ] を link にしない)', () => {
+    const message = renderMessage(baseNotification({ actor: { login: 'claude[bot]' } }));
+    assert.equal(message.content, `<@${ID.alice}> claude\\[bot\\] が #12 にコメントしました`);
   });
 
   it('code span に backtick を持ち込まない', () => {
     const message = renderMessage(baseNotification({ users: [{ login: 'a`b`c', id: null }] }));
-    assert.equal(message.content, '`@abc` コメント');
+    assert.equal(message.content, '`@abc` bob が #12 にコメントしました');
   });
 
   it('title と抜粋の @everyone・masked link・role mention は content に現れず、embed 内で無害化される', () => {
     const hostile = '@everyone @here [x](http://evil.example) <@&123456789012345678> <@123456789012345678> <#123456789012345678>';
     const message = renderMessage(baseNotification({ subject: { number: 3, title: hostile, url: 'https://github.com/o/r/pull/3', isPullRequest: true }, excerpt: hostile }));
-    assert.equal(message.content, `<@${ID.alice}> コメント`);
+    assert.equal(message.content, `<@${ID.alice}> bob が #3 にコメントしました`);
     const [embed] = message.embeds;
     for (const text of [embed.title, embed.description]) {
       assert.ok(!text.includes('@everyone'), text);
@@ -1219,7 +1224,7 @@ describe('run', () => {
     });
     assert.equal(code, 0);
     const message = JSON.parse(out.join('\n'));
-    assert.equal(message.content, `<@${ID.alice}> コメント`);
+    assert.equal(message.content, `<@${ID.alice}> bob が #5 にコメントしました`);
     assert.deepEqual(message.allowed_mentions, { parse: [], users: [ID.alice], roles: [] });
     assert.deepEqual(err, []);
   });
@@ -1345,7 +1350,7 @@ describe('run', () => {
     );
     assert.equal(code, 0);
     assert.equal(posts.length, 1);
-    assert.equal(posts[0].content, `<@${ID.bob}> レビューコメント`);
+    assert.equal(posts[0].content, `<@${ID.bob}> alice が #7 にレビューコメントを付けました`);
     assert.match(out.join('\n'), /^::warning::.*返信先/m);
   });
 

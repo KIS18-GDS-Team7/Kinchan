@@ -9,7 +9,7 @@ main と open な PR (draft を含む) が docs/ADR/ に追加する ADR を集�
 PR の ADR は、PR が docs/ADR/ 直下に追加 (rename を含む) する .md ファイル (README.md を除く)。
 次の番号は、main と全 open PR の ADR の最大の番号 + 1。
 
-使い方 (gh の認証が必要):
+使い方 (gh の認証が必要。Windows では python3 を python に読み替える):
   python3 .github/scripts/adr_numbers.py                 全 open PR を判定し、次の番号を表示する
   python3 .github/scripts/adr_numbers.py --pr 120        PR #120 を判定する
   python3 .github/scripts/adr_numbers.py --post-status   判定結果を各 PR の head commit に status で付ける (CI 用)
@@ -40,7 +40,8 @@ def gh_api(path: str, method: str = "GET", fields: dict[str, str] | None = None)
     cmd = ["gh", "api", "-X", method, path]
     for key, value in (fields or {}).items():
         cmd += ["-f", f"{key}={value}"]
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+    # gh の出力は UTF-8。encoding を省くと locale の encoding (日本語の Windows では cp932) で復号して落ちる
+    proc = subprocess.run(cmd, capture_output=True, encoding="utf-8")
     if proc.returncode != 0:
         raise GhError(f"gh api {method} {path}: {proc.stderr.strip()}")
     return json.loads(proc.stdout) if proc.stdout.strip() else None
@@ -233,11 +234,14 @@ def main() -> int:
     parser.add_argument("--post-status", action="store_true",
                         help=f"判定結果を PR の head commit に status ({CONTEXT}) で付ける")
     args = parser.parse_args()
+    # 出力先の encoding で表せない文字 (cp932 の ✅ など) は ? にする。
+    # Windows でパイプやファイルに出力すると stdout が cp932 になり、そのままでは落ちる
+    sys.stdout.reconfigure(errors="replace")
 
     try:
         repo = os.environ.get("GITHUB_REPOSITORY") or subprocess.run(
             ["gh", "repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"],
-            capture_output=True, text=True, check=True,
+            capture_output=True, encoding="utf-8", check=True,
         ).stdout.strip()
         branch = gh_api(f"repos/{repo}")["default_branch"]
         main_adrs = fetch_main(repo, branch)

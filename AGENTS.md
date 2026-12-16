@@ -6,7 +6,7 @@
 
 - `docs/requirements/`: 要件定義書
 - `docs/usecase/`: ユースケース図とユースケース記述
-- `docs/ADR/`: 設計判断の記録。形式は `docs/ADR/0001-record-ADR.md` に従う。見出しは `# タイトル` `## ステータス` `## 背景` `## 決定` の 4 つだけ。番号は 4 桁で、`main` と open な PR (draft を含む) で使われている最大の番号 + 1 を使う (`python3 .github/scripts/adr_numbers.py` が表示する)。ADR を書き始めたら draft でも早めに PR を開く。重複したら後から merge する側が番号を変える。open な PR や close された PR の番号による欠番は残してよい (ADR-0045)
+- `docs/ADR/`: 設計判断の記録。形式は `docs/ADR/0001-record-ADR.md` に従う。見出しは `# タイトル` `## ステータス` `## 背景` `## 決定` の 4 つだけ。番号は 4 桁で、`main` と open な PR (draft を含む) で使われている最大の番号 + 1 を使う (`python3 .github/scripts/adr_numbers.py` が表示する。Windows では `python`)。ADR を書き始めたら draft でも早めに PR を開く。重複したら後から merge する側が番号を変える。open な PR や close された PR の番号による欠番は残してよい (ADR-0045)
 - `.github/`: workflows、CODEOWNERS、PR テンプレート、Rulesets の JSON
 - 今後追加予定: `frontend/` `backend/` `database/` `deploy/`
 

@@ -46,7 +46,7 @@ Kinchan リポジトリでの作業の決まり。設計の経緯は [ADR-0004](
 
 設計の経緯は [ADR-0045](docs/ADR/0045-detect-adr-number-collisions.md) を参照。
 
-- 新しい ADR は、`main` と open な PR (draft を含む) で使われている最大の番号 + 1 を使う。次の番号は次のコマンドで表示できる (`gh` のログインが必要)。
+- 新しい ADR は、`main` と open な PR (draft を含む) で使われている最大の番号 + 1 を使う。次の番号は次のコマンドで表示できる (`gh` のログインが必要。Windows では `python3` を `python` にする)。
 
   ```sh
   python3 .github/scripts/adr_numbers.py            # main の番号、open な PR の ADR、重複、次の番号

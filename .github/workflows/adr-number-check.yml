@@ -14,14 +14,18 @@
 #   - pull_request (opened / synchronize / reopened): その PR だけを判定する。
 #     必須の check なので、ADR を変えない PR にも status を付ける (paths で絞らない)
 #   - main への push (docs/ADR/** の変更): 全 open PR を判定し直す。main 自体の重複もここで検知する
+#   - workflow_run (Render PlantUML の完了): 全 open PR を判定し直す。Render PlantUML は書き出しを
+#     GITHUB_TOKEN で PR のブランチに push し、GITHUB_TOKEN の push では pull_request が起動しない。
+#     そのままでは書き出しの commit が head になった PR に status が付かず、merge できない。
+#     GITHUB_TOKEN で PR のブランチに push する workflow を追加したら、workflows に加える
 #   - workflow_dispatch: 手動で全 open PR を判定し直す。判定の取りこぼしを直すときに使う
 #     (main への push と PR の push がほぼ同時だと、古い判定が後から書かれることがある)
 # - コメントは書かない。status の説明と Details (job summary) にだけ出す (ADR-0027 のノイズの方針)
 # - 権限: statuses: write (status の作成)、pull-requests: read (open PR と変更ファイルの取得)、
 #   contents: read (main の docs/ADR の取得と checkout)。
 #   fork からの PR では token が read-only で status を書けないため、job の成否だけで返す
-# - script は PR 側の版を使う。.github/ の変更は platform の承認が必須なので、
-#   判定を無効にする変更はそこで止まる
+# - script は pull_request では PR 側の版、それ以外では main の版を使う。
+#   .github/ の変更は platform の承認が必須なので、判定を無効にする変更はそこで止まる
 name: ADR number check
 
 on:
@@ -30,6 +34,9 @@ on:
   push:
     branches: [main]
     paths: ['docs/ADR/**']
+  workflow_run:
+    workflows: [Render PlantUML]
+    types: [completed]
   workflow_dispatch:
 
 concurrency:

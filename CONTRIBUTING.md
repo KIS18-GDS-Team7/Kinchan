@@ -86,6 +86,7 @@ Apps Script が 10 分ごとに GitHub を読み、Shared Drive の指定フォ�
 | `Review required` / `Waiting on required reviewers` | 必須レビュアーの承認が足りない | 表示されたチームのメンバーに依頼する |
 | `GH013: Repository rule violations found` | Rulesets に違反した。続く行に理由がある | 理由に従う |
 | 承認が消えた | 承認後に push した | 再度レビューを依頼する |
+| `adr-number` が `Expected — Waiting for status to be reported` のまま | head の commit に status が付いていない (workflow の起動の取りこぼし) | Actions の ADR number check を手動で実行する (Run workflow) |
 | `adr-number` が failure | ADR のファイル名が形式に合わない、または番号が `main` か PR 内で重複している | status の説明に表示された次の番号にファイル名を変え、参照を書き換える ([ADR の番号](#adr-の番号)) |
 
 ## 自動化
@@ -95,7 +96,7 @@ Apps Script が 10 分ごとに GitHub を読み、Shared Drive の指定フォ�
 | Claude Code Review | PR を開く、draft を解除する、再オープンする、`claude-review` ラベルを付ける (ラベルは draft の PR でも動く) | 差分をレビューし、inline comment と総評を書く。push では動かない。ラベルは実行後に自動で外れるので、再レビューはラベルを付け直す |
 | Claude Code | Issue / PR のコメント、PR のレビュー、Issue の本文かタイトル (作成時・assign 時) に `@claude` と書く | 質問に答える、調査する。承認・編集・close はしない。write 権限のあるメンバーのみ起動できる |
 | Issue duplicate check | Issue を開く | 既存 Issue との重複を判定し、重複があればコメントする |
-| ADR number check | PR を開く、PR に push する、再オープンする。`docs/ADR/**` を変える `main` への push と手動の実行では open な PR をすべて判定し直す | ADR の番号を判定し、PR の head に status `adr-number` を設定する。コメントはしない。詳細は status のリンク先の job summary にある |
+| ADR number check | PR を開く、PR に push する、再オープンする。`docs/ADR/**` を変える `main` への push、Render PlantUML の完了、手動の実行では open な PR をすべて判定し直す | ADR の番号を判定し、PR の head に status `adr-number` を設定する。コメントはしない。詳細は status のリンク先の job summary にある |
 
 ## 設定の変更
 

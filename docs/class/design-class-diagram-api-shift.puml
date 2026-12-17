@@ -1,0 +1,149 @@
+@startuml
+
+' 詳細クラス図のうち、API のエンドポイントと、その操作先を描く図 (シフト)
+' 全エンドポイントを書き、操作先の関数に関連を引く (講師の指示。PM、2026/12/17)
+' エンティティの属性と、操作の引数・戻り値は design-class-diagram-entity.puml に書く。この図には、操作先になる操作の名前だけを書く
+
+' エンドポイントは backend/openapi.yaml の操作。パスは /api/v1 の下に置く。1 行が 1 操作で、灰色の名前は operationId
+' 箱は、パスに出てくる資源のうち最後のもの (users、shifts など) で分ける。/me と /managed の下のエンドポイントも、その資源の箱に入れる
+' 図は、エンティティの図の配置 (権限・所属・通知、シフト、勤怠) に合わせて 3 つに分ける。1 枚にすると、通知やシフトへの線が交差して追えない
+
+' 線は、エンドポイントから操作先への関連 (実線) とする
+' 操作先は、openapi.yaml の各操作の説明の「詳細クラス図の操作」に書いた操作とする
+' 「詳細クラス図の操作」が無い取得は、操作として書かない取得 (ID で 1 件を取る、関連をたどる、条件の無い全件。ADR-0053) で、操作先の関数が無い
+' これは、取得するエンティティのクラスへの依存 (破線) にする。実線にすると、箱の中の操作を指しているように見える。取得の種類は、線の上のコメントに書く
+' 制御が求める判定と集計 (UC-207・UC-211) は、説明に書いた、制御が呼ぶ検索の操作へ引く
+' 検査のためだけに呼ぶ操作 (can_punch、manages、is_consistent、find_pending など) には引かない
+
+' 左にエンドポイント、右に操作先を置く
+' 線は既定の曲線にする。エンティティの図と同じ折れ線にすると、別の行から出た線が同じ折れ点で合流し、どの行の線か追えない
+left to right direction
+skinparam nodesep 30
+skinparam ranksep 120
+
+note as legend
+  エンドポイントは backend/openapi.yaml の操作。パスは /api/v1 の下。灰色は operationId
+  線は、エンドポイントから操作先 (openapi.yaml の「詳細クラス図の操作」) へ引く
+  実線は、操作先の操作への関連。破線は、操作として書かない取得 (ID で 1 件を取る、関連をたどる、全件。ADR-0053) で、取得するクラスへの依存
+  属性と、操作の引数・戻り値は design-class-diagram-entity を見る
+end note
+
+' ##### API のエンドポイント ##### '
+
+interface "shift-preference-periods\nシフト対象受付期間" as api_shift_preference_periods <<API>> {
+  + GET /managed/shift-preference-periods <color:gray>listManagedShiftPreferencePeriods</color>
+  + POST /managed/shift-preference-periods <color:gray>createShiftPreferencePeriod</color>
+  + GET /me/organization-unit/shift-preference-periods <color:gray>listMyOrganizationUnitShiftPreferencePeriods</color>
+  + POST /shift-preference-periods/{id}/publish-shifts <color:gray>publishShifts</color>
+}
+interface "shifts\nシフト" as api_shifts <<API>> {
+  + GET /managed/shifts <color:gray>listManagedShifts</color>
+  + POST /managed/shifts <color:gray>createShift</color>
+  + GET /me/shifts <color:gray>listMyShifts</color>
+  + GET /me/organization-unit/shifts <color:gray>listMyOrganizationUnitShifts</color>
+  + GET /shifts/{id} <color:gray>getShift</color>
+  + PUT /shifts/{id} <color:gray>rescheduleShift</color>
+  + DELETE /shifts/{id} <color:gray>deleteShift</color>
+}
+interface "shift-preferences\nシフト希望" as api_shift_preferences <<API>> {
+  + GET /managed/shift-preferences <color:gray>listManagedShiftPreferences</color>
+  + GET /me/shift-preferences <color:gray>listMyShiftPreferences</color>
+  + POST /me/shift-preferences <color:gray>saveShiftPreferences</color>
+  + GET /shift-preferences/{id} <color:gray>getShiftPreference</color>
+  + POST /shift-preferences/{id}/approve <color:gray>approveShiftPreference</color>
+  + POST /shift-preferences/{id}/reject <color:gray>rejectShiftPreference</color>
+  + POST /shift-preferences/{id}/withdraw <color:gray>withdrawShiftPreference</color>
+}
+interface "shift-reschedule-requests\nシフト日時変更申請" as api_shift_reschedule_requests <<API>> {
+  + GET /managed/shift-reschedule-requests <color:gray>listManagedShiftRescheduleRequests</color>
+  + GET /me/shift-reschedule-requests <color:gray>listMyShiftRescheduleRequests</color>
+  + POST /me/shift-reschedule-requests <color:gray>createShiftRescheduleRequest</color>
+  + GET /shift-reschedule-requests/{id} <color:gray>getShiftRescheduleRequest</color>
+  + GET /shift-reschedule-requests/{id}/overlapping-shifts <color:gray>listShiftRescheduleRequestOverlappingShifts</color>
+  + POST /shift-reschedule-requests/{id}/approve <color:gray>approveShiftRescheduleRequest</color>
+  + POST /shift-reschedule-requests/{id}/reject <color:gray>rejectShiftRescheduleRequest</color>
+  + POST /shift-reschedule-requests/{id}/withdraw <color:gray>withdrawShiftRescheduleRequest</color>
+}
+
+' ##### 操作先のエンティティ (操作は名前だけ。引数と戻り値は design-class-diagram-entity.puml) ##### '
+
+class "ShiftPreferencePeriod\nシフト対象受付期間" as shiftPrefPeriod {
+  + {static} create()
+}
+class "Notification\n通知" as notif {
+  + {static} create()
+}
+class "ShiftPreference\nシフト希望" as shiftPref {
+  + {static} create()
+  + {static} list_preferences()
+  + update_times()
+  + submit()
+  + approve()
+  + reject()
+  + withdraw()
+}
+class "Shift\nシフト" as shift {
+  + {static} create()
+  + {static} list_overlapping()
+  + {static} list_shifts()
+  + reschedule()
+  + apply_request()
+  + publish()
+  + delete_shift()
+}
+class "ShiftRescheduleRequest\nシフト日時変更申請" as shiftReSchedReq {
+  + {static} create()
+  + {static} list_requests()
+  + approve()
+  + reject()
+  + withdraw()
+}
+
+' ##### エンドポイントから操作先へ ##### '
+
+' listManagedShiftPreferencePeriods: 関連をたどる
+api_shift_preference_periods::listManagedShiftPreferencePeriods ..> shiftPrefPeriod
+api_shift_preference_periods::createShiftPreferencePeriod --> shiftPrefPeriod::create
+' listMyOrganizationUnitShiftPreferencePeriods: 関連をたどる
+api_shift_preference_periods::listMyOrganizationUnitShiftPreferencePeriods ..> shiftPrefPeriod
+api_shift_preference_periods::publishShifts --> shift::publish
+api_shift_preference_periods::publishShifts --> notif::create
+api_shifts::listManagedShifts --> shift::list_shifts
+api_shifts::createShift --> shift::create
+api_shifts::listMyShifts --> shift::list_shifts
+api_shifts::listMyOrganizationUnitShifts --> shift::list_shifts
+' getShift: ID で 1 件
+api_shifts::getShift ..> shift
+api_shifts::rescheduleShift --> shift::reschedule
+api_shifts::rescheduleShift --> notif::create
+api_shifts::deleteShift --> shift::delete_shift
+api_shifts::deleteShift --> notif::create
+api_shift_preferences::listManagedShiftPreferences --> shiftPref::list_preferences
+api_shift_preferences::listMyShiftPreferences --> shiftPref::list_preferences
+api_shift_preferences::saveShiftPreferences --> shiftPref::create
+api_shift_preferences::saveShiftPreferences --> shiftPref::update_times
+api_shift_preferences::saveShiftPreferences --> shiftPref::submit
+api_shift_preferences::saveShiftPreferences --> notif::create
+' getShiftPreference: ID で 1 件
+api_shift_preferences::getShiftPreference ..> shiftPref
+api_shift_preferences::approveShiftPreference --> shift::create
+api_shift_preferences::approveShiftPreference --> shiftPref::approve
+api_shift_preferences::approveShiftPreference --> notif::create
+api_shift_preferences::rejectShiftPreference --> shiftPref::reject
+api_shift_preferences::rejectShiftPreference --> notif::create
+api_shift_preferences::withdrawShiftPreference --> shiftPref::withdraw
+api_shift_reschedule_requests::listManagedShiftRescheduleRequests --> shiftReSchedReq::list_requests
+api_shift_reschedule_requests::listMyShiftRescheduleRequests --> shiftReSchedReq::list_requests
+api_shift_reschedule_requests::createShiftRescheduleRequest --> shiftReSchedReq::create
+api_shift_reschedule_requests::createShiftRescheduleRequest --> notif::create
+' getShiftRescheduleRequest: ID で 1 件
+api_shift_reschedule_requests::getShiftRescheduleRequest ..> shiftReSchedReq
+api_shift_reschedule_requests::listShiftRescheduleRequestOverlappingShifts --> shift::list_overlapping
+api_shift_reschedule_requests::approveShiftRescheduleRequest --> shiftReSchedReq::approve
+api_shift_reschedule_requests::approveShiftRescheduleRequest --> shift::apply_request
+api_shift_reschedule_requests::approveShiftRescheduleRequest --> notif::create
+api_shift_reschedule_requests::rejectShiftRescheduleRequest --> shiftReSchedReq::reject
+api_shift_reschedule_requests::rejectShiftRescheduleRequest --> notif::create
+api_shift_reschedule_requests::withdrawShiftRescheduleRequest --> shiftReSchedReq::withdraw
+
+@enduml

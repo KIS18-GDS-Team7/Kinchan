@@ -39,3 +39,4 @@
 - Issue や PR のコメントで `@claude` と書くと Claude が応答する (読み取りとコメントのみ)。
 - Issue を開くと重複チェックが走る。
 - PR を開く・push する・再オープンすると、ADR の番号を検査して status `adr-number` を設定する (コメントはしない)。failure の PR は merge できない。failure になったら、status の説明に表示された次の番号にファイル名を変え、その ADR を指す参照 (`ADR-NNNN` の表記とリンク) を書き換える。
+- review request、assign、PR や Issue へのコメント、レビューは Discord に転送される。本文に `@<アカウント>` `@<org>/<team>` と書くと、その相手に Discord の通知が飛ぶ (ADR-0080)。通知する意図のない名前は backtick で囲む。

@@ -1,0 +1,68 @@
+# PR・Issue・レビューなどの GitHub の通知を Discord の channel に転送し、宛先の人や team を mention する。
+#
+# 設計判断:
+# - 起動方式: PR の opened などは pull_request を使う。public な repo では GitHub が pull_request_target を既定で止めるため (ADR-0081)。
+#   PR 系の event (pull_request、pull_request_review、pull_request_review_comment) は PR の merge commit の workflow で動く。
+#   PR のコードは checkout も実行もしない。script は ref を明示して必ず default branch の .github/scripts を使う
+# - fork の PR: PR 系の event には secret が渡らないので、通知しない (script が notice を出して正常終了する)。
+#   全員がこのリポジトリのブランチで作業する (AGENTS.md)
+# - 動かない PR: merge conflict がある PR では、PR 系の event の workflow が起動しない。
+#   base と head のどちらにもこの workflow が無い PR (導入前に切ったブランチへの stacked PR など) でも動かない。
+#   script が default branch に無い間 (この workflow を足す PR 自身など) は何もしない
+# - 入力: event の本文・タイトルはすべて untrusted (public repo なので外部の人も issue や comment を作れる)。
+#   run: に ${{ github.event.* }} を展開せず、script が $GITHUB_EVENT_PATH の JSON を読む
+# - 対応表: GitHub login と Discord ID の対応は public な repo に置かず、repository variable DISCORD_NOTIFY_MAP (JSON) に置く。
+#   webhook URL は secret DISCORD_WEBHOOK_URL。script は ID と webhook URL を log に出さない。
+#   webhook URL が未設定なら通知せず正常終了する。対応表が未設定なら mention なしで投稿する
+# - 通知先: Discord の allowed_mentions で明示する。本文中の @everyone や任意の <@id> では通知が飛ばない。
+#   untrusted な文字列 (タイトル、本文の抜粋) は embed にだけ入れ、markdown を escape する。
+#   author_association が OWNER・MEMBER・COLLABORATOR 以外の人が起こした event は、投稿するが通知は飛ばさない。
+#   ただし対応表の users にある人は trusted とする (org の所属を公開していないメンバーのため。ADR-0082)
+# - 通知の重複を避ける: bot のインラインコメントだけの review は通知しない (総評の comment が作られたときに通知する)。
+#   comment の更新 (edited) では通知しない。Claude Code Review の総評は開始時に作られ、完了時と再レビュー時は更新なので、
+#   通知は開始時の 1 回だけになる
+#   review comment では PR の作者を宛先から外す (同時に起きる review の submitted で通知する)。
+#   自分自身の操作は通知しない。github-actions[bot] の操作も通知しない
+# - 失敗: 通知に失敗したら job を失敗させる (必須 check ではない)
+name: Discord notify
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, review_requested, assigned, closed]
+  pull_request_review:
+    types: [submitted]
+  pull_request_review_comment:
+    types: [created]
+  issues:
+    types: [opened, assigned]
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # default branch の script を checkout する
+      pull-requests: read # 返信先の review comment の作者を読む
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Discord に通知する
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_NOTIFY_MAP: ${{ vars.DISCORD_NOTIFY_MAP }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          # script が default branch に無い間 (この workflow を足す PR 自身の review event など) は何もしない
+          if [ ! -f .github/scripts/discord-notify/main.mjs ]; then
+            echo "::notice::discord-notify の script が default branch に無いので何もしない"
+            exit 0
+          fi
+          node .github/scripts/discord-notify/main.mjs

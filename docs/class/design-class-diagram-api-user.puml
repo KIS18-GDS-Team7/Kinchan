@@ -1,0 +1,105 @@
+@startuml
+
+' 詳細クラス図のうち、API のエンドポイントと、その操作先を描く図 (権限・所属・通知)
+' 全エンドポイントを書き、操作先の関数に関連を引く (講師の指示。PM、2026/12/17)
+' エンティティの属性と、操作の引数・戻り値は design-class-diagram-entity.puml に書く。この図には、操作先になる操作の名前だけを書く
+
+' エンドポイントは backend/openapi.yaml の操作。パスは /api/v1 の下に置く。1 行が 1 操作で、灰色の名前は operationId
+' 箱は、パスに出てくる資源のうち最後のもの (users、shifts など) で分ける。/me と /managed の下のエンドポイントも、その資源の箱に入れる
+' 図は、エンティティの図の配置 (権限・所属・通知、シフト、勤怠) に合わせて 3 つに分ける。1 枚にすると、通知やシフトへの線が交差して追えない
+
+' 線は、エンドポイントから操作先への関連 (実線) とする
+' 操作先は、openapi.yaml の各操作の説明の「詳細クラス図の操作」に書いた操作とする
+' 「詳細クラス図の操作」が無い取得は、操作として書かない取得 (ID で 1 件を取る、関連をたどる、条件の無い全件。ADR-0053) で、操作先の関数が無い
+' これは、取得するエンティティのクラスへの依存 (破線) にする。実線にすると、箱の中の操作を指しているように見える。取得の種類は、線の上のコメントに書く
+' 制御が求める判定と集計 (UC-207・UC-211) は、説明に書いた、制御が呼ぶ検索の操作へ引く
+' 検査のためだけに呼ぶ操作 (can_punch、manages、is_consistent、find_pending など) には引かない
+
+' 左にエンドポイント、右に操作先を置く
+' 線は既定の曲線にする。エンティティの図と同じ折れ線にすると、別の行から出た線が同じ折れ点で合流し、どの行の線か追えない
+left to right direction
+skinparam nodesep 30
+skinparam ranksep 120
+
+note as legend
+  エンドポイントは backend/openapi.yaml の操作。パスは /api/v1 の下。灰色は operationId
+  線は、エンドポイントから操作先 (openapi.yaml の「詳細クラス図の操作」) へ引く
+  実線は、操作先の操作への関連。破線は、操作として書かない取得 (ID で 1 件を取る、関連をたどる、全件。ADR-0053) で、取得するクラスへの依存
+  属性と、操作の引数・戻り値は design-class-diagram-entity を見る
+end note
+
+' ##### API のエンドポイント ##### '
+
+interface "users\n従業員" as api_users <<API>> {
+  + GET /users <color:gray>listUsers</color>
+  + POST /users <color:gray>createUser</color>
+  + GET /users/{id} <color:gray>getUser</color>
+  + DELETE /users/{id} <color:gray>deleteUser</color>
+  + GET /users/{id}/shifts-after-today-count <color:gray>getUserShiftsAfterTodayCount</color>
+  + PUT /users/{id}/profile <color:gray>updateUserProfile</color>
+  + PUT /users/{id}/roles <color:gray>changeUserRoles</color>
+  + PUT /users/{id}/organization-unit <color:gray>setUserOrganizationUnit</color>
+  + PUT /users/{id}/managed-units <color:gray>setManagedUnits</color>
+  + GET /managed/users <color:gray>listManagedUsers</color>
+}
+interface "organization-units\n所属単位" as api_organization_units <<API>> {
+  + GET /organization-units <color:gray>listOrganizationUnits</color>
+  + POST /organization-units <color:gray>createOrganizationUnit</color>
+  + GET /managed/organization-units <color:gray>listManagedOrganizationUnits</color>
+}
+interface "notifications\n通知" as api_notifications <<API>> {
+  + GET /me/notifications <color:gray>listMyNotifications</color>
+}
+
+' ##### 操作先のエンティティ (操作は名前だけ。引数と戻り値は design-class-diagram-entity.puml) ##### '
+
+class "User\n従業員" as user {
+  + {static} create()
+  + {static} list_users()
+  + update_profile()
+  + delete_user()
+  + grant_master_data_manager()
+  + revoke_master_data_manager()
+  + grant_attendance_manager()
+  + revoke_attendance_manager()
+  + set_organization_unit()
+}
+class "AttendanceManager\n勤怠管理者" as attendMgr {
+  + set_managed_units()
+  + list_managed_users()
+}
+class "OrganizationUnit\n所属単位" as orgUnit {
+  + {static} create()
+}
+class "Notification\n通知" as notif
+class "Shift\nシフト" as shift {
+  + {static} list_shifts()
+  + delete_shift()
+}
+
+' ##### エンドポイントから操作先へ ##### '
+
+api_users::listUsers --> user::list_users
+api_users::createUser --> user::create
+' getUser: ID で 1 件
+api_users::getUser ..> user
+api_users::deleteUser --> user::delete_user
+api_users::deleteUser --> shift::delete_shift
+api_users::getUserShiftsAfterTodayCount --> shift::list_shifts
+api_users::updateUserProfile --> user::update_profile
+api_users::changeUserRoles --> user::grant_master_data_manager
+api_users::changeUserRoles --> user::revoke_master_data_manager
+api_users::changeUserRoles --> user::grant_attendance_manager
+api_users::changeUserRoles --> user::revoke_attendance_manager
+api_users::setUserOrganizationUnit --> user::set_organization_unit
+api_users::setManagedUnits --> attendMgr::set_managed_units
+' listOrganizationUnits: 全件
+api_organization_units::listOrganizationUnits ..> orgUnit
+api_organization_units::createOrganizationUnit --> orgUnit::create
+' listManagedOrganizationUnits: 関連をたどる
+api_organization_units::listManagedOrganizationUnits ..> orgUnit
+api_users::listManagedUsers --> attendMgr::list_managed_users
+' listMyNotifications: 関連をたどる
+api_notifications::listMyNotifications ..> notif
+
+@enduml

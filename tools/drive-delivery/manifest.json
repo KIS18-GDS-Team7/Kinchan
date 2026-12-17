@@ -80,6 +80,13 @@
             "src": "docs/table-layout/table-layout.md",
             "dest": "09テーブルレイアウト/",
             "convert": "gdoc"
+        },
+        // 画面項目定義_Kinchan.xlsx と 画面項目定義_Kinchan.xls の両方に一致させるため glob にする
+        // (exact な src は main に無いとエラーになる)
+        {
+            "src": "docs/screen-item-definition/画面項目定義_Kinchan.xls*",
+            "dest": "10画面項目定義/",
+            "convert": "none"
         }
     ]
 }

@@ -19,6 +19,8 @@ backend は API だけを提供し、画面は frontend が描画する (ADR-007
 - [ADR-0077](../docs/ADR/0077-name-user-id-username.md): ユーザーID の名前
 - [ADR-0078](../docs/ADR/0078-error-responses.md): 要求を受け付けない場合の応答
 - [ADR-0079](../docs/ADR/0079-fetch-operations-per-entity.md): 取得の操作
+- [ADR-0083](../docs/ADR/0083-return-lists-without-pagination.md): 一覧をページに分けないこと
+- [ADR-0084](../docs/ADR/0084-last-write-wins-on-concurrent-edits.md): 同じ対象を変える要求の上書き
 
 ## 確かめ方
 

@@ -1,0 +1,123 @@
+@startuml
+
+' 詳細クラス図のうち、API のエンドポイントと、その操作先を描く図 (勤怠)
+' 全エンドポイントを書き、操作先の関数に関連を引く (講師の指示。PM、2026/12/17)
+' エンティティの属性と、操作の引数・戻り値は design-class-diagram-entity.puml に書く。この図には、操作先になる操作の名前だけを書く
+
+' エンドポイントは backend/openapi.yaml の操作。パスは /api/v1 の下に置く。1 行が 1 操作で、灰色の名前は operationId
+' 箱は、パスに出てくる資源のうち最後のもの (users、shifts など) で分ける。/me と /managed の下のエンドポイントも、その資源の箱に入れる
+' 図は、エンティティの図の配置 (権限・所属・通知、シフト、勤怠) に合わせて 3 つに分ける。1 枚にすると、通知やシフトへの線が交差して追えない
+
+' 線は、エンドポイントから操作先への関連 (実線) とする
+' 操作先は、openapi.yaml の各操作の説明の「詳細クラス図の操作」に書いた操作とする
+' 「詳細クラス図の操作」が無い取得は、操作として書かない取得 (ID で 1 件を取る、関連をたどる、条件の無い全件。ADR-0053) で、操作先の関数が無い
+' これは、取得するエンティティのクラスへの依存 (破線) にする。実線にすると、箱の中の操作を指しているように見える。取得の種類は、線の上のコメントに書く
+' 制御が求める判定と集計 (UC-207・UC-211) は、説明に書いた、制御が呼ぶ検索の操作へ引く
+' 検査のためだけに呼ぶ操作 (can_punch、manages、is_consistent、find_pending など) には引かない
+
+' 左にエンドポイント、右に操作先を置く
+' 線は既定の曲線にする。エンティティの図と同じ折れ線にすると、別の行から出た線が同じ折れ点で合流し、どの行の線か追えない
+left to right direction
+skinparam nodesep 30
+skinparam ranksep 120
+
+note as legend
+  エンドポイントは backend/openapi.yaml の操作。パスは /api/v1 の下。灰色は operationId
+  線は、エンドポイントから操作先 (openapi.yaml の「詳細クラス図の操作」) へ引く
+  実線は、操作先の操作への関連。破線は、操作として書かない取得 (ID で 1 件を取る、関連をたどる、全件。ADR-0053) で、取得するクラスへの依存
+  属性と、操作の引数・戻り値は design-class-diagram-entity を見る
+end note
+
+' ##### API のエンドポイント ##### '
+
+interface "punches\n打刻" as api_punches <<API>> {
+  + POST /me/punches <color:gray>createPunch</color>
+}
+interface "attendance-correction-requests\n勤怠修正申請" as api_attendance_correction_requests <<API>> {
+  + GET /managed/attendance-correction-requests <color:gray>listManagedAttendanceCorrectionRequests</color>
+  + GET /me/attendance-correction-requests <color:gray>listMyAttendanceCorrectionRequests</color>
+  + POST /me/attendance-correction-requests <color:gray>createAttendanceCorrectionRequest</color>
+  + GET /attendance-correction-requests/{id} <color:gray>getAttendanceCorrectionRequest</color>
+  + PUT /attendance-correction-requests/{id} <color:gray>updateAttendanceCorrectionRequest</color>
+  + GET /attendance-correction-requests/{id}/shift-comparison <color:gray>getAttendanceCorrectionRequestShiftComparison</color>
+  + POST /attendance-correction-requests/{id}/approve <color:gray>approveAttendanceCorrectionRequest</color>
+  + POST /attendance-correction-requests/{id}/reject <color:gray>rejectAttendanceCorrectionRequest</color>
+  + POST /attendance-correction-requests/{id}/withdraw <color:gray>withdrawAttendanceCorrectionRequest</color>
+}
+interface "attendance-records\n勤怠記録" as api_attendance_records <<API>> {
+  + GET /managed/attendance-records <color:gray>listManagedAttendanceRecords</color>
+  + GET /me/attendance-records <color:gray>listMyAttendanceRecords</color>
+  + GET /attendance-records/{id} <color:gray>getAttendanceRecord</color>
+  + GET /attendance-records/{id}/correction-histories <color:gray>listAttendanceCorrectionHistories</color>
+  + PUT /managed/users/{id}/attendance-records/{target_date} <color:gray>correctAttendanceRecord</color>
+}
+interface "attendance-summaries\n勤務実態" as api_attendance_summaries <<API>> {
+  + GET /managed/attendance-summaries <color:gray>listManagedAttendanceSummaries</color>
+}
+
+' ##### 操作先のエンティティ (操作は名前だけ。引数と戻り値は design-class-diagram-entity.puml) ##### '
+
+class "User\n従業員" as user {
+  + update_attendance_status()
+}
+class "Notification\n通知" as notif {
+  + {static} create()
+}
+class "AttendanceRecord\n勤怠記録" as attendRec {
+  + {static} create()
+  + {static} list_by_period()
+  + correct()
+  + apply_request()
+}
+class "Punch\n打刻" as punch {
+  + {static} create()
+}
+class "AttendanceCorrectionRequest\n勤怠修正申請" as attendCorReq {
+  + {static} create()
+  + {static} list_requests()
+  + update_content()
+  + approve()
+  + reject()
+  + withdraw()
+}
+class "AttendanceCorrectionHistory\n勤怠修正履歴" as attendCorHist
+class "Shift\nシフト" as shift {
+  + {static} list_shifts()
+}
+
+' ##### エンドポイントから操作先へ ##### '
+
+api_punches::createPunch --> punch::create
+api_punches::createPunch --> attendRec::create
+api_punches::createPunch --> user::update_attendance_status
+api_attendance_correction_requests::listManagedAttendanceCorrectionRequests --> attendCorReq::list_requests
+api_attendance_correction_requests::listMyAttendanceCorrectionRequests --> attendCorReq::list_requests
+api_attendance_correction_requests::createAttendanceCorrectionRequest --> attendCorReq::create
+api_attendance_correction_requests::createAttendanceCorrectionRequest --> notif::create
+' getAttendanceCorrectionRequest: ID で 1 件
+api_attendance_correction_requests::getAttendanceCorrectionRequest ..> attendCorReq
+api_attendance_correction_requests::updateAttendanceCorrectionRequest --> attendCorReq::update_content
+api_attendance_correction_requests::updateAttendanceCorrectionRequest --> notif::create
+api_attendance_correction_requests::getAttendanceCorrectionRequestShiftComparison --> shift::list_shifts
+api_attendance_correction_requests::approveAttendanceCorrectionRequest --> attendCorReq::approve
+api_attendance_correction_requests::approveAttendanceCorrectionRequest --> attendRec::apply_request
+api_attendance_correction_requests::approveAttendanceCorrectionRequest --> attendRec::create
+api_attendance_correction_requests::approveAttendanceCorrectionRequest --> user::update_attendance_status
+api_attendance_correction_requests::approveAttendanceCorrectionRequest --> notif::create
+api_attendance_correction_requests::rejectAttendanceCorrectionRequest --> attendCorReq::reject
+api_attendance_correction_requests::rejectAttendanceCorrectionRequest --> notif::create
+api_attendance_correction_requests::withdrawAttendanceCorrectionRequest --> attendCorReq::withdraw
+api_attendance_records::listManagedAttendanceRecords --> attendRec::list_by_period
+api_attendance_summaries::listManagedAttendanceSummaries --> attendRec::list_by_period
+api_attendance_summaries::listManagedAttendanceSummaries --> shift::list_shifts
+api_attendance_records::listMyAttendanceRecords --> attendRec::list_by_period
+' getAttendanceRecord: ID で 1 件
+api_attendance_records::getAttendanceRecord ..> attendRec
+' listAttendanceCorrectionHistories: 関連をたどる
+api_attendance_records::listAttendanceCorrectionHistories ..> attendCorHist
+api_attendance_records::correctAttendanceRecord --> attendRec::correct
+api_attendance_records::correctAttendanceRecord --> attendRec::create
+api_attendance_records::correctAttendanceRecord --> user::update_attendance_status
+api_attendance_records::correctAttendanceRecord --> notif::create
+
+@enduml

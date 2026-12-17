@@ -231,9 +231,11 @@
 <text x="2199.9" y="231.0" font-size="13" text-anchor="start">希望期間登録画面に移る(画面遷移図)</text>
 <path d="M2191.86 465 H2443.56 L2453.56 475 V493 H2191.86 Z" fill="#fde2e2" stroke="#222"/>
 <text x="2199.9" y="485.0" font-size="13" text-anchor="start">管理先(所属単位)ごとに登録する(備考2)</text>
-<path d="M2191.86 706 H2558.48 L2568.48 716 V752 H2191.86 Z" fill="#fde2e2" stroke="#222"/>
-<text x="2199.9" y="726.0" font-size="13" text-anchor="start">誤りは未入力、開始が終了より後または同じ(備考3)。受付期</text>
-<text x="2199.9" y="744.0" font-size="13" text-anchor="start">間と対象期間の前後関係の制約は TBD(備考6)</text>
+<path d="M2191.86 706 H2561.86 L2571.86 716 V788 H2191.86 Z" fill="#fde2e2" stroke="#222"/>
+<text x="2199.9" y="726.0" font-size="13" text-anchor="start">誤りは未入力、対象期間の開始日が終了日より後、受付期間の</text>
+<text x="2199.9" y="744.0" font-size="13" text-anchor="start">開始日時が終了日時より後または同じ。対象期間は1日だけで</text>
+<text x="2199.9" y="762.0" font-size="13" text-anchor="start">もよい(備考3)。受付期間と対象期間の前後関係の制約は </text>
+<text x="2199.9" y="780.0" font-size="13" text-anchor="start">TBD(備考6)</text>
 <path d="M2191.86 850 H2373.1 L2383.1 860 V878 H2191.86 Z" fill="#fde2e2" stroke="#222"/>
 <text x="2199.9" y="870.0" font-size="13" text-anchor="start">Alt-1。メインフロー4に戻る</text>
 <path d="M2191.86 1012 H2428.48 L2438.48 1022 V1040 H2191.86 Z" fill="#fde2e2" stroke="#222"/>

@@ -28,6 +28,7 @@ export interface Destination {
 }
 
 export const LOGIN_PATH = '/login';
+export const MENU_PATH = '/emp/menu';
 
 export const SCREENS: Readonly<Record<string, Screen>> = {
   '/emp/home': { view: 'employee', title: 'ホーム', section: 'home' },
@@ -64,6 +65,8 @@ export const SCREENS: Readonly<Record<string, Screen>> = {
     section: 'requests',
   },
   '/emp/notifications': { view: 'employee', title: '通知', section: 'home' },
+  // メニューには無い画面なので、どのメニューも選択中にしない
+  '/emp/menu': { view: 'employee', title: 'メニュー', section: 'menu' },
   '/mgr/home': { view: 'attendanceManager', title: 'ホーム', section: 'home' },
   '/mgr/shifts': {
     view: 'attendanceManager',

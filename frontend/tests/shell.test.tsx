@@ -25,6 +25,7 @@ describe('Shell', () => {
     expect(html).not.toContain('表示する画面');
     expect(html).toContain('申請');
     expect(html).toContain('従業員 &lt;b&gt;');
+    expect(html).toContain('href="#/emp/menu"');
   });
 
   it('勤怠管理者には、勤怠管理者の画面への切り替えを表示する', () => {
@@ -34,6 +35,7 @@ describe('Shell', () => {
     });
     expect(html).toContain('href="#/mgr/home"');
     expect(html).not.toContain('href="#/adm/home"');
+    expect(html).not.toContain('href="#/emp/menu"');
     expect(html).toContain('href="#/mgr/shifts" aria-current="page"');
   });
 });

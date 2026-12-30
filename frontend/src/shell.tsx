@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   allowedViews,
   HOMES,
+  MENU_PATH,
   MENUS,
   NOTIFICATIONS,
   SCREENS,
@@ -99,7 +100,18 @@ export function Shell({ user, screen, section, children }: ShellProps) {
         >
           通知
         </a>
-        <span className="profile-chip">{user.name}</span>
+        {screen.view === 'employee' ? (
+          <a
+            className="profile-chip"
+            href={`#${MENU_PATH}`}
+            aria-label={`${user.name}のメニュー`}
+            aria-current={screen === SCREENS[MENU_PATH] ? 'page' : undefined}
+          >
+            {user.name}
+          </a>
+        ) : (
+          <span className="profile-chip">{user.name}</span>
+        )}
         {views.length > 1 && (
           <nav className="view-switch" aria-label="表示する画面">
             {views.map((view) => (

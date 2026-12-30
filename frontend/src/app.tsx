@@ -5,6 +5,7 @@ import { EmployeeAttendance } from './employee-attendance';
 import { EmployeeCorrection } from './employee-correction';
 import { EmployeeCorrections } from './employee-corrections';
 import { EmployeeHome } from './employee-home';
+import { EmployeeMenu } from './employee-menu';
 import { EmployeeRequests } from './employee-requests';
 import { EmployeeShiftChange } from './employee-shift-change';
 import { EmployeeShiftPreferences } from './employee-shift-preferences';
@@ -39,12 +40,14 @@ import { initialWorkFilter } from './work';
 const currentUser:
   | (CurrentUser & {
       id: number;
+      username: string;
       organization_unit: OrganizationUnit | null;
       attendance_status: AttendanceStatus;
     })
   | null = import.meta.env.DEV
   ? {
       id: 1,
+      username: 'dev.user',
       name: '開発用ユーザー',
       is_attendance_manager: true,
       is_master_data_manager: true,
@@ -120,6 +123,14 @@ function App() {
     content = (
       <EmployeeAttendance
         hasOrganizationUnit={currentUser.organization_unit !== null}
+      />
+    );
+  } else if (screen === SCREENS['/emp/menu']) {
+    content = (
+      <EmployeeMenu
+        user={currentUser}
+        username={currentUser.username}
+        organizationUnit={currentUser.organization_unit}
       />
     );
   } else if (screen === SCREENS['/emp/requests']) {

@@ -559,6 +559,12 @@ button {
   font-size: 12px;
   font-weight: 700;
 }
+a.profile-chip {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--teal-700);
+}
 .topbar-link {
   display: flex;
   align-items: center;

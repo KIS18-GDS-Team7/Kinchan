@@ -16,6 +16,7 @@ import { ManagerPreferences } from './manager-preferences';
 import { ManagerShiftChanges } from './manager-shift-changes';
 import { ManagerShifts } from './manager-shifts';
 import { ManagerWork } from './manager-work';
+import { MasterHome } from './master-home';
 import { MasterUnits } from './master-units';
 import { MasterUser } from './master-user';
 import { MasterUserNew } from './master-user-new';
@@ -209,6 +210,8 @@ function App() {
         }}
       />
     );
+  } else if (screen === SCREENS['/adm/home']) {
+    content = <MasterHome />;
   } else if (screen === SCREENS['/adm/users']) {
     content = (
       <MasterUsers

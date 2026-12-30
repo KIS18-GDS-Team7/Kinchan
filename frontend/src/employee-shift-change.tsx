@@ -324,7 +324,7 @@ function ChangeSummary({
 }: {
   change: ShiftChange;
   userName: string;
-  organizationUnit: OrganizationUnit;
+  organizationUnit: OrganizationUnit | null;
 }) {
   const { request, before } = change;
   return (
@@ -332,7 +332,7 @@ function ChangeSummary({
       <dt>従業員</dt>
       <dd>{userName}</dd>
       <dt>所属単位</dt>
-      <dd>{organizationUnit.name}</dd>
+      <dd>{organizationUnit?.name ?? '未設定'}</dd>
       <dt>対象日</dt>
       <dd>
         {before
@@ -359,7 +359,8 @@ function ChangeSummary({
   );
 }
 
-function ChangeDialog({
+/** 自分のシフト日時変更申請の詳細と、取り下げの確認。 */
+export function ChangeDialog({
   id,
   userName,
   organizationUnit,
@@ -368,7 +369,7 @@ function ChangeDialog({
 }: {
   id: number;
   userName: string;
-  organizationUnit: OrganizationUnit;
+  organizationUnit: OrganizationUnit | null;
   onClose: () => void;
   onFinish: (message: string | null) => void;
 }) {

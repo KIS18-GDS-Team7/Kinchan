@@ -216,7 +216,8 @@ function ShiftList({
   ));
 }
 
-function ShiftDialog({
+/** シフトの詳細。 */
+export function ShiftDialog({
   id,
   userId,
   organizationUnit,
@@ -224,7 +225,7 @@ function ShiftDialog({
 }: {
   id: number;
   userId: number;
-  organizationUnit: OrganizationUnit;
+  organizationUnit: OrganizationUnit | null;
   onClose: () => void;
 }) {
   const [result, setResult] = useState<LoadResult<Shift> | null>(null);
@@ -244,12 +245,15 @@ function ShiftDialog({
     <Dialog title="シフトの詳細" onClose={onClose}>
       {result === null && <p>読み込み中です。</p>}
       {result?.kind === 'failed' && <p>{result.message}</p>}
+      {shift && shift.deleted_at !== null && (
+        <p>このシフトは削除されています。</p>
+      )}
       {shift && (
         <dl className="definition-list">
           <dt>従業員名</dt>
           <dd>{shift.user.name}</dd>
           <dt>所属単位</dt>
-          <dd>{organizationUnit.name}</dd>
+          <dd>{organizationUnit?.name ?? '未設定'}</dd>
           <dt>勤務日</dt>
           <dd>{formatDateWithWeekday(shift.work_date)}</dd>
           <dt>開始時刻</dt>

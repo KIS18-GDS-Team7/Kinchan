@@ -47,6 +47,8 @@ npm ci
 | `src/employee-shift-preferences.tsx` | 従業員のシフト希望一覧画面 (取り下げを含む) と、シフト希望提出画面の表示 |
 | `src/preference-form.tsx`            | シフト希望の入力フォーム                                                 |
 | `src/shift-preference.ts`            | シフト希望の入力の検査と、API の呼び出し                                 |
+| `src/notification-list.tsx`          | 通知画面 (従業員・勤怠管理者・マスタ管理者で共通)                        |
+| `src/notifications.ts`               | 通知と、通知に関連する対象の取得                                         |
 | `src/period-select.tsx`              | 対象期間のプルダウン                                                     |
 | `src/punch-list.tsx`                 | 共通の打刻の一覧                                                         |
 | `src/dialog.tsx`                     | 共通のダイアログ                                                         |

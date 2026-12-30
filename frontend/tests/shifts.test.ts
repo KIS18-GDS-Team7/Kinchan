@@ -57,6 +57,14 @@ describe('canRequestReschedule', () => {
       shift(1, 7, { work_date: '2026-12-11', status: 'DRAFT' }),
       false,
     ],
+    [
+      '削除済みのシフト',
+      shift(1, 7, {
+        work_date: '2026-12-11',
+        deleted_at: '2026-12-10T09:00:00+09:00',
+      }),
+      false,
+    ],
   ])('%s', (_name, target, expected) => {
     expect(canRequestReschedule(target, 7, '2026-12-10')).toBe(expected);
   });

@@ -3,6 +3,7 @@ import {
   allowedViews,
   HOMES,
   MENUS,
+  NOTIFICATIONS,
   SCREENS,
   VIEW_LABELS,
   type CurrentUser,
@@ -87,6 +88,15 @@ export function Shell({ user, screen, children }: ShellProps) {
     <div className={`app-shell layout-${screen.view}`}>
       <header className="topbar">
         <h1 className="page-title">{screen.title}</h1>
+        <a
+          className="topbar-link"
+          href={`#${NOTIFICATIONS[screen.view]}`}
+          aria-current={
+            screen === SCREENS[NOTIFICATIONS[screen.view]] ? 'page' : undefined
+          }
+        >
+          通知
+        </a>
         <span className="profile-chip">{user.name}</span>
         {views.length > 1 && (
           <nav className="view-switch" aria-label="表示する画面">

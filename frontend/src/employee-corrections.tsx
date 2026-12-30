@@ -76,14 +76,14 @@ function RequestSummary({
   organizationUnit,
 }: {
   detail: RequestDetail;
-  organizationUnit: OrganizationUnit;
+  organizationUnit: OrganizationUnit | null;
 }) {
   return (
     <dl className="definition-list">
       <dt>従業員</dt>
       <dd>{request.user.name}</dd>
       <dt>所属単位</dt>
-      <dd>{organizationUnit.name}</dd>
+      <dd>{organizationUnit?.name ?? '未設定'}</dd>
       <dt>対象日</dt>
       <dd>{formatDateWithWeekday(request.target_date)}</dd>
       <dt>処理状態</dt>
@@ -113,14 +113,18 @@ function RequestSummary({
   );
 }
 
-function CorrectionDialog({
-  selected: { id, target_date: date },
+/** 自分の勤怠修正申請の詳細と、取り下げの確認。 */
+export function CorrectionDialog({
+  id,
+  date,
   organizationUnit,
   onClose,
   onFinish,
 }: {
-  selected: AttendanceCorrectionRequest;
-  organizationUnit: OrganizationUnit;
+  id: number;
+  /** 申請の対象日。 */
+  date: string;
+  organizationUnit: OrganizationUnit | null;
   onClose: () => void;
   onFinish: (message: string | null) => void;
 }) {
@@ -234,7 +238,8 @@ export function EmployeeCorrections({
       </div>
       {selected && (
         <CorrectionDialog
-          selected={selected}
+          id={selected.id}
+          date={selected.target_date}
           organizationUnit={organizationUnit}
           onClose={() => setSelected(null)}
           onFinish={(message) => {

@@ -40,9 +40,10 @@ function PreferenceSummary({
   organizationUnit,
 }: {
   preference: ShiftPreference;
-  period: ShiftPreferencePeriod;
+  /** 希望日を含む対象期間。取得できなければ null。 */
+  period: ShiftPreferencePeriod | null;
   userName: string;
-  organizationUnit: OrganizationUnit;
+  organizationUnit: OrganizationUnit | null;
 }) {
   const [start, end] = formatPreferenceTime(preference).split('–');
   return (
@@ -50,7 +51,7 @@ function PreferenceSummary({
       <dt>従業員</dt>
       <dd>{userName}</dd>
       <dt>所属単位</dt>
-      <dd>{organizationUnit.name}</dd>
+      <dd>{organizationUnit?.name ?? '未設定'}</dd>
       <dt>希望日</dt>
       <dd>{formatDateWithWeekday(preference.preferred_date)}</dd>
       <dt>処理状態</dt>
@@ -68,7 +69,9 @@ function PreferenceSummary({
         </>
       )}
       <dt>対象期間</dt>
-      <dd>{formatPeriod(targetPeriod(period))}</dd>
+      <dd>
+        {period ? formatPeriod(targetPeriod(period)) : '取得できませんでした。'}
+      </dd>
       <dt>希望開始時刻</dt>
       <dd>{start}</dd>
       <dt>希望終了時刻</dt>
@@ -77,7 +80,8 @@ function PreferenceSummary({
   );
 }
 
-function PreferenceDialog({
+/** 自分のシフト希望の詳細と、取り下げの確認。 */
+export function PreferenceDialog({
   id,
   period,
   userName,
@@ -86,9 +90,10 @@ function PreferenceDialog({
   onFinish,
 }: {
   id: number;
-  period: ShiftPreferencePeriod;
+  /** 希望日を含む対象期間。取得できなければ null。 */
+  period: ShiftPreferencePeriod | null;
   userName: string;
-  organizationUnit: OrganizationUnit;
+  organizationUnit: OrganizationUnit | null;
   onClose: () => void;
   onFinish: (message: string | null) => void;
 }) {

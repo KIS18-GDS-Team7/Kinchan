@@ -197,6 +197,12 @@ export const HOMES: Readonly<Record<View, string>> = {
   masterDataManager: '/adm/home',
 };
 
+export const NOTIFICATIONS: Readonly<Record<View, string>> = {
+  employee: '/emp/notifications',
+  attendanceManager: '/mgr/notifications',
+  masterDataManager: '/adm/notifications',
+};
+
 /** ユーザーに表示できる画面の種類を返す。すべてのユーザーは従業員の画面を使える。 */
 export function allowedViews(user: CurrentUser): View[] {
   const views: View[] = ['employee'];

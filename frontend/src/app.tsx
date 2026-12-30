@@ -8,7 +8,13 @@ import { EmployeeHome } from './employee-home';
 import { EmployeeShiftChange } from './employee-shift-change';
 import { EmployeeShiftPreferences } from './employee-shift-preferences';
 import { EmployeeShifts } from './employee-shifts';
-import { resolve, SCREENS, type CurrentUser } from './navigation';
+import {
+  NOTIFICATIONS,
+  resolve,
+  SCREENS,
+  type CurrentUser,
+} from './navigation';
+import { NotificationList } from './notification-list';
 import { Shell } from './shell';
 import './styles.css';
 
@@ -135,6 +141,14 @@ function App() {
         organizationUnit={currentUser.organization_unit}
         entering={screen === SCREENS['/emp/hope']}
         periodId={periodId === null ? null : Number(periodId)}
+      />
+    );
+  } else if (screen === SCREENS[NOTIFICATIONS[screen.view]]) {
+    content = (
+      <NotificationList
+        key={path}
+        user={currentUser}
+        organizationUnit={currentUser.organization_unit}
       />
     );
   }

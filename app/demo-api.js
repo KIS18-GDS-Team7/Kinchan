@@ -46,7 +46,16 @@
     const path = url.pathname.replace('/api/v1', '');
     if (method === 'GET' && path === '/me/shifts') return [200, within(shifts, 'work_date')];
     if (method === 'GET' && path === '/me/attendance-records') return [200, within(records, 'target_date').map(totals)];
-    if (method === 'GET' && path === '/me/attendance-correction-requests') return [200, within(requests, 'target_date')];
+    if (method === 'GET' && path === '/me/attendance-correction-requests') {
+      const statuses = url.searchParams.getAll('statuses').flatMap((v) => v.split(','));
+      return [200, within(requests, 'target_date').filter((x) => !statuses.length || statuses.includes(x.status))];
+    }
+    if (method === 'POST' && path === '/me/attendance-correction-requests') {
+      const input = JSON.parse(body);
+      if (requests.some((x) => x.target_date === input.target_date && x.status === 'PENDING')) return [409, { code: 'PENDING_REQUEST_EXISTS', message: '' }];
+      requests.push({ id: nextId++, user, ...input, submitted_at: jp(new Date()), status: 'PENDING', rejection_reason: '', attendance_record: null });
+      return [201, null];
+    }
     const h = path.match(/^\/attendance-records\/(\d+)\/correction-histories$/);
     if (method === 'GET' && h) return [200, histories[h[1]] ?? []];
     if (method === 'POST' && path === '/me/punches') {

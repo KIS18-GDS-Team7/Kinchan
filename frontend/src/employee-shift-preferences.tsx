@@ -13,25 +13,18 @@ import {
 } from './calendar';
 import { PeriodSelect } from './period-select';
 import { PreferenceForm } from './preference-form';
-import { formatShiftTime } from './punch';
 import { RequestDialog } from './request-dialog';
 import {
   defaultPeriod,
   fetchPreference,
   fetchPreferences,
+  formatPreferenceTime,
   PREFERENCE_STATUS_LABELS,
   withdrawPreference,
 } from './shift-preference';
 import { fetchPeriods, targetPeriod } from './shifts';
 
 const OUTSIDE_ACCEPTANCE_MESSAGE = 'シフト希望の受付期間外です。';
-
-function formatPreferenceTime(preference: ShiftPreference): string {
-  return formatShiftTime({
-    start_time: preference.preferred_start_time,
-    end_time: preference.preferred_end_time,
-  });
-}
 
 function PreferenceSummary({
   preference,

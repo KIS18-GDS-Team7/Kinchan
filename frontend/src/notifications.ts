@@ -93,7 +93,9 @@ async function resolveTarget(
       const preference = await getShiftPreference(id);
       if (preference.status !== 200) return null;
       const { user, preferred_date: date } = preference.data;
-      if (user.id !== userId) return { type: 'MANAGED', path: '/mgr/hopes' };
+      if (user.id !== userId) {
+        return { type: 'MANAGED', path: `/mgr/hopes?request=${id}` };
+      }
       const periods = await fetchPeriods();
       return {
         type,

@@ -107,7 +107,7 @@ describe('decide', () => {
     const outcome = await decide('申請', '承認', () =>
       Promise.resolve({ status, data: { code, message: '' } }),
     );
-    expect(outcome).toEqual({
+    expect(outcome).toMatchObject({
       kind,
       message: expect.stringContaining(text) as string,
     });

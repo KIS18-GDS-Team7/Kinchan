@@ -10,11 +10,11 @@ import {
   approveShiftChange,
   fetchManagedShiftChange,
   fetchManagedShiftChanges,
-  formatOverlappingShift,
   rejectShiftChange,
   type ManagedShiftChange,
   type ManagedShiftChangeDetail,
 } from './managed-shift-changes';
+import { formatManagedShift } from './managed-shifts';
 import { afterShift, beforeText, formatShift } from './shift-change';
 
 /** 変更後の日時が、同じ従業員の他のシフトと重複するかの判定の結果 (UC-212 メインフロー6)。 */
@@ -32,7 +32,7 @@ function Overlap({
       </p>
       <ul>
         {overlapping.map((shift) => (
-          <li key={shift.id}>{formatOverlappingShift(shift)}</li>
+          <li key={shift.id}>{formatManagedShift(shift)}</li>
         ))}
       </ul>
     </section>

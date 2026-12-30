@@ -13,11 +13,20 @@ import type {
 } from './api/generated/model';
 import { REQUEST_STATUS_LABELS, type LoadResult } from './attendance';
 import { datesInPeriod, formatDateWithWeekday, type Period } from './calendar';
+import { formatShiftTime } from './punch';
 import { withdraw, type WithdrawOutcome } from './withdraw';
 
 export const PREFERENCE_STATUS_LABELS: Readonly<
   Record<ShiftPreferenceStatus, string>
 > = { ...REQUEST_STATUS_LABELS, DRAFT: '下書き' };
+
+/** 希望開始時刻と希望終了時刻を 1 行の文字列にする。 */
+export function formatPreferenceTime(preference: ShiftPreference): string {
+  return formatShiftTime({
+    start_time: preference.preferred_start_time,
+    end_time: preference.preferred_end_time,
+  });
+}
 
 /** 入力した希望開始時刻と希望終了時刻。希望を出さない日は、どちらも空にする。 */
 export interface TimeInput {

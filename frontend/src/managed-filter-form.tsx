@@ -2,17 +2,16 @@ import { useState, type SubmitEvent } from 'react';
 import { REQUEST_STATUS_LABELS } from './attendance';
 import {
   changeFilter,
-  managedUserName,
   PENDING_FILTER,
-  selectableUsers,
   type ManagedDirectory,
   type ManagedFilter,
 } from './managed';
+import { ManagedUserFields } from './managed-user-fields';
 import { FILTER_STATUSES, filterError } from './request-filter';
 
 /** 管理先の申請の一覧の条件を入力するフォーム。最初は「未処理」を選ぶ。 */
 export function ManagedFilterForm({
-  directory: { units, users },
+  directory,
   onSubmit,
 }: {
   directory: ManagedDirectory;
@@ -21,7 +20,7 @@ export function ManagedFilterForm({
   const [filter, setFilter] = useState(PENDING_FILTER);
   const [error, setError] = useState<string | null>(null);
   const change = (next: Partial<ManagedFilter>) =>
-    setFilter(changeFilter(filter, next, users));
+    setFilter(changeFilter(filter, next, directory.users));
 
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
@@ -64,46 +63,11 @@ export function ManagedFilterForm({
           ))}
         </select>
       </label>
-      <label className="field">
-        管理先
-        <select
-          value={filter.unit ?? ''}
-          onChange={(event) =>
-            change({ unit: Number(event.target.value) || null })
-          }
-        >
-          <option value="">すべて</option>
-          {units.map((unit) => (
-            <option key={unit.id} value={unit.id}>
-              {unit.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="field">
-        従業員
-        <select
-          value={filter.user ?? ''}
-          onChange={(event) =>
-            change({ user: Number(event.target.value) || null })
-          }
-        >
-          <option value="">すべて</option>
-          {selectableUsers(users, filter).map((user) => (
-            <option key={user.id} value={user.id}>
-              {managedUserName(user, users)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="check-field">
-        <input
-          type="checkbox"
-          checked={filter.includeDeleted}
-          onChange={(event) => change({ includeDeleted: event.target.checked })}
-        />
-        削除済みを含める
-      </label>
+      <ManagedUserFields
+        directory={directory}
+        filter={filter}
+        onChange={change}
+      />
       <button type="submit" className="btn btn-primary">
         表示する
       </button>

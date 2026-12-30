@@ -78,11 +78,13 @@ function MenuEntry({ item, active }: { item: MenuItem; active: boolean }) {
 interface ShellProps {
   user: CurrentUser;
   screen: Screen;
+  /** 選択中として表示するメニュー。 */
+  section: string;
   children: ReactNode;
 }
 
 /** 全画面で共通の枠。メニューと、表示する画面の切り替えを持つ。 */
-export function Shell({ user, screen, children }: ShellProps) {
+export function Shell({ user, screen, section, children }: ShellProps) {
   const views = allowedViews(user);
   return (
     <div className={`app-shell layout-${screen.view}`}>
@@ -118,7 +120,7 @@ export function Shell({ user, screen, children }: ShellProps) {
           <MenuEntry
             key={`${screen.view}-${item.section}`}
             item={item}
-            active={item.section === screen.section}
+            active={item.section === section}
           />
         ))}
       </nav>

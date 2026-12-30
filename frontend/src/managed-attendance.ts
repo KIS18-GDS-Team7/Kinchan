@@ -23,9 +23,21 @@ export interface ManagedAttendance {
   pendingRequest: AttendanceCorrectionRequest | null;
 }
 
+/** 勤怠修正画面を開いた画面。修正またはキャンセルの後に、この画面に戻る。 */
+export type AttendanceOrigin = 'corrections' | 'work';
+
 /** 勤怠修正画面の URL を返す。 */
-export function attendancePath(userId: number, date: string): string {
-  return `/mgr/attendance?user=${userId}&date=${date}`;
+export function attendancePath(
+  userId: number,
+  date: string,
+  from: AttendanceOrigin,
+): string {
+  return `/mgr/attendance?user=${userId}&date=${date}&from=${from}`;
+}
+
+/** URL の指定から、勤怠修正画面を開いた画面を返す。指定が無ければ勤怠修正申請画面とする。 */
+export function attendanceOrigin(from: string | null): AttendanceOrigin {
+  return from === 'work' ? 'work' : 'corrections';
 }
 
 /**

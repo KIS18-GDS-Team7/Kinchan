@@ -13,7 +13,7 @@ function render(path: string, user: CurrentUser): string {
   const { screen } = resolve(path, user);
   if (!screen) throw new Error('画面がありません。');
   return renderToStaticMarkup(
-    <Shell user={user} screen={screen}>
+    <Shell user={user} screen={screen} section={screen.section}>
       本文
     </Shell>,
   );

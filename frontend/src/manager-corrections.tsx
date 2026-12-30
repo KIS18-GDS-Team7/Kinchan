@@ -181,6 +181,7 @@ function row(
           window.location.hash = attendancePath(
             request.user.id,
             request.target_date,
+            'corrections',
           );
         }}
       >
@@ -224,7 +225,7 @@ export function ManagerCorrections(props: {
       approve={approveCorrection}
       reject={rejectCorrection}
       toolbar={({ users }, setNotice) => (
-        <TargetPicker users={users} onCancel={setNotice} />
+        <TargetPicker users={users} from="corrections" onCancel={setNotice} />
       )}
       row={row}
       describe={describe}

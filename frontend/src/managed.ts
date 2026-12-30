@@ -12,12 +12,15 @@ export interface ManagedDirectory {
   users: ManagedUser[];
 }
 
-/** 管理先の申請の一覧の条件。指定しない管理先・従業員は null にする。 */
-export interface ManagedFilter extends RequestFilter {
+/** 対象の従業員の条件。指定しない管理先・従業員は null にする。 */
+export interface UserFilter {
   unit: number | null;
   user: number | null;
   includeDeleted: boolean;
 }
+
+/** 管理先の申請の一覧の条件。 */
+export interface ManagedFilter extends RequestFilter, UserFilter {}
 
 export const PENDING_FILTER: ManagedFilter = {
   from: '',
@@ -41,7 +44,7 @@ export function managedFilterParams(filter: ManagedFilter) {
 /** 条件の従業員の選択肢を返す。選択中の管理先と、削除済みを含めるかで絞る。 */
 export function selectableUsers(
   users: ManagedUser[],
-  { unit, includeDeleted }: Pick<ManagedFilter, 'unit' | 'includeDeleted'>,
+  { unit, includeDeleted }: Pick<UserFilter, 'unit' | 'includeDeleted'>,
 ): ManagedUser[] {
   return users.filter(
     (user) =>
@@ -51,11 +54,11 @@ export function selectableUsers(
 }
 
 /** 条件を変える。選択肢から外れた従業員の選択は外す。 */
-export function changeFilter(
-  filter: ManagedFilter,
-  change: Partial<ManagedFilter>,
+export function changeFilter<Filter extends UserFilter>(
+  filter: Filter,
+  change: Partial<Filter>,
   users: ManagedUser[],
-): ManagedFilter {
+): Filter {
   const next = { ...filter, ...change };
   return selectableUsers(users, next).some(({ id }) => id === next.user)
     ? next

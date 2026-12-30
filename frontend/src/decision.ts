@@ -1,4 +1,4 @@
-import type { ErrorResponse } from './api/generated/model';
+import type { ErrorCode, ErrorResponse } from './api/generated/model';
 
 export type Decision = '承認' | '却下';
 
@@ -6,8 +6,8 @@ export type DecisionOutcome =
   | { kind: 'done' }
   /** 却下理由が入力されていない。入力に戻る (UC-209 Alt-1)。 */
   | { kind: 'invalid'; message: string }
-  /** この申請は承認または却下できない (UC-208 Alt-1・Alt-2、UC-209 Alt-2、UC-213 Alt-1〜Alt-3・Alt-5・Alt-6)。 */
-  | { kind: 'rejected'; message: string }
+  /** この申請は承認または却下できない (UC-208 Alt-1・Alt-2、UC-209 Alt-2、UC-205 Alt-1・Alt-2・Alt-4〜Alt-6、UC-206 Alt-2、UC-213 Alt-1〜Alt-3・Alt-5・Alt-6、UC-214 Alt-2)。 */
+  | { kind: 'rejected'; message: string; code: ErrorCode }
   /** 保存に失敗した。確認に戻る (UC-208 Ex-2、UC-209 Ex-2)。 */
   | { kind: 'failed'; message: string };
 
@@ -23,20 +23,39 @@ export function insertTemplate(reason: string, template: string): string {
   return reason.trim() ? `${reason.trimEnd()}\n${template}` : template;
 }
 
+/** 承認できない理由の文で使う、申請した日付と日時の名称。 */
+export interface DecisionTerms {
+  date: string;
+  time: string;
+}
+
+const CHANGE_TERMS: DecisionTerms = {
+  date: '変更後の勤務日',
+  time: '変更後の日時',
+};
+
 /** 申請の承認または却下を要求する。label は申請の種類の名称。 */
 export async function decide(
   label: string,
   decision: Decision,
   send: () => Promise<{ status: number; data: unknown }>,
+  terms = CHANGE_TERMS,
 ): Promise<DecisionOutcome> {
-  const reject = (reason: string): DecisionOutcome => ({
-    kind: 'rejected',
-    message: `${reason}、${label}を${decision}できません。`,
-  });
   try {
     const { status, data } = await send();
     if (status === 204) return { kind: 'done' };
-    switch ((data as Partial<ErrorResponse> | undefined)?.code) {
+    const code = (data as Partial<ErrorResponse> | undefined)?.code;
+    const failed: DecisionOutcome = {
+      kind: 'failed',
+      message: `${decision}の保存に失敗しました。`,
+    };
+    if (!code) return failed;
+    const reject = (reason: string): DecisionOutcome => ({
+      kind: 'rejected',
+      message: `${reason}、${label}を${decision}できません。`,
+      code,
+    });
+    switch (code) {
       case 'INVALID_INPUT':
         return { kind: 'invalid', message: REASON_REQUIRED_MESSAGE };
       case 'NOT_PENDING':
@@ -48,21 +67,23 @@ export async function decide(
       case 'SHIFT_DELETED':
         return reject('変更前のシフトが削除済みであるため');
       case 'WORK_DATE_IN_PAST':
-        return reject('変更後の勤務日が当日より前であるため');
+        return reject(`${terms.date}が当日より前であるため`);
       case 'OUTSIDE_SHIFT_PREFERENCE_PERIOD':
         return reject(
-          '変更後の勤務日が、登録された対象期間に含まれていないため',
+          `${terms.date}が、登録された対象期間に含まれていないため`,
         );
       case 'SHIFT_OVERLAPPING':
-        return reject('変更後の日時が、登録済みのシフトと重複しているため');
+        return reject(`${terms.time}が、登録済みのシフトと重複しているため`);
+      case 'USER_DELETED':
+        return reject('対象の従業員が削除済みユーザーであるため');
       case 'NOT_FOUND':
-        return reject('管理先の従業員の申請でないため');
+        return reject(`管理先の従業員の${label}でないため`);
       case 'FORBIDDEN':
         return reject('勤怠管理者権限が無いため');
       case 'UNAUTHENTICATED':
         return reject('ログインしていないため');
       default:
-        return { kind: 'failed', message: `${decision}の保存に失敗しました。` };
+        return failed;
     }
   } catch {
     // 応答を受け取れなかっただけで、backend では保存済みの場合がある

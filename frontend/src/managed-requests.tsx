@@ -38,7 +38,10 @@ interface ManagedRequestsProps<Item, Detail> {
   requestId: number | null;
   /** fetchList と fetchDetail は、描画のたびに作らず、同じ関数を渡す。 */
   fetchList: (filter: ManagedFilter) => Promise<LoadResult<Item[]>>;
-  fetchDetail: (id: number) => Promise<LoadResult<Detail>>;
+  fetchDetail: (
+    id: number,
+    directory: ManagedDirectory,
+  ) => Promise<LoadResult<Detail>>;
   approve: (id: number) => Promise<DecisionOutcome>;
   reject: (id: number, reason: string) => Promise<DecisionOutcome>;
   row: (item: Item, directory: ManagedDirectory) => RequestRow;
@@ -69,13 +72,13 @@ function ManagedRequestDialog<Item, Detail>({
 
   useEffect(() => {
     let active = true;
-    void fetchDetail(id).then((result) => {
+    void fetchDetail(id, directory).then((result) => {
       if (active) setDetail(result);
     });
     return () => {
       active = false;
     };
-  }, [id, fetchDetail]);
+  }, [id, fetchDetail, directory]);
 
   let view: Parameters<typeof DecisionDialog>[0]['detail'];
   if (detail?.kind === 'loaded') {

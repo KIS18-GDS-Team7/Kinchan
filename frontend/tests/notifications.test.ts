@@ -115,7 +115,7 @@ describe('fetchRelatedTarget', () => {
   });
 
   it.each([
-    ['SHIFT_PREFERENCE', '/mgr/hopes'],
+    ['SHIFT_PREFERENCE', '/mgr/hopes?request=5'],
     ['ATTENDANCE_CORRECTION_REQUEST', '/mgr/corrections?request=5'],
     ['SHIFT_RESCHEDULE_REQUEST', '/mgr/shift-changes?request=5'],
   ] as const)(

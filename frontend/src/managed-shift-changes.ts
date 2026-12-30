@@ -15,7 +15,8 @@ import type {
 import type { LoadResult } from './attendance';
 import { decide, type DecisionOutcome } from './decision';
 import { managedFilterParams, type ManagedFilter } from './managed';
-import { formatShift, recordedBefore, type ShiftChange } from './shift-change';
+import { approveWithOverlaps } from './managed-shifts';
+import { recordedBefore, type ShiftChange } from './shift-change';
 
 const LABEL = 'シフト日時変更申請';
 
@@ -129,36 +130,16 @@ export async function fetchManagedShiftChange(
   return { kind: 'failed', message: errorMessage(undefined) };
 }
 
-/** 重複するシフトを 1 行の文字列にする。下書きなら、そのことを付ける。 */
-export function formatOverlappingShift(shift: Shift): string {
-  return shift.status === 'DRAFT'
-    ? `${formatShift(shift)}（下書き）`
-    : formatShift(shift);
-}
-
-/** シフト日時変更申請を承認する。重複で承認できなければ、重複するシフトも返す。 */
-export async function approveShiftChange(id: number): Promise<DecisionOutcome> {
-  let overlaps = false;
-  const outcome = await decide(LABEL, '承認', async () => {
-    const response = await approveShiftRescheduleRequest(id);
-    overlaps =
-      response.status === 409 && response.data.code === 'SHIFT_OVERLAPPING';
-    return response;
-  });
-  if (!overlaps || outcome.kind !== 'rejected') return outcome;
-  try {
-    const response = await listShiftRescheduleRequestOverlappingShifts(id);
-    if (response.status === 200 && response.data.length > 0) {
-      const shifts = response.data.map(formatOverlappingShift).join('、');
-      return {
-        ...outcome,
-        message: `${outcome.message}重複しているシフト：${shifts}`,
-      };
-    }
-  } catch {
-    // 重複するシフトを取得できなくても、承認できないことは表示する
-  }
-  return outcome;
+/** シフト日時変更申請を承認する。 */
+export function approveShiftChange(id: number): Promise<DecisionOutcome> {
+  return approveWithOverlaps(
+    LABEL,
+    () => approveShiftRescheduleRequest(id),
+    async () => {
+      const response = await listShiftRescheduleRequestOverlappingShifts(id);
+      return response.status === 200 ? response.data : [];
+    },
+  );
 }
 
 /** シフト日時変更申請を却下する。 */

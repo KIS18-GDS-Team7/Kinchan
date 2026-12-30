@@ -150,7 +150,7 @@ describe('シフト日時変更申請の承認・却下', () => {
       [`${REQUEST}/approve`]: conflict('SHIFT_OVERLAPPING'),
       [OVERLAPPING]: [shift, { ...shift, id: 9, status: 'DRAFT' }],
     });
-    expect(await approveShiftChange(5)).toEqual({
+    expect(await approveShiftChange(5)).toMatchObject({
       kind: 'rejected',
       message:
         '変更後の日時が、登録済みのシフトと重複しているため、シフト日時変更申請を承認できません。重複しているシフト：2026/12/01（火） 09:00–18:00、2026/12/01（火） 09:00–18:00（下書き）',

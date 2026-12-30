@@ -76,6 +76,7 @@ npm ci
 | `src/managed.ts`                     | 管理先と従業員の取得と、管理先の申請の一覧の条件                         |
 | `src/decision-dialog.tsx`            | 管理先の申請の詳細と、承認・却下の確認で共通のダイアログ                 |
 | `src/decision.ts`                    | 申請の承認・却下で共通の、結果の扱いと却下理由の定型文                   |
+| `src/master-home.tsx`                | マスタ管理者のホーム画面                                                 |
 | `src/master-users.tsx`               | マスタ管理者のユーザー一覧画面                                           |
 | `src/master-user-new.tsx`            | マスタ管理者のユーザー登録画面                                           |
 | `src/master-user.tsx`                | マスタ管理者のユーザー詳細画面                                           |

@@ -50,6 +50,10 @@ npm ci
 | `src/manager-corrections.tsx`        | 勤怠管理者の勤怠修正申請画面 (承認と却下を含む)                          |
 | `src/manager-attendance.tsx`         | 勤怠管理者の勤怠修正画面と、修正する従業員と対象日の指定                 |
 | `src/managed-attendance.ts`          | 管理先の従業員の勤怠記録の取得と修正                                     |
+| `src/manager-shifts.tsx`             | 勤怠管理者のシフト管理画面 (シフト表と一覧)                              |
+| `src/shift-form.tsx`                 | シフトの登録と変更の入力と確認のダイアログ                               |
+| `src/managed-shift-dialog.tsx`       | 管理先のシフトの詳細と、削除の確認のダイアログ                           |
+| `src/roster.ts`                      | シフト表の組み立てと、シフトの登録・変更・削除                           |
 | `src/manager-work.tsx`               | 勤怠管理者の勤務実態画面 (CSV の出力を含む)                              |
 | `src/work.ts`                        | 管理先の従業員の勤務実態の取得と、CSV の組み立て                         |
 | `src/managed-user-fields.tsx`        | 管理先・従業員・削除済みを含めるかの入力欄                               |

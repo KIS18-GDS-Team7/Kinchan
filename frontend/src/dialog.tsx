@@ -20,7 +20,11 @@ export function Dialog({ title, onClose, children }: DialogProps) {
       ref={dialog}
       className="dialog"
       aria-labelledby={titleId}
-      onCancel={onClose}
+      onCancel={(event) => {
+        // 処理中は閉じないなど、閉じるかどうかを呼び出し側だけで決める
+        event.preventDefault();
+        onClose();
+      }}
     >
       <h2 id={titleId}>{title}</h2>
       {children}

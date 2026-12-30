@@ -47,7 +47,18 @@
   const makePeriod = (id, from, to) => ({ id, organization_unit: unit, target_start_date: from, target_end_date: to,
     acceptance_start_at: at(from, '00:00:00'), acceptance_end_at: at(from, '00:00:00'), is_accepting: false });
   const midNext = ymd(monthStart(1)).slice(0, 8) + '15';
-  const periods = [makePeriod(1, ymd(monthStart(0)), midNext), makePeriod(2, midNext.slice(0, 8) + '16', ymd(new Date(monthStart(2) - 86400e3)))];
+  const periods = [makePeriod(1, ymd(monthStart(0)), midNext), makePeriod(2, midNext.slice(0, 8) + '16', ymd(new Date(monthStart(2) - 86400e3))),
+    makePeriod(3, ymd(monthStart(2)), ymd(monthStart(2)).slice(0, 8) + '15')];
+  // シフト希望は 2 つ目と 3 つ目の対象期間で受け付ける
+  for (const p of periods.slice(1)) Object.assign(p, { is_accepting: true, acceptance_start_at: at(shiftDay(-7), '00:00:00'), acceptance_end_at: at(shiftDay(7), '00:00:00') });
+  const hopeDay = (n) => midNext.slice(0, 8) + (15 + n);
+  const hope = (id, date, start, end, status, more = {}) => ({ id, user, preferred_date: date, preferred_start_time: start, preferred_end_time: end,
+    submitted_at: status === 'DRAFT' ? null : at(shiftDay(-1), '11:00:00'), status, rejection_reason: '', shift: null, ...more });
+  const hopes = [
+    hope(1, hopeDay(1), '09:00', '18:00', 'PENDING'), hope(2, hopeDay(2), '22:00', '06:00', 'DRAFT'),
+    hope(3, hopeDay(3), '09:00', '18:00', 'APPROVED', { shift: 1 }), hope(4, hopeDay(4), '13:00', '22:00', 'REJECTED', { rejection_reason: '仮の却下理由' }),
+    hope(5, hopeDay(5), '09:00', '18:00', 'WITHDRAWN'), hope(6, shiftDay(1), '09:00', '18:00', 'APPROVED', { shift: 1 }),
+  ];
   const shiftOn = (n) => shifts.find((x) => x.work_date === shiftDay(n)).id;
   const change = (id, n, to, start, end, status, more = {}) => ({ id, shift: shiftOn(n), new_work_date: shiftDay(to), new_start_time: start, new_end_time: end,
     request_reason: '仮の申請', submitted_at: at(shiftDay(-id), '10:00:00'), status, rejection_reason: '', shift_change_history: null, ...more });
@@ -84,6 +95,27 @@
       if (changes.some((x) => x.shift === input.shift && x.status === 'PENDING')) return [409, { code: 'PENDING_REQUEST_EXISTS', message: '' }];
       changes.push({ id: nextId++, ...input, submitted_at: jp(new Date()), status: 'PENDING', rejection_reason: '', shift_change_history: null });
       return [201, null];
+    }
+    if (method === 'GET' && path === '/me/shift-preferences') return [200, within(hopes, 'preferred_date')];
+    if (method === 'POST' && path === '/me/shift-preferences') {
+      const input = JSON.parse(body);
+      const active = (d) => hopes.find((x) => x.preferred_date === d && x.status !== 'WITHDRAWN');
+      const fixedStatuses = ['APPROVED', 'REJECTED', ...(input.status === 'DRAFT' ? ['PENDING'] : [])];
+      if (!periods.find((p) => p.id === input.shift_preference_period)?.is_accepting) return [409, { code: 'OUTSIDE_ACCEPTANCE_PERIOD', message: '' }];
+      if (input.shift_preferences.some((x) => fixedStatuses.includes(active(x.preferred_date)?.status))) return [409, { code: 'SHIFT_PREFERENCE_NOT_EDITABLE', message: '' }];
+      for (const x of input.shift_preferences) {
+        let h = active(x.preferred_date);
+        if (!h) { h = hope(nextId++, x.preferred_date, '', '', 'DRAFT'); hopes.push(h); }
+        Object.assign(h, x, { status: input.status, submitted_at: input.status === 'DRAFT' ? null : jp(new Date()) });
+      }
+      return [204];
+    }
+    const w = path.match(/^\/shift-preferences\/(\d+)(\/withdraw)?$/);
+    const wish = w && hopes.find((x) => x.id === Number(w[1]));
+    if (wish && method === 'GET' && !w[2]) return [200, wish];
+    if (wish && method === 'POST' && w[2]) {
+      if (wish.status !== 'PENDING') return [409, { code: 'NOT_PENDING', message: '' }];
+      wish.status = 'WITHDRAWN'; return [204];
     }
     const c = path.match(/^\/shift-reschedule-requests\/(\d+)(\/withdraw)?$/);
     const target = c && changes.find((x) => x.id === Number(c[1]));

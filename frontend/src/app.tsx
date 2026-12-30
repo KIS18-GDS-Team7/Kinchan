@@ -6,6 +6,7 @@ import { EmployeeCorrection } from './employee-correction';
 import { EmployeeCorrections } from './employee-corrections';
 import { EmployeeHome } from './employee-home';
 import { EmployeeShiftChange } from './employee-shift-change';
+import { EmployeeShiftPreferences } from './employee-shift-preferences';
 import { EmployeeShifts } from './employee-shifts';
 import { resolve, SCREENS, type CurrentUser } from './navigation';
 import { Shell } from './shell';
@@ -121,6 +122,19 @@ function App() {
         user={currentUser}
         organizationUnit={currentUser.organization_unit}
         shiftId={shiftId === null ? null : Number(shiftId)}
+      />
+    );
+  } else if (
+    screen === SCREENS['/emp/hopes'] ||
+    screen === SCREENS['/emp/hope']
+  ) {
+    const periodId = params.get('period');
+    content = (
+      <EmployeeShiftPreferences
+        user={currentUser}
+        organizationUnit={currentUser.organization_unit}
+        entering={screen === SCREENS['/emp/hope']}
+        periodId={periodId === null ? null : Number(periodId)}
       />
     );
   }

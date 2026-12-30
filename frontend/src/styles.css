@@ -241,6 +241,50 @@ button {
   }
 }
 
+.batch-form,
+.preference-days > li {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  align-items: end;
+}
+.batch-form h2 {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.batch-form .btn {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.preference-days {
+  margin-top: 16px;
+}
+.preference-days > li {
+  padding: 12px 0;
+}
+.preference-date {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+}
+.preference-date input {
+  width: 20px;
+  height: 20px;
+}
+.preference-status {
+  justify-self: end;
+  line-height: 44px;
+}
+.definition-row {
+  display: contents;
+}
+@media (min-width: 640px) {
+  .preference-days > li {
+    grid-template-columns: 1fr 72px 130px 130px;
+  }
+}
 .shift-inputs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));

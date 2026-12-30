@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  dateInJapan,
   datesInPeriod,
+  formatDateTime,
   initialDay,
   monthGrid,
   monthsInPeriod,
@@ -60,5 +62,18 @@ describe('initialDay', () => {
     ['表示中の月にある期間外の今日', '2026-12-05', '2026-12', '2026-12-01'],
   ])('%s', (_name, today, month, expected) => {
     expect(initialDay(period, today, month)).toBe(expected);
+  });
+});
+
+describe('日本時間', () => {
+  it('日付が日本時間の 0 時で変わる', () => {
+    expect(dateInJapan(new Date('2026-12-30T14:59:59Z'))).toBe('2026-12-30');
+    expect(dateInJapan(new Date('2026-12-30T15:00:00Z'))).toBe('2026-12-31');
+  });
+
+  it('日時を秒まで、0 時を 00 時として表示する', () => {
+    expect(formatDateTime(new Date('2026-12-31T00:00:05+09:00'))).toBe(
+      '2026/12/31 00:00:05',
+    );
   });
 });

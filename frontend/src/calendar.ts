@@ -87,3 +87,24 @@ export function initialDay(
   }
   return today >= from && today <= to ? today : from;
 }
+
+const JAPAN_DATE_TIME = new Intl.DateTimeFormat('ja-JP', {
+  timeZone: 'Asia/Tokyo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** 日時を、日本時間の `YYYY/MM/DD HH:MM:SS` にする。 */
+export function formatDateTime(date: Date): string {
+  return JAPAN_DATE_TIME.format(date);
+}
+
+/** 日時にあたる日本時間の日付を `YYYY-MM-DD` で返す。 */
+export function dateInJapan(date: Date): string {
+  return formatDateTime(date).slice(0, 10).replaceAll('/', '-');
+}

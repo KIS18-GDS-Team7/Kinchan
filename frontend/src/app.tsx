@@ -1,16 +1,25 @@
-import { StrictMode, useEffect, useSyncExternalStore } from 'react';
+import { StrictMode, useEffect, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
-import { resolve, type CurrentUser } from './navigation';
+import type { AttendanceStatus, OrganizationUnit } from './api/generated/model';
+import { EmployeeHome } from './employee-home';
+import { HOMES, resolve, SCREENS, type CurrentUser } from './navigation';
 import { Shell } from './shell';
 import './styles.css';
 
 // 認証の方式と、ログインしているユーザーの取得は API の仕様で TBD。
 // 決まるまで、開発サーバーでだけ全画面を開ける仮のユーザーを使う。
-const currentUser: CurrentUser | null = import.meta.env.DEV
+const currentUser:
+  | (CurrentUser & {
+      organization_unit: OrganizationUnit | null;
+      attendance_status: AttendanceStatus;
+    })
+  | null = import.meta.env.DEV
   ? {
       name: '開発用ユーザー',
       is_attendance_manager: true,
       is_master_data_manager: true,
+      organization_unit: { id: 1, name: '開発用の所属単位' },
+      attendance_status: 'OFF_DUTY',
     }
   : null;
 
@@ -26,6 +35,10 @@ function readHash(): string {
 function App() {
   const hash = useSyncExternalStore(subscribeHash, readHash);
   const { path, screen } = resolve(hash, currentUser);
+  // ホームを離れて戻っても打刻後の値を表示するため、画面の外で持つ
+  const [attendanceStatus, setAttendanceStatus] = useState<AttendanceStatus>(
+    currentUser?.attendance_status ?? 'OFF_DUTY',
+  );
 
   useEffect(() => {
     if (hash !== path) window.history.replaceState(null, '', `#${path}`);
@@ -41,7 +54,15 @@ function App() {
   }
   return (
     <Shell user={currentUser} screen={screen}>
-      <p className="card">この画面は未実装です。</p>
+      {screen === SCREENS[HOMES.employee] ? (
+        <EmployeeHome
+          organizationUnit={currentUser.organization_unit}
+          attendanceStatus={attendanceStatus}
+          onAttendanceStatusChange={setAttendanceStatus}
+        />
+      ) : (
+        <p className="card">この画面は未実装です。</p>
+      )}
     </Shell>
   );
 }

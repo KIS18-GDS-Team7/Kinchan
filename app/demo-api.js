@@ -32,6 +32,22 @@
   const night = shiftDay(-8); addShift(night, '22:00', '06:00');
   addRecord(night, [['CLOCK_IN', at(night, '21:57:30')], ['CLOCK_OUT', at(shiftDay(-7), '06:01:08')]]);
   addShift(shiftDay(1), '09:00', '18:00');
+  addShift(shiftDay(3), '09:00', '18:00'); addShift(shiftDay(5), '13:00', '22:00');
+  const others = [{ id: 2, name: '仮の従業員A' }, { id: 3, name: '仮の従業員B' }];
+  const otherShifts = [];
+  const addOther = (n, who, start_time, end_time) => otherShifts.push({ id: nextId++, user: others[who], work_date: shiftDay(n), start_time, end_time,
+    status: 'PUBLISHED', deleted_at: null, is_worked: n < 0, is_in_progress: false });
+  for (const n of [-5, -2, 1, 3, 4]) addOther(n, 0, '10:00', '19:00');
+  for (const n of [-1, 1, 5]) addOther(n, 1, '22:00', '06:00');
+  addOther(1, 0, '20:00', '22:00');
+  // 1 つ目は月をまたぐ対象期間、2 つ目は公開済みのシフトが無い対象期間
+  const unit = { id: 1, name: '開発用の所属単位' };
+  const monthStart = (n) => new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 + n, 1));
+  const ymd = (d) => d.toISOString().slice(0, 10);
+  const makePeriod = (id, from, to) => ({ id, organization_unit: unit, target_start_date: from, target_end_date: to,
+    acceptance_start_at: at(from, '00:00:00'), acceptance_end_at: at(from, '00:00:00'), is_accepting: false });
+  const midNext = ymd(monthStart(1)).slice(0, 8) + '15';
+  const periods = [makePeriod(1, ymd(monthStart(0)), midNext), makePeriod(2, midNext.slice(0, 8) + '16', ymd(new Date(monthStart(2) - 86400e3)))];
   const fixed = records[1];
   requests.push({ id: 1, user, target_date: fixed.target_date, corrected_punches: fixed.punches, request_reason: '退勤の打刻を忘れたため',
     submitted_at: at(shiftDay(-1), '09:10:00'), status: 'APPROVED', rejection_reason: '', attendance_record: fixed.id });
@@ -48,6 +64,11 @@
     const within = (rows, key) => rows.filter((r) => r[key] >= from && r[key] <= to);
     const path = url.pathname.replace('/api/v1', '');
     if (method === 'GET' && path === '/me/shifts') return [200, within(shifts, 'work_date')];
+    if (method === 'GET' && path === '/me/organization-unit/shift-preference-periods') return [200, periods];
+    if (method === 'GET' && path === '/me/organization-unit/shifts') return [200, within([...shifts, ...otherShifts], 'work_date')];
+    const one = path.match(/^\/shifts\/(\d+)$/);
+    const shift = one && [...shifts, ...otherShifts].find((x) => x.id === Number(one[1]));
+    if (method === 'GET' && shift) return [200, shift];
     if (method === 'GET' && path === '/me/attendance-records') return [200, within(records, 'target_date').map(totals)];
     if (method === 'GET' && path === '/me/attendance-correction-requests') {
       const statuses = url.searchParams.getAll('statuses').flatMap((v) => v.split(','));

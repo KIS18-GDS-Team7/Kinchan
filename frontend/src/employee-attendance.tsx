@@ -83,7 +83,8 @@ function Histories({
   );
 }
 
-function DayDialog({
+/** 1 日分の勤怠記録の詳細。 */
+export function DayDialog({
   day,
   onClose,
 }: {

@@ -48,6 +48,7 @@ export function canRequestReschedule(
   return (
     shift.user.id === userId &&
     shift.status === 'PUBLISHED' &&
+    shift.deleted_at === null &&
     shift.work_date > today
   );
 }

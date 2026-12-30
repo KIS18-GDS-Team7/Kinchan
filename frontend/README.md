@@ -36,6 +36,8 @@ npm ci
 | `src/correction.ts`            | 勤怠修正申請の入力の検査と、API の呼び出し          |
 | `src/employee-corrections.tsx` | 従業員の勤怠修正申請一覧画面 (取り下げを含む)       |
 | `src/correction-list.ts`       | 勤怠修正申請の一覧・詳細・取り下げの API の呼び出し |
+| `src/employee-shifts.tsx`      | 従業員のシフト画面                                  |
+| `src/shifts.ts`                | シフトと対象期間の API の呼び出し                   |
 | `src/punch-list.tsx`           | 共通の打刻の一覧                                    |
 | `src/dialog.tsx`               | 共通のダイアログ                                    |
 | `src/punch.ts`                 | 打刻の規則と、打刻の API の呼び出し                 |

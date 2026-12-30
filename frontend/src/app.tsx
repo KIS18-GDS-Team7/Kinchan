@@ -5,6 +5,7 @@ import { EmployeeAttendance } from './employee-attendance';
 import { EmployeeCorrection } from './employee-correction';
 import { EmployeeCorrections } from './employee-corrections';
 import { EmployeeHome } from './employee-home';
+import { EmployeeShifts } from './employee-shifts';
 import { resolve, SCREENS, type CurrentUser } from './navigation';
 import { Shell } from './shell';
 import './styles.css';
@@ -13,11 +14,13 @@ import './styles.css';
 // 決まるまで、開発サーバーでだけ全画面を開ける仮のユーザーを使う。
 const currentUser:
   | (CurrentUser & {
+      id: number;
       organization_unit: OrganizationUnit | null;
       attendance_status: AttendanceStatus;
     })
   | null = import.meta.env.DEV
   ? {
+      id: 1,
       name: '開発用ユーザー',
       is_attendance_manager: true,
       is_master_data_manager: true,
@@ -73,6 +76,13 @@ function App() {
     content = (
       <EmployeeAttendance
         hasOrganizationUnit={currentUser.organization_unit !== null}
+      />
+    );
+  } else if (screen === SCREENS['/emp/shifts']) {
+    content = (
+      <EmployeeShifts
+        userId={currentUser.id}
+        organizationUnit={currentUser.organization_unit}
       />
     );
   } else if (screen === SCREENS['/emp/correction']) {

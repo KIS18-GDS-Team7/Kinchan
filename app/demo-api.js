@@ -82,7 +82,49 @@
   // 管理先は 2 つ。4 人目は削除済みユーザー
   const units = [unit, { id: 2, name: '仮の所属単位' }];
   const staff = [[user, unit], [others[0], unit], [others[1], units[1]], [{ id: 4, name: '仮の従業員C' }, unit]].map(([u, organization_unit], i) => ({ ...u,
-    attendance_status: 'OFF_DUTY', deleted_at: i === 3 ? at(shiftDay(-3), '18:00:00') : null, organization_unit }));
+    attendance_status: 'OFF_DUTY', deleted_at: i === 3 ? at(shiftDay(-3), '18:00:00') : null, organization_unit,
+    username: ['dev.user', 'user-a', 'user-b', 'user-c'][i], is_master_data_manager: i === 0, is_attendance_manager: i < 2, managed_units: i === 0 ? [...units] : i === 1 ? [unit] : [] }));
+  staff.push({ id: 5, name: '仮の従業員D', attendance_status: 'OFF_DUTY', deleted_at: null, organization_unit: null, username: 'user-d', is_master_data_manager: false, is_attendance_manager: false, managed_units: [] });
+  const allUnits = [...units];
+  const accountFields = ({ id, name, username, deleted_at, organization_unit, is_master_data_manager, is_attendance_manager, managed_units }) =>
+    ({ id, name, username, deleted_at, organization_unit, is_master_data_manager, is_attendance_manager, managed_units });
+  const account = (method, path, q, body) => {
+    const input = body && JSON.parse(body), no = (code, status = 409) => [status, { code, message: '' }], unitById = (id) => allUnits.find((x) => x.id === id);
+    if (path === '/organization-units' && method === 'GET') return [200, allUnits];
+    if (path === '/organization-units' && method === 'POST') {
+      if (allUnits.some((x) => x.name === input.name)) return no('ORGANIZATION_UNIT_NAME_DUPLICATED');
+      const made = { id: nextId++, name: input.name }; allUnits.push(made); return [201, null];
+    }
+    const used = (id) => staff.some((x) => x.username === input.username && x.id !== id);
+    if (path === '/users' && method === 'GET') {
+      const flag = (key) => !q.has(key) || String(q.get(key)) === 'true';
+      const role = (x, key) => !q.has(key) || x[key] === (q.get(key) === 'true');
+      return [200, staff.filter((x) => (!x.deleted_at || (q.has('include_deleted') && flag('include_deleted'))) && x.name.includes(q.get('name') ?? '') && x.username.includes(q.get('username') ?? '')
+        && (!q.has('organization_unit') || x.organization_unit?.id === Number(q.get('organization_unit'))) && role(x, 'is_master_data_manager') && role(x, 'is_attendance_manager')).map(accountFields)];
+    }
+    if (path === '/users' && method === 'POST') {
+      if (used(null)) return no('USERNAME_DUPLICATED');
+      const made = { id: nextId++, name: input.name, username: input.username, attendance_status: 'OFF_DUTY', deleted_at: null, organization_unit: null, is_master_data_manager: false, is_attendance_manager: false, managed_units: [] };
+      staff.push(made); return [201, null];
+    }
+    const um = path.match(/^\/users\/(\d+)(?:\/(profile|roles|organization-unit|managed-units|shifts-after-today-count))?$/), who = um && staff.find((x) => x.id === Number(um[1]));
+    if (!um) return null;
+    if (!who) return no('NOT_FOUND', 404);
+    if (method === 'GET' && !um[2]) return [200, accountFields(who)];
+    if (who.deleted_at) return no('NOT_FOUND', 404);
+    const later = () => allShifts().filter((x) => x.user.id === who.id && !x.deleted_at && x.work_date > today);
+    if (method === 'GET') return [200, { count: later().length }];
+    if (method === 'DELETE') {
+      if (who.id === user.id) return no('SELF_TARGET', 403);
+      for (const x of later()) x.deleted_at = jp(new Date());
+      Object.assign(who, { deleted_at: jp(new Date()), managed_units: [] }); return [204];
+    }
+    if (um[2] === 'profile') { if (used(who.id)) return no('USERNAME_DUPLICATED'); Object.assign(who, { name: input.name, username: input.username }); return [204]; }
+    if (um[2] === 'roles') { if (who.id === user.id) return no('SELF_TARGET', 403); Object.assign(who, input); if (!who.is_attendance_manager) who.managed_units = []; return [204]; }
+    if (um[2] === 'organization-unit') { who.organization_unit = unitById(input.organization_unit); return [204]; }
+    if (!who.is_attendance_manager) return no('NOT_ATTENDANCE_MANAGER');
+    who.managed_units = input.organization_units.map(unitById); return [204];
+  };
   const day = (d, inAt, outAt) => [{ type: 'CLOCK_IN', punched_at: at(d, inAt) }, { type: 'CLOCK_OUT', punched_at: at(d, outAt) }];
   const otherRecords = [
     { id: 950, user: others[0], target_date: shiftDay(-2), punches: day(shiftDay(-2), '09:57:10', '19:02:30') },
@@ -111,10 +153,19 @@
   hopes.push(hope(931, hopeDay(1), '10:00', '19:00', 'PENDING', { user: others[0] }), hope(932, shiftDay(1), '20:00', '23:00', 'PENDING', { user: others[1] }),
     hope(933, hopeDay(2), '09:00', '18:00', 'PENDING', { user: c4 }), hope(934, hopeDay(3), '09:00', '18:00', 'REJECTED', { user: others[0], rejection_reason: '仮の却下理由' }));
   otherShifts.push({ id: 911, user: others[0], work_date: shiftDay(1), start_time: '06:00', end_time: '09:00', status: 'DRAFT', deleted_at: null, is_worked: false, is_in_progress: false });
-  const managedPeriods = () => [...periods, ...periods.map((x) => ({ ...x, id: x.id + 10, organization_unit: units[1] }))];
+  const copied = periods.map((x) => ({ ...x, id: x.id + 10, organization_unit: units[1] })), addedPeriods = [];
+  const managedPeriods = () => [...periods, ...copied, ...addedPeriods];
+  const live = (x) => ({ ...x, is_worked: range(x.work_date, x.start_time, x.end_time)[1] < Date.now(),
+    is_in_progress: range(x.work_date, x.start_time, x.end_time)[0] <= Date.now() && Date.now() <= range(x.work_date, x.start_time, x.end_time)[1] });
+  const shiftError = (userId, input, self) => {
+    if (input.work_date < today) return 'WORK_DATE_IN_PAST';
+    if (!managedPeriods().some((p) => p.organization_unit.id === unitOf(userId) && p.target_start_date <= input.work_date && input.work_date <= p.target_end_date)) return 'OUTSIDE_SHIFT_PREFERENCE_PERIOD';
+    const [a, b] = range(input.work_date, input.start_time, input.end_time);
+    return allShifts().some((y) => { const [c, d] = range(y.work_date, y.start_time, y.end_time); return y.id !== self && y.user.id === userId && !y.deleted_at && a < d && c < b; }) ? 'SHIFT_OVERLAPPING' : null;
+  };
   const allRequests = () => [...requests, ...managedRequests];
   const allRecords = () => [...records, ...otherRecords];
-  const unitOf = (id) => staff.find((x) => x.id === id).organization_unit.id;
+  const unitOf = (id) => staff.find((x) => x.id === id).organization_unit?.id;
   const isDeleted = (id) => staff.find((x) => x.id === id).deleted_at !== null;
   const compare = (x) => {
     const min = (d) => Math.floor(Date.parse(d) / 60000);
@@ -123,6 +174,26 @@
     return { contradicts_shift: own.length === 0 && works.length > 0, differences: own.flatMap((y) => works.map(([clock_in_at, clock_out_at]) => ({ shift: y.id, clock_in_at, clock_out_at,
       start_difference_minutes: min(clock_in_at) - min(at(y.work_date, y.start_time + ':00')),
       end_difference_minutes: min(clock_out_at) - min(at(y.work_date, y.end_time + ':00')) - (y.end_time < y.start_time ? 1440 : 0) }))) };
+  };
+  // 期間の判定と集計。1 日のシフトと勤務は 1 つずつの場合だけを正しく扱う
+  const summarize = (who, from, to) => {
+    const inside = (d) => d >= from && d <= to, ms = (x) => Date.parse(x);
+    const recs = allRecords().filter((x) => x.user.id === who.id).map(totals), over = (x) => Math.max(0, x.work_minutes - 480);
+    const plans = allShifts().filter((x) => x.user.id === who.id && !x.deleted_at && x.status === 'PUBLISHED' && inside(x.work_date));
+    const dates = [...new Set([...recs.map((x) => x.target_date).filter(inside), ...plans.map((x) => x.work_date)])].sort();
+    const days = dates.map((d) => {
+      const rec = recs.find((x) => x.target_date === d), plan = plans.find((x) => x.work_date === d);
+      const first = rec?.punches.find((x) => x.type === 'CLOCK_IN'), last = rec?.punches.findLast((x) => x.type === 'CLOCK_OUT');
+      const [a, b] = plan ? range(d, plan.start_time, plan.end_time) : [0, 0];
+      return { target_date: d, late_count: Number(Boolean(plan && first && ms(first.punched_at) > a)), early_leave_count: Number(Boolean(plan && last && ms(last.punched_at) < b)),
+        absence_count: Number(Boolean(plan && !first && b < Date.now())), has_missing_punch: Boolean(rec?.punches.length && !last) };
+    });
+    const sum = (rows, f) => rows.reduce((n, x) => n + f(x), 0), own = recs.filter((x) => inside(x.target_date));
+    // 36協定の警告を表示できるよう、仮の従業員A の当月の残業時間には 40 時間を足す
+    const month = sum(recs.filter((x) => x.target_date.slice(0, 7) === today.slice(0, 7)), over) + (who.id === 2 ? 2400 : 0);
+    return { user: { id: who.id, name: who.name }, work_minutes: sum(own, (x) => x.work_minutes), overtime_minutes: sum(own, over), late_count: sum(days, (x) => x.late_count),
+      early_leave_count: sum(days, (x) => x.early_leave_count), absence_count: sum(days, (x) => x.absence_count), current_month_overtime_minutes: month,
+      overtime_warning: month >= 2700 ? 'EXCEEDED' : month >= 2160 ? 'CAUTION' : null, days };
   };
   const notifications = [
     ['シフト日時変更申請が却下されました。理由：仮の却下理由', -1, '18:00:00', 'SHIFT_RESCHEDULE_REQUEST', 2],
@@ -142,7 +213,7 @@
     const from = url.searchParams.get('period_start') ?? '', to = url.searchParams.get('period_end') ?? '9999';
     const within = (rows, key) => rows.filter((r) => r[key] >= from && r[key] <= to);
     const path = url.pathname.replace('/api/v1', '');
-    if (method === 'GET' && path === '/me/shifts') return [200, within(shifts, 'work_date')];
+    if (method === 'GET' && path === '/me/shifts') return [200, within(shifts, 'work_date').filter((x) => !x.deleted_at && x.status === 'PUBLISHED')];
     if (method === 'GET' && path === '/me/organization-unit/shift-preference-periods') return [200, periods];
     if (method === 'GET' && path === '/me/organization-unit/shifts') return [200, within(allShifts().filter((x) => !x.deleted_at && x.status === 'PUBLISHED'), 'work_date')];
     if (method === 'GET' && path === '/me/shift-reschedule-requests') {
@@ -157,14 +228,17 @@
     }
     if (method === 'GET' && path === '/me/notifications') return [200, notifications];
     if (method === 'GET' && path === '/shifts/901') return [200, deleted];
-    if (method === 'GET' && path === '/managed/organization-units') return [200, units];
+    if (method === 'GET' && path === '/managed/organization-units') return [200, staff[0].managed_units];
+    const master = account(method, path, url.searchParams, body);
+    if (master) return master;
     if (path.startsWith('/managed/') && method === 'GET') {
       const q = url.searchParams, ids = q.getAll('users').map(Number), one = Number(q.get('organization_unit'));
-      const managed = (id) => (!ids.length || ids.includes(id)) && (!one || unitOf(id) === one) && (q.get('include_deleted') === 'true' || !isDeleted(id));
-      if (path === '/managed/users') return [200, staff.filter((x) => managed(x.id))];
+      const managed = (id) => staff[0].managed_units.some((x) => x.id === unitOf(id)) && (!ids.length || ids.includes(id)) && (!one || unitOf(id) === one) && (q.get('include_deleted') === 'true' || !isDeleted(id));
+      if (path === '/managed/users') return [200, staff.filter((x) => managed(x.id)).map(({ id, name, attendance_status, deleted_at, organization_unit }) => ({ id, name, attendance_status, deleted_at, organization_unit }))];
       if (path === '/managed/attendance-records') return [200, within(allRecords(), 'target_date').filter((x) => managed(x.user.id)).map(totals)];
+      if (path === '/managed/attendance-summaries') return [200, staff.filter((x) => managed(x.id)).map((x) => summarize(x, from, to))];
       if (path === '/managed/shift-preference-periods') return [200, managedPeriods().filter((x) => !one || x.organization_unit.id === one)];
-      if (path === '/managed/shifts') return [200, within(allShifts(), 'work_date').filter((x) => !x.deleted_at && managed(x.user.id))];
+      if (path === '/managed/shifts') return [200, within(allShifts(), 'work_date').filter((x) => !x.deleted_at && managed(x.user.id) && (!q.get('status') || x.status === q.get('status'))).map(live)];
       if (path === '/managed/shift-preferences') {
         const statuses = q.getAll('statuses');
         return [200, within(hopes, 'preferred_date').filter((x) => x.status !== 'DRAFT' && managed(x.user.id) && (statuses.length ? statuses.includes(x.status) : x.status !== 'WITHDRAWN'))];
@@ -261,7 +335,37 @@
     }
     const one = path.match(/^\/shifts\/(\d+)$/);
     const shift = one && [...shifts, ...otherShifts].find((x) => x.id === Number(one[1]));
-    if (method === 'GET' && shift) return [200, shift];
+    if (method === 'GET' && shift) return [200, live(shift)];
+    const deny = (code) => [409, { code, message: '' }];
+    if (method === 'POST' && path === '/managed/shifts') {
+      const input = JSON.parse(body), who = staff.find((x) => x.id === input.user), bad = shiftError(input.user, input, null);
+      if (bad) return deny(bad);
+      const made = { ...input, id: nextId++, user: { id: who.id, name: who.name }, status: 'DRAFT', deleted_at: null };
+      (who.id === user.id ? shifts : otherShifts).push(made); return [201, live(made)];
+    }
+    if (shift && method === 'PUT') {
+      const input = JSON.parse(body), bad = live(shift).is_worked ? 'SHIFT_WORKED' : shiftError(shift.user.id, input, shift.id);
+      if (bad) return deny(bad);
+      Object.assign(shift, input); return [204];
+    }
+    if (shift && method === 'DELETE') {
+      if (live(shift).is_worked) return deny('SHIFT_WORKED');
+      if (live(shift).is_in_progress) return deny('SHIFT_IN_PROGRESS');
+      shift.deleted_at = jp(new Date()); return [204];
+    }
+    if (method === 'POST' && path === '/managed/shift-preference-periods') {
+      const input = JSON.parse(body);
+      if (managedPeriods().some((p) => p.organization_unit.id === input.organization_unit && p.target_start_date <= input.target_end_date && input.target_start_date <= p.target_end_date)) return deny('SHIFT_PREFERENCE_PERIOD_OVERLAPPING');
+      const made = { ...input, id: nextId++, organization_unit: allUnits.find((x) => x.id === input.organization_unit), is_accepting: Date.parse(input.acceptance_start_at) <= Date.now() && Date.now() <= Date.parse(input.acceptance_end_at) };
+      addedPeriods.push(made); return [201, made];
+    }
+    const pub = path.match(/^\/shift-preference-periods\/(\d+)\/publish-shifts$/), aim = pub && managedPeriods().find((x) => x.id === Number(pub[1]));
+    if (aim && method === 'POST') {
+      const drafts = allShifts().filter((x) => x.status === 'DRAFT' && !x.deleted_at && unitOf(x.user.id) === aim.organization_unit.id && aim.target_start_date <= x.work_date && x.work_date <= aim.target_end_date);
+      if (!drafts.length) return deny('NO_DRAFT_SHIFTS');
+      for (const x of drafts) x.status = 'PUBLISHED';
+      return [204];
+    }
     if (method === 'GET' && path === '/me/attendance-records') return [200, within(records, 'target_date').map(totals)];
     if (method === 'GET' && path === '/me/attendance-correction-requests') {
       const statuses = url.searchParams.getAll('statuses').flatMap((v) => v.split(','));

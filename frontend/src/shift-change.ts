@@ -61,6 +61,20 @@ export function formatShift(shift: ShiftTimes): string {
   return `${formatDateWithWeekday(shift.work_date)} ${formatShiftTime(shift)}`;
 }
 
+/** 変更後のシフトの勤務日と時刻を返す。 */
+export function afterShift({ request }: ShiftChange): ShiftTimes {
+  return {
+    work_date: request.new_work_date,
+    start_time: request.new_start_time,
+    end_time: request.new_end_time,
+  };
+}
+
+/** 変更前のシフトを 1 行の文字列にする。 */
+export function beforeText({ before }: ShiftChange): string {
+  return before ? formatShift(before) : '取得できませんでした。';
+}
+
 /** 開始と終了を、文字列のまま比べられる `YYYY-MM-DDTHH:MM` で返す。 */
 function shiftRange(shift: ShiftTimes): [string, string] {
   const start = shift.start_time.slice(0, 5);
@@ -119,18 +133,25 @@ export function shiftChangeError(
   return reason.trim() ? null : '申請理由を入力してください。';
 }
 
+/** 承認で記録された、変更前のシフトの勤務日と時刻を返す。承認済でなければ null。 */
+export function recordedBefore({
+  shift_change_history: history,
+}: ShiftRescheduleRequest): ShiftTimes | null {
+  return (
+    history && {
+      work_date: history.previous_work_date,
+      start_time: history.previous_start_time,
+      end_time: history.previous_end_time,
+    }
+  );
+}
+
 /** 変更前のシフトを取得する。承認済の申請では、承認で記録された変更前の値を使う。 */
 async function fetchBefore(
   request: ShiftRescheduleRequest,
 ): Promise<ShiftTimes | null> {
-  const history = request.shift_change_history;
-  if (history) {
-    return {
-      work_date: history.previous_work_date,
-      start_time: history.previous_start_time,
-      end_time: history.previous_end_time,
-    };
-  }
+  const recorded = recordedBefore(request);
+  if (recorded) return recorded;
   try {
     const response = await getShift(request.shift);
     return response.status === 200 ? response.data : null;

@@ -49,6 +49,9 @@ npm ci
 | `src/shift-preference.ts`            | シフト希望の入力の検査と、API の呼び出し                                 |
 | `src/manager-corrections.tsx`        | 勤怠管理者の勤怠修正申請画面 (承認と却下を含む)                          |
 | `src/managed-corrections.ts`         | 管理先の従業員の勤怠修正申請の取得、承認、却下                           |
+| `src/manager-shift-changes.tsx`      | 勤怠管理者のシフト日時変更申請画面 (承認と却下を含む)                    |
+| `src/managed-shift-changes.ts`       | 管理先の従業員のシフト日時変更申請の取得、承認、却下                     |
+| `src/managed-requests.tsx`           | 管理先の申請の画面で共通の、条件・一覧・詳細の表示                       |
 | `src/managed-filter-form.tsx`        | 管理先の申請の一覧で共通の、条件の入力フォーム                           |
 | `src/managed.ts`                     | 管理先と従業員の取得と、管理先の申請の一覧の条件                         |
 | `src/decision-dialog.tsx`            | 管理先の申請の詳細と、承認・却下の確認で共通のダイアログ                 |

@@ -9,6 +9,7 @@ import { EmployeeShiftChange } from './employee-shift-change';
 import { EmployeeShiftPreferences } from './employee-shift-preferences';
 import { EmployeeShifts } from './employee-shifts';
 import { ManagerCorrections } from './manager-corrections';
+import { ManagerShiftChanges } from './manager-shift-changes';
 import {
   NOTIFICATIONS,
   resolve,
@@ -156,6 +157,15 @@ function App() {
     const requestId = params.get('request');
     content = (
       <ManagerCorrections
+        key={path}
+        userId={currentUser.id}
+        requestId={requestId === null ? null : Number(requestId)}
+      />
+    );
+  } else if (screen === SCREENS['/mgr/shift-changes']) {
+    const requestId = params.get('request');
+    content = (
+      <ManagerShiftChanges
         key={path}
         userId={currentUser.id}
         requestId={requestId === null ? null : Number(requestId)}

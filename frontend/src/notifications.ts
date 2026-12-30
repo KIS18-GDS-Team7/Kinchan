@@ -123,7 +123,7 @@ async function resolveTarget(
       if (shift.status !== 200) return null;
       return shift.data.user.id === userId
         ? { type, id }
-        : { type: 'MANAGED', path: '/mgr/shift-changes' };
+        : { type: 'MANAGED', path: `/mgr/shift-changes?request=${id}` };
     }
     case 'ATTENDANCE_RECORD': {
       const record = await getAttendanceRecord(id);

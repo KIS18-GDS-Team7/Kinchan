@@ -48,6 +48,14 @@
     acceptance_start_at: at(from, '00:00:00'), acceptance_end_at: at(from, '00:00:00'), is_accepting: false });
   const midNext = ymd(monthStart(1)).slice(0, 8) + '15';
   const periods = [makePeriod(1, ymd(monthStart(0)), midNext), makePeriod(2, midNext.slice(0, 8) + '16', ymd(new Date(monthStart(2) - 86400e3)))];
+  const shiftOn = (n) => shifts.find((x) => x.work_date === shiftDay(n)).id;
+  const change = (id, n, to, start, end, status, more = {}) => ({ id, shift: shiftOn(n), new_work_date: shiftDay(to), new_start_time: start, new_end_time: end,
+    request_reason: '仮の申請', submitted_at: at(shiftDay(-id), '10:00:00'), status, rejection_reason: '', shift_change_history: null, ...more });
+  const changes = [
+    change(1, 3, 4, '09:00', '18:00', 'PENDING'),
+    change(2, 5, 5, '09:00', '18:00', 'REJECTED', { rejection_reason: '仮の却下理由' }),
+    change(3, -1, -1, '09:00', '18:00', 'APPROVED', { shift_change_history: { previous_work_date: shiftDay(-1), previous_start_time: '13:00', previous_end_time: '22:00' } }),
+  ];
   const fixed = records[1];
   requests.push({ id: 1, user, target_date: fixed.target_date, corrected_punches: fixed.punches, request_reason: '退勤の打刻を忘れたため',
     submitted_at: at(shiftDay(-1), '09:10:00'), status: 'APPROVED', rejection_reason: '', attendance_record: fixed.id });
@@ -66,6 +74,24 @@
     if (method === 'GET' && path === '/me/shifts') return [200, within(shifts, 'work_date')];
     if (method === 'GET' && path === '/me/organization-unit/shift-preference-periods') return [200, periods];
     if (method === 'GET' && path === '/me/organization-unit/shifts') return [200, within([...shifts, ...otherShifts], 'work_date')];
+    if (method === 'GET' && path === '/me/shift-reschedule-requests') {
+      const statuses = url.searchParams.getAll('statuses');
+      const before = (x) => x.shift_change_history?.previous_work_date ?? shifts.find((y) => y.id === x.shift).work_date;
+      return [200, changes.filter((x) => before(x) >= from && before(x) <= to && (!statuses.length || statuses.includes(x.status)))];
+    }
+    if (method === 'POST' && path === '/me/shift-reschedule-requests') {
+      const input = JSON.parse(body);
+      if (changes.some((x) => x.shift === input.shift && x.status === 'PENDING')) return [409, { code: 'PENDING_REQUEST_EXISTS', message: '' }];
+      changes.push({ id: nextId++, ...input, submitted_at: jp(new Date()), status: 'PENDING', rejection_reason: '', shift_change_history: null });
+      return [201, null];
+    }
+    const c = path.match(/^\/shift-reschedule-requests\/(\d+)(\/withdraw)?$/);
+    const target = c && changes.find((x) => x.id === Number(c[1]));
+    if (target && method === 'GET' && !c[2]) return [200, target];
+    if (target && method === 'POST' && c[2]) {
+      if (target.status !== 'PENDING') return [409, { code: 'NOT_PENDING', message: '' }];
+      target.status = 'WITHDRAWN'; return [204];
+    }
     const one = path.match(/^\/shifts\/(\d+)$/);
     const shift = one && [...shifts, ...otherShifts].find((x) => x.id === Number(one[1]));
     if (method === 'GET' && shift) return [200, shift];

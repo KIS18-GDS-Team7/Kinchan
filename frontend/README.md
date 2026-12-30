@@ -47,6 +47,9 @@ npm ci
 | `src/employee-shift-preferences.tsx` | 従業員のシフト希望一覧画面 (取り下げを含む) と、シフト希望提出画面の表示 |
 | `src/preference-form.tsx`            | シフト希望の入力フォーム                                                 |
 | `src/shift-preference.ts`            | シフト希望の入力の検査と、API の呼び出し                                 |
+| `src/manager-home.tsx`               | 勤怠管理者のホーム画面                                                   |
+| `src/manager-summary.ts`             | 勤怠管理者のホーム画面に表示する件数・警告・勤務状況の取得               |
+| `src/use-loaded.ts`                  | 画面を開いたときに 1 回だけ取得する hook                                 |
 | `src/manager-corrections.tsx`        | 勤怠管理者の勤怠修正申請画面 (承認と却下を含む)                          |
 | `src/manager-attendance.tsx`         | 勤怠管理者の勤怠修正画面と、修正する従業員と対象日の指定                 |
 | `src/managed-attendance.ts`          | 管理先の従業員の勤怠記録の取得と修正                                     |

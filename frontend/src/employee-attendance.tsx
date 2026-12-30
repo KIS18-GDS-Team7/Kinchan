@@ -12,11 +12,11 @@ import {
 } from './attendance';
 import {
   dateInJapan,
-  formatDateTime,
   formatDateWithWeekday,
   monthPeriod,
   type Period,
 } from './calendar';
+import { CorrectionHistories } from './correction-histories';
 import { Dialog } from './dialog';
 import { formatShiftTime } from './punch';
 import { PunchList } from './punch-list';
@@ -44,42 +44,6 @@ function DaySummary({ day }: { day: AttendanceDay }) {
       <dt>勤務時間</dt>
       <dd>{formatMinutes(day.record?.work_minutes ?? 0)}</dd>
     </dl>
-  );
-}
-
-function Histories({
-  histories,
-  date,
-}: {
-  histories: AttendanceCorrectionHistory[];
-  date: string;
-}) {
-  if (histories.length === 0) return <p>修正履歴はありません。</p>;
-  return (
-    <ul className="plain-list history-list">
-      {histories.map((history) => (
-        <li key={history.id}>
-          <dl className="definition-list">
-            <dt>修正日時</dt>
-            <dd>{formatDateTime(new Date(history.corrected_at))}</dd>
-            <dt>修正者</dt>
-            <dd>{history.corrector.name}</dd>
-            <dt>根拠</dt>
-            <dd>
-              {history.request === null
-                ? '勤怠管理者の直接の修正'
-                : '勤怠修正申請'}
-            </dd>
-            <dt>修正理由</dt>
-            <dd>{history.correction_reason}</dd>
-            <dt>修正前の打刻</dt>
-            <dd>
-              <PunchList punches={history.replaced_punches} date={date} />
-            </dd>
-          </dl>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -117,7 +81,7 @@ export function DayDialog({
       {histories === null && <p>読み込み中です。</p>}
       {histories?.kind === 'failed' && <p>{histories.message}</p>}
       {histories?.kind === 'loaded' && (
-        <Histories histories={histories.value} date={day.date} />
+        <CorrectionHistories histories={histories.value} date={day.date} />
       )}
       <div className="dialog-actions">
         <button type="button" className="btn" onClick={onClose}>

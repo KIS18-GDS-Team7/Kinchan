@@ -8,6 +8,7 @@ import { EmployeeHome } from './employee-home';
 import { EmployeeShiftChange } from './employee-shift-change';
 import { EmployeeShiftPreferences } from './employee-shift-preferences';
 import { EmployeeShifts } from './employee-shifts';
+import { ManagerAttendance } from './manager-attendance';
 import { ManagerCorrections } from './manager-corrections';
 import { ManagerPreferences } from './manager-preferences';
 import { ManagerShiftChanges } from './manager-shift-changes';
@@ -64,6 +65,11 @@ function App() {
     screen !== SCREENS['/emp/corrections']
   ) {
     setCorrectionNotice(null);
+  }
+  // 勤怠修正画面での結果を、移動先の勤怠修正申請画面に表示するため、画面の外で持つ
+  const [managerNotice, setManagerNotice] = useState<string | null>(null);
+  if (managerNotice !== null && screen !== SCREENS['/mgr/corrections']) {
+    setManagerNotice(null);
   }
 
   useEffect(() => {
@@ -160,7 +166,23 @@ function App() {
       <ManagerCorrections
         key={path}
         userId={currentUser.id}
+        initialNotice={managerNotice}
         requestId={requestId === null ? null : Number(requestId)}
+      />
+    );
+  } else if (screen === SCREENS['/mgr/attendance']) {
+    const targetUserId = params.get('user');
+    content = (
+      <ManagerAttendance
+        key={path}
+        userId={currentUser.id}
+        targetUserId={targetUserId === null ? null : Number(targetUserId)}
+        date={params.get('date') ?? ''}
+        onComplete={(message) => {
+          // 先に移動する。移動の前に渡すと、移動先以外の画面として消される
+          window.location.hash = '/mgr/corrections';
+          setManagerNotice(message);
+        }}
       />
     );
   } else if (screen === SCREENS['/mgr/hopes']) {

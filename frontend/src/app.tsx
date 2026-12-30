@@ -1,8 +1,9 @@
 import { StrictMode, useEffect, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { AttendanceStatus, OrganizationUnit } from './api/generated/model';
+import { EmployeeAttendance } from './employee-attendance';
 import { EmployeeHome } from './employee-home';
-import { HOMES, resolve, SCREENS, type CurrentUser } from './navigation';
+import { resolve, SCREENS, type CurrentUser } from './navigation';
 import { Shell } from './shell';
 import './styles.css';
 
@@ -52,17 +53,25 @@ function App() {
       </main>
     );
   }
+  let content = <p className="card">この画面は未実装です。</p>;
+  if (screen === SCREENS['/emp/home']) {
+    content = (
+      <EmployeeHome
+        organizationUnit={currentUser.organization_unit}
+        attendanceStatus={attendanceStatus}
+        onAttendanceStatusChange={setAttendanceStatus}
+      />
+    );
+  } else if (screen === SCREENS['/emp/attendance']) {
+    content = (
+      <EmployeeAttendance
+        hasOrganizationUnit={currentUser.organization_unit !== null}
+      />
+    );
+  }
   return (
     <Shell user={currentUser} screen={screen}>
-      {screen === SCREENS[HOMES.employee] ? (
-        <EmployeeHome
-          organizationUnit={currentUser.organization_unit}
-          attendanceStatus={attendanceStatus}
-          onAttendanceStatusChange={setAttendanceStatus}
-        />
-      ) : (
-        <p className="card">この画面は未実装です。</p>
-      )}
+      {content}
     </Shell>
   );
 }

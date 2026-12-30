@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type {
   AttendanceStatus,
   OrganizationUnit,
@@ -6,6 +6,7 @@ import type {
   Shift,
 } from './api/generated/model';
 import { dateInJapan, formatDateTime } from './calendar';
+import { Dialog } from './dialog';
 import { SCREENS } from './navigation';
 import {
   ATTENDANCE_STATUS_LABELS,
@@ -44,19 +45,8 @@ interface NoShiftDialogProps {
 }
 
 function NoShiftDialog({ onConfirm, onCancel }: NoShiftDialogProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
-
   return (
-    <dialog
-      ref={dialog}
-      className="dialog"
-      aria-labelledby="no-shift-title"
-      onCancel={onCancel}
-    >
-      <h2 id="no-shift-title">本日の公開済みシフトがありません</h2>
+    <Dialog title="本日の公開済みシフトがありません" onClose={onCancel}>
       <p>このまま出勤を打刻しますか？</p>
       <div className="dialog-actions">
         <button type="button" className="btn" onClick={onCancel}>
@@ -66,7 +56,7 @@ function NoShiftDialog({ onConfirm, onCancel }: NoShiftDialogProps) {
           出勤を打刻する
         </button>
       </div>
-    </dialog>
+    </Dialog>
   );
 }
 

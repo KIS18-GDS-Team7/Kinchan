@@ -3,8 +3,10 @@ import {
   dateInJapan,
   datesInPeriod,
   formatDateTime,
+  formatDateWithWeekday,
   initialDay,
   monthGrid,
+  monthPeriod,
   monthsInPeriod,
 } from '../src/calendar';
 
@@ -75,5 +77,21 @@ describe('日本時間', () => {
     expect(formatDateTime(new Date('2026-12-31T00:00:05+09:00'))).toBe(
       '2026/12/31 00:00:05',
     );
+  });
+});
+
+describe('monthPeriod', () => {
+  it.each([
+    ['2026-12', '2026-12-31'],
+    ['2027-02', '2027-02-28'],
+    ['2028-02', '2028-02-29'],
+  ])('%s の末日を %s にする', (month, to) => {
+    expect(monthPeriod(month)).toEqual({ from: `${month}-01`, to });
+  });
+});
+
+describe('formatDateWithWeekday', () => {
+  it('曜日を付ける', () => {
+    expect(formatDateWithWeekday('2026-12-30')).toBe('2026/12/30（水）');
   });
 });

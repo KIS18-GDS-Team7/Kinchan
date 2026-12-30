@@ -160,7 +160,7 @@ describe('fetchCorrectionTarget', () => {
     vi.stubGlobal('fetch', fetchMock);
     expect(await fetchCorrectionTarget(DATE)).toEqual({
       kind: 'loaded',
-      value: { punches, hasPendingRequest: true },
+      value: { punches, pendingRequest: { id: 1 } },
     });
     const query = `period_start=${DATE}&period_end=${DATE}`;
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
@@ -181,7 +181,7 @@ describe('submitCorrection', () => {
       Promise.resolve(new Response(null, { status: 201 })),
     );
     vi.stubGlobal('fetch', fetchMock);
-    expect(await submitCorrection(DATE, WORK, ' 打刻忘れ\n')).toEqual({
+    expect(await submitCorrection(DATE, WORK, ' 打刻忘れ\n', null)).toEqual({
       kind: 'submitted',
     });
     const [url, init] = fetchMock.mock.calls[0] ?? [];
@@ -197,11 +197,30 @@ describe('submitCorrection', () => {
     });
   });
 
+  it('勤怠修正申請を指定すると、対象日を送らずに変更する', async () => {
+    const fetchMock = vi.fn<typeof fetch>(() =>
+      Promise.resolve(new Response(null, { status: 204 })),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await submitCorrection(DATE, WORK, '理由', 5)).toEqual({
+      kind: 'submitted',
+    });
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe('/api/v1/attendance-correction-requests/5');
+    expect(init?.method).toBe('PUT');
+    expect(Object.keys(JSON.parse(init?.body as string) as object)).toEqual([
+      'corrected_punches',
+      'request_reason',
+    ]);
+  });
+
   it.each([
     [400, 'INVALID_INPUT', 'invalid'],
     [409, 'TARGET_DATE_IN_FUTURE', 'rejected'],
     [409, 'CORRECTION_DEADLINE_PASSED', 'rejected'],
     [409, 'PENDING_REQUEST_EXISTS', 'rejected'],
+    [409, 'NOT_PENDING', 'rejected'],
+    [404, 'NOT_FOUND', 'rejected'],
     [403, 'ORGANIZATION_UNIT_NOT_SET', 'rejected'],
     [401, 'UNAUTHENTICATED', 'rejected'],
     [500, 'INTERNAL_ERROR', 'failed'],
@@ -209,14 +228,16 @@ describe('submitCorrection', () => {
     vi.stubGlobal('fetch', () =>
       Promise.resolve(Response.json({ code, message: '' }, { status })),
     );
-    expect(await submitCorrection(DATE, WORK, '理由')).toMatchObject({ kind });
+    expect(await submitCorrection(DATE, WORK, '理由', null)).toMatchObject({
+      kind,
+    });
   });
 
   it('応答を受け取れない場合は、登録済みの場合があることを返す', async () => {
     vi.stubGlobal('fetch', () => Promise.reject(new Error('network')));
-    const outcome = await submitCorrection(DATE, WORK, '理由');
+    const outcome = await submitCorrection(DATE, WORK, '理由', null);
     expect(outcome.kind === 'failed' && outcome.message).toContain(
-      '登録されている場合があります',
+      '変更されている場合があります',
     );
   });
 });

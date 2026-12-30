@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import type { AttendanceStatus, OrganizationUnit } from './api/generated/model';
 import { EmployeeAttendance } from './employee-attendance';
 import { EmployeeCorrection } from './employee-correction';
+import { EmployeeCorrections } from './employee-corrections';
 import { EmployeeHome } from './employee-home';
 import { resolve, SCREENS, type CurrentUser } from './navigation';
 import { Shell } from './shell';
@@ -41,6 +42,11 @@ function App() {
   const [attendanceStatus, setAttendanceStatus] = useState<AttendanceStatus>(
     currentUser?.attendance_status ?? 'OFF_DUTY',
   );
+  // 勤怠修正申請画面での結果を、移動先の一覧に表示するため、画面の外で持つ
+  const [correctionNotice, setCorrectionNotice] = useState<string | null>(null);
+  if (correctionNotice !== null && screen?.section !== 'requests') {
+    setCorrectionNotice(null);
+  }
 
   useEffect(() => {
     if (hash !== path) window.history.replaceState(null, '', `#${path}`);
@@ -70,12 +76,27 @@ function App() {
       />
     );
   } else if (screen === SCREENS['/emp/correction']) {
-    const date = new URLSearchParams(path.split('?')[1]).get('date') ?? '';
+    const params = new URLSearchParams(path.split('?')[1]);
+    const date = params.get('date') ?? '';
+    const requestId = params.get('request');
     content = (
       <EmployeeCorrection
-        key={date}
+        key={path}
         date={date}
+        requestId={requestId === null ? null : Number(requestId)}
         hasOrganizationUnit={currentUser.organization_unit !== null}
+        onComplete={(message) => {
+          setCorrectionNotice(message);
+          window.location.hash = '/emp/corrections';
+        }}
+      />
+    );
+  } else if (screen === SCREENS['/emp/corrections']) {
+    content = (
+      <EmployeeCorrections
+        organizationUnit={currentUser.organization_unit}
+        notice={correctionNotice}
+        onNoticeChange={setCorrectionNotice}
       />
     );
   }

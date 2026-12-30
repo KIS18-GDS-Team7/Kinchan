@@ -53,6 +53,9 @@ npm ci
 | `src/manager-shifts.tsx`             | 勤怠管理者のシフト管理画面 (シフト表と一覧)                              |
 | `src/shift-form.tsx`                 | シフトの登録と変更の入力と確認のダイアログ                               |
 | `src/managed-shift-dialog.tsx`       | 管理先のシフトの詳細と、削除の確認のダイアログ                           |
+| `src/publish-dialog.tsx`             | シフトの公開の確認のダイアログ                                           |
+| `src/period-registration.tsx`        | 対象期間と受付期間の登録のダイアログ                                     |
+| `src/shift-periods.ts`               | 対象期間と受付期間の登録と、シフトの公開                                 |
 | `src/roster.ts`                      | シフト表の組み立てと、シフトの登録・変更・削除                           |
 | `src/manager-work.tsx`               | 勤怠管理者の勤務実態画面 (CSV の出力を含む)                              |
 | `src/work.ts`                        | 管理先の従業員の勤務実態の取得と、CSV の組み立て                         |

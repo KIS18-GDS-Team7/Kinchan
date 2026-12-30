@@ -814,6 +814,11 @@ button {
   font-size: 12px;
   font-weight: 400;
 }
+.roster-publish {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
 .roster-day {
   display: flex;
   flex-wrap: wrap;

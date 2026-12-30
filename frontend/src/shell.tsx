@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { AccountMenu, type Account } from './account-menu';
 import { EmployeeRequestLinks } from './employee-request-links';
 import {
   allowedViews,
@@ -7,7 +8,6 @@ import {
   NOTIFICATIONS,
   SCREENS,
   VIEW_LABELS,
-  type CurrentUser,
   type MenuItem,
   type Screen,
 } from './navigation';
@@ -56,7 +56,7 @@ function MenuEntry({ item, active }: { item: MenuItem; active: boolean }) {
 }
 
 interface ShellProps {
-  user: CurrentUser;
+  user: Account;
   screen: Screen;
   /** 選択中として表示するメニュー。 */
   section: string;
@@ -79,7 +79,7 @@ export function Shell({ user, screen, section, children }: ShellProps) {
         >
           通知
         </a>
-        <span className="profile-chip">{user.name}</span>
+        <AccountMenu user={user} view={screen.view} />
         {views.length > 1 && (
           <nav className="view-switch" aria-label="表示する画面">
             {views.map((view) => (

@@ -38,12 +38,14 @@ import { initialWorkFilter } from './work';
 const currentUser:
   | (CurrentUser & {
       id: number;
+      username: string;
       organization_unit: OrganizationUnit | null;
       attendance_status: AttendanceStatus;
     })
   | null = import.meta.env.DEV
   ? {
       id: 1,
+      username: 'dev.user',
       name: '開発用ユーザー',
       is_attendance_manager: true,
       is_master_data_manager: true,

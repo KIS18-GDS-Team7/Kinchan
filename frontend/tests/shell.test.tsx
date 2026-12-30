@@ -1,15 +1,18 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { resolve, type CurrentUser } from '../src/navigation';
+import type { Account } from '../src/account-menu';
+import { resolve } from '../src/navigation';
 import { Shell } from '../src/shell';
 
-const employee: CurrentUser = {
+const employee: Account = {
   name: '従業員 <b>',
+  username: 'user',
+  organization_unit: null,
   is_attendance_manager: false,
   is_master_data_manager: false,
 };
 
-function render(path: string, user: CurrentUser): string {
+function render(path: string, user: Account): string {
   const { screen } = resolve(path, user);
   if (!screen) throw new Error('画面がありません。');
   return renderToStaticMarkup(
@@ -25,6 +28,7 @@ describe('Shell', () => {
     expect(html).not.toContain('表示する画面');
     expect(html).toContain('申請');
     expect(html).toContain('従業員 &lt;b&gt;');
+    expect(html).toContain('従業員 &lt;b&gt;のアカウントメニュー');
   });
 
   it('勤怠管理者には、勤怠管理者の画面への切り替えを表示する', () => {
@@ -34,6 +38,7 @@ describe('Shell', () => {
     });
     expect(html).toContain('href="#/mgr/home"');
     expect(html).not.toContain('href="#/adm/home"');
+    expect(html).toContain('アカウントメニュー');
     expect(html).toContain('href="#/mgr/shifts" aria-current="page"');
   });
 });

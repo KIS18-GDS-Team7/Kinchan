@@ -76,6 +76,10 @@ npm ci
 | `src/managed.ts`                     | 管理先と従業員の取得と、管理先の申請の一覧の条件                         |
 | `src/decision-dialog.tsx`            | 管理先の申請の詳細と、承認・却下の確認で共通のダイアログ                 |
 | `src/decision.ts`                    | 申請の承認・却下で共通の、結果の扱いと却下理由の定型文                   |
+| `src/master-units.tsx`               | マスタ管理者の所属一覧画面 (所属単位の登録を含む)                        |
+| `src/units.ts`                       | 所属単位の取得と登録                                                     |
+| `src/submit-dialog.tsx`              | 入力、確認、保存の順に進むダイアログ                                     |
+| `src/submission.ts`                  | 保存の結果の扱い                                                         |
 | `src/notification-list.tsx`          | 通知画面 (従業員・勤怠管理者・マスタ管理者で共通)                        |
 | `src/notifications.ts`               | 通知と、通知に関連する対象の取得                                         |
 | `src/period-select.tsx`              | 対象期間のプルダウン                                                     |

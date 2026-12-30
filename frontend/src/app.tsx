@@ -16,6 +16,7 @@ import { ManagerPreferences } from './manager-preferences';
 import { ManagerShiftChanges } from './manager-shift-changes';
 import { ManagerShifts } from './manager-shifts';
 import { ManagerWork } from './manager-work';
+import { MasterUnits } from './master-units';
 import {
   NOTIFICATIONS,
   resolve,
@@ -203,6 +204,8 @@ function App() {
         }}
       />
     );
+  } else if (screen === SCREENS['/adm/units']) {
+    content = <MasterUnits />;
   } else if (screen === SCREENS['/mgr/home']) {
     content = <ManagerHome />;
   } else if (screen === SCREENS['/mgr/shifts']) {

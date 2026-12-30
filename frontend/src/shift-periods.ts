@@ -2,14 +2,11 @@ import {
   createShiftPreferencePeriod,
   publishShifts,
 } from './api/generated/kinchan';
-import type {
-  ErrorResponse,
-  Shift,
-  ShiftPreferencePeriod,
-} from './api/generated/model';
+import type { Shift, ShiftPreferencePeriod } from './api/generated/model';
 import { formatPeriod, type Period } from './calendar';
 import type { SubmitOutcome } from './correction';
 import { targetPeriod } from './shifts';
+import { submit } from './submission';
 
 /** 登録する対象期間と受付期間。日時は日本時間の `YYYY-MM-DDTHH:MM` で、未入力なら空。 */
 export interface PeriodInput {
@@ -63,43 +60,6 @@ export function formatAcceptance({
   return `${text(acceptanceStart)}–${text(acceptanceEnd)}`;
 }
 
-async function submit(
-  label: string,
-  send: () => Promise<{ status: number; data: unknown }>,
-  outcomeOf: (error: Partial<ErrorResponse>) => SubmitOutcome | null,
-): Promise<SubmitOutcome> {
-  try {
-    const { status, data } = await send();
-    if (status === 201 || status === 204) return { kind: 'submitted' };
-    const error: Partial<ErrorResponse> = data ?? {};
-    switch (error.code) {
-      case 'FORBIDDEN':
-        return {
-          kind: 'rejected',
-          message: `勤怠管理者権限が無いため、${label}はできません。`,
-        };
-      case 'UNAUTHENTICATED':
-        return {
-          kind: 'rejected',
-          message: `ログインしていないため、${label}はできません。`,
-        };
-      default:
-        return (
-          outcomeOf(error) ?? {
-            kind: 'failed',
-            message: `${label}の保存に失敗しました。`,
-          }
-        );
-    }
-  } catch {
-    // 応答を受け取れなかっただけで、backend では保存済みの場合がある
-    return {
-      kind: 'failed',
-      message: `通信に失敗し、結果を受け取れませんでした。${label}が完了している場合があります。`,
-    };
-  }
-}
-
 /** 管理先に対象期間と受付期間を登録する (UC-215)。 */
 export function registerPeriod(
   unitId: number,
@@ -107,6 +67,7 @@ export function registerPeriod(
 ): Promise<SubmitOutcome> {
   return submit(
     '対象期間と受付期間の登録',
+    '勤怠管理者権限',
     () =>
       createShiftPreferencePeriod({
         organization_unit: unitId,
@@ -147,6 +108,7 @@ export const NO_DRAFT_MESSAGE = 'この対象期間に下書きのシフトが�
 export function publishPeriod(periodId: number): Promise<SubmitOutcome> {
   return submit(
     'シフトの公開',
+    '勤怠管理者権限',
     () => publishShifts(periodId),
     ({ code }) => {
       switch (code) {

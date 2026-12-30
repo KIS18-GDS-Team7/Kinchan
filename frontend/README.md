@@ -1,0 +1,41 @@
+# frontend
+
+Kinchan の frontend。React と TypeScript で画面を構築し、API client は Orval で生成する。
+
+## 準備
+
+Node.js 24 を使う。
+
+```bash
+npm ci
+```
+
+## コマンド
+
+| コマンド            | 内容                                                                            |
+| ------------------- | ------------------------------------------------------------------------------- |
+| `npm run dev`       | 開発サーバーを起動する。`/api` は `http://localhost:8000` の backend に中継する |
+| `npm run build`     | 型検査をして `dist/` に静的ファイルを出力する                                   |
+| `npm run generate`  | `../backend/openapi.yaml` から API client と型を生成する                        |
+| `npm run typecheck` | 型検査をする                                                                    |
+| `npm run lint`      | ESLint で検査する                                                               |
+| `npm run format`    | Prettier で整形する                                                             |
+| `npm test`          | 単体テストを実行する                                                            |
+
+## 構成
+
+| パス                 | 内容                                        |
+| -------------------- | ------------------------------------------- |
+| `src/app.tsx`        | React の起動と、URL hash に応じた画面の表示 |
+| `src/navigation.ts`  | 画面と URL・メニュー・権限の対応            |
+| `src/shell.tsx`      | 全画面で共通の枠                            |
+| `src/calendar.ts`    | DOM に依存しない日付計算                    |
+| `src/styles.css`     | 共通の見た目                                |
+| `src/api/generated/` | Orval の生成物。手で編集しない              |
+| `tests/`             | 単体テスト                                  |
+
+`backend/openapi.yaml` が変わったら `npm run generate` を実行し、生成物も同じ PR に含める。
+
+## TBD
+
+- 認証の方式と、ログインしているユーザーの取得。決まるまで、開発サーバーでは `src/app.tsx` の仮のユーザーで全画面を開ける。build したものはログイン画面だけを表示する。

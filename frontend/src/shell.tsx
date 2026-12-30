@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { EmployeeRequestLinks } from './employee-request-links';
 import {
   allowedViews,
   HOMES,
@@ -10,27 +11,10 @@ import {
   type MenuItem,
   type Screen,
 } from './navigation';
+import { usePopup } from './use-popup';
 
 function MenuEntry({ item, active }: { item: MenuItem; active: boolean }) {
-  const [open, setOpen] = useState(false);
-  const container = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const closeOnOutside = (event: PointerEvent) => {
-      if (!container.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('pointerdown', closeOnOutside);
-    document.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('pointerdown', closeOnOutside);
-      document.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [open]);
-
+  const { open, setOpen, container } = usePopup();
   const className = active ? 'nav-link active' : 'nav-link';
   const content = (
     <>
@@ -41,11 +25,11 @@ function MenuEntry({ item, active }: { item: MenuItem; active: boolean }) {
     </>
   );
 
-  if (item.paths.length === 1) {
+  if (item.path !== null) {
     return (
       <a
         className={className}
-        href={`#${item.paths[0]}`}
+        href={`#${item.path}`}
         aria-current={active ? 'page' : undefined}
       >
         {content}
@@ -64,11 +48,7 @@ function MenuEntry({ item, active }: { item: MenuItem; active: boolean }) {
       </button>
       {open && (
         <div className="nav-dropdown-menu">
-          {item.paths.map((path) => (
-            <a key={path} href={`#${path}`} onClick={() => setOpen(false)}>
-              {SCREENS[path]?.title}
-            </a>
-          ))}
+          <EmployeeRequestLinks onSelect={() => setOpen(false)} />
         </div>
       )}
     </div>

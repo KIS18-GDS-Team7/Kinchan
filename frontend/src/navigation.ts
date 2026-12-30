@@ -17,8 +17,8 @@ export interface MenuItem {
   section: string;
   label: string;
   icon: string;
-  /** 複数ある場合は、画面へ移動せずドロップダウンで移動先を選ぶ。 */
-  paths: string[];
+  /** 移動先。null の場合は、画面へ移動せず申請のドロップダウンを開く。 */
+  path: string | null;
 }
 
 export interface Destination {
@@ -129,59 +129,59 @@ export const SCREENS: Readonly<Record<string, Screen>> = {
 
 export const MENUS: Readonly<Record<View, MenuItem[]>> = {
   employee: [
-    { section: 'home', label: 'ホーム', icon: '⌂', paths: ['/emp/home'] },
+    { section: 'home', label: 'ホーム', icon: '⌂', path: '/emp/home' },
     {
       section: 'attendance',
       label: '勤怠',
       icon: '◫',
-      paths: ['/emp/attendance'],
+      path: '/emp/attendance',
     },
-    { section: 'shifts', label: 'シフト', icon: '▦', paths: ['/emp/shifts'] },
+    { section: 'shifts', label: 'シフト', icon: '▦', path: '/emp/shifts' },
     {
       section: 'requests',
       label: '申請',
       icon: '✓',
-      paths: ['/emp/corrections', '/emp/hopes', '/emp/shift-change'],
+      path: null,
     },
   ],
   attendanceManager: [
-    { section: 'home', label: 'ホーム', icon: '⌂', paths: ['/mgr/home'] },
+    { section: 'home', label: 'ホーム', icon: '⌂', path: '/mgr/home' },
     {
       section: 'shifts',
       label: 'シフト管理',
       icon: '▦',
-      paths: ['/mgr/shifts'],
+      path: '/mgr/shifts',
     },
-    { section: 'hopes', label: 'シフト希望', icon: '▦', paths: ['/mgr/hopes'] },
+    { section: 'hopes', label: 'シフト希望', icon: '▦', path: '/mgr/hopes' },
     {
       section: 'corrections',
       label: '勤怠修正申請',
       icon: '✓',
-      paths: ['/mgr/corrections'],
+      path: '/mgr/corrections',
     },
     {
       section: 'changes',
       label: 'シフト日時変更申請',
       icon: '✓',
-      paths: ['/mgr/shift-changes'],
+      path: '/mgr/shift-changes',
     },
-    { section: 'work', label: '勤務実態', icon: '◫', paths: ['/mgr/work'] },
+    { section: 'work', label: '勤務実態', icon: '◫', path: '/mgr/work' },
   ],
   masterDataManager: [
-    { section: 'home', label: 'ホーム', icon: '⌂', paths: ['/adm/home'] },
+    { section: 'home', label: 'ホーム', icon: '⌂', path: '/adm/home' },
     {
       section: 'users',
       label: 'ユーザー一覧',
       icon: '♙',
-      paths: ['/adm/users'],
+      path: '/adm/users',
     },
     {
       section: 'new',
       label: 'ユーザー登録',
       icon: '＋',
-      paths: ['/adm/users-new'],
+      path: '/adm/users-new',
     },
-    { section: 'units', label: '所属一覧', icon: '▦', paths: ['/adm/units'] },
+    { section: 'units', label: '所属一覧', icon: '▦', path: '/adm/units' },
   ],
 };
 

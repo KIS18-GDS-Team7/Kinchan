@@ -59,6 +59,7 @@ describe('resolve', () => {
     ['従業員がマスタ管理者の画面を開く', '/adm/user?id=2', employee],
     ['勤怠管理者がマスタ管理者の画面を開く', '/adm/users', attendanceManager],
     ['マスタ管理者が勤怠管理者の画面を開く', '/mgr/shifts', masterDataManager],
+    ['廃止した申請画面を開く', '/emp/requests', employee],
     ['存在しない画面を開く', '/does-not-exist', attendanceManager],
     ['Object の既定のプロパティ名を開く', 'constructor', employee],
   ])('%s場合は従業員のホームにする', (_name, path, user) => {
@@ -72,9 +73,11 @@ describe('MENUS', () => {
     (view) => {
       expect(SCREENS[HOMES[view]]?.view).toBe(view);
       for (const item of MENUS[view]) {
-        for (const path of item.paths) {
-          expect(SCREENS[path]).toMatchObject({ view, section: item.section });
-        }
+        if (item.path === null) continue;
+        expect(SCREENS[item.path]).toMatchObject({
+          view,
+          section: item.section,
+        });
       }
     },
   );

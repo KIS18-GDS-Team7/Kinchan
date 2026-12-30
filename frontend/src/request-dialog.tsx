@@ -1,14 +1,17 @@
 import { useState, type ReactNode } from 'react';
+import type { ShiftPreferenceStatus } from './api/generated/model';
 import type { LoadResult } from './attendance';
 import { Dialog } from './dialog';
-import type { RequestStatus } from './request-filter';
 import type { WithdrawOutcome } from './withdraw';
 
 interface RequestDialogProps {
   /** 申請の種類の名称。 */
   label: string;
-  /** 詳細に表示する内容。取得中は null。 */
-  detail: LoadResult<{ status: RequestStatus; summary: ReactNode }> | null;
+  /** 詳細に表示する内容。取得中は null。「下書き」はシフト希望だけにある。 */
+  detail: LoadResult<{
+    status: ShiftPreferenceStatus;
+    summary: ReactNode;
+  }> | null;
   withdraw: () => Promise<WithdrawOutcome>;
   /** 申請の変更を要求する。変更できない種類の申請では渡さない。 */
   onChange?: () => void;

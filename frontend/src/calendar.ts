@@ -43,6 +43,11 @@ export function formatDateWithWeekday(date: string): string {
   return `${date.replaceAll('-', '/')}（${weekday}）`;
 }
 
+/** 期間を `YYYY/MM/DD–YYYY/MM/DD` にする。 */
+export function formatPeriod({ from, to }: Period): string {
+  return `${from.replaceAll('-', '/')}–${to.replaceAll('-', '/')}`;
+}
+
 /** 期間にかかる月を `YYYY-MM` で返す。 */
 export function monthsInPeriod(period: Period): string[] {
   const months: string[] = [];

@@ -15,6 +15,7 @@ import {
   type Period,
 } from './calendar';
 import { Dialog } from './dialog';
+import { PeriodSelect } from './period-select';
 import { formatShiftTime } from './punch';
 import {
   canRequestReschedule,
@@ -30,10 +31,6 @@ const MODES = [
   ['calendar', 'カレンダー表示'],
   ['list', '一覧表示'],
 ] as const;
-
-function formatPeriod({ from, to }: Period): string {
-  return `${from.replaceAll('-', '/')}–${to.replaceAll('-', '/')}`;
-}
 
 /** 1 日分のシフトを従業員ごとに表示する。 */
 function DayShifts({
@@ -365,7 +362,7 @@ export function EmployeeShifts({
   const [periods, setPeriods] = useState<LoadResult<
     ShiftPreferencePeriod[]
   > | null>(null);
-  const [periodId, setPeriodId] = useState('');
+  const [periodId, setPeriodId] = useState<number | null>(null);
   const hasOrganizationUnit = organizationUnit !== null;
 
   useEffect(() => {
@@ -393,26 +390,15 @@ export function EmployeeShifts({
   if (periods.value.length === 0) {
     return <p className="card">対象期間が登録されていません。</p>;
   }
-  const target = periods.value.find(({ id }) => String(id) === periodId);
+  const target = periods.value.find(({ id }) => id === periodId);
   return (
     <div className="stack">
       <section className="card">
-        <label className="field">
-          対象期間
-          <select
-            value={periodId}
-            onChange={(event) => setPeriodId(event.target.value)}
-          >
-            <option value="" disabled>
-              対象期間を選択してください
-            </option>
-            {periods.value.map((period) => (
-              <option key={period.id} value={period.id}>
-                {formatPeriod(targetPeriod(period))}
-              </option>
-            ))}
-          </select>
-        </label>
+        <PeriodSelect
+          periods={periods.value}
+          value={periodId}
+          onChange={setPeriodId}
+        />
       </section>
       {target && (
         <PeriodShifts

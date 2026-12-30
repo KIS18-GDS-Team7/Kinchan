@@ -7,6 +7,8 @@ import { FilterForm } from './filter-form';
 import { RequestDialog } from './request-dialog';
 import { NO_FILTER, type RequestFilter } from './request-filter';
 import {
+  afterShift,
+  beforeText,
   fetchOverlappingShifts,
   fetchShiftChange,
   fetchShiftChanges,
@@ -21,18 +23,6 @@ import {
 } from './shift-change';
 
 const LIST_PATH = '/emp/shift-change';
-
-function afterShift({ request }: ShiftChange): ShiftTimes {
-  return {
-    work_date: request.new_work_date,
-    start_time: request.new_start_time,
-    end_time: request.new_end_time,
-  };
-}
-
-function beforeText({ before }: ShiftChange): string {
-  return before ? formatShift(before) : '取得できませんでした。';
-}
 
 function ChangeForm({
   target,

@@ -6,7 +6,7 @@ export type DecisionOutcome =
   | { kind: 'done' }
   /** 却下理由が入力されていない。入力に戻る (UC-209 Alt-1)。 */
   | { kind: 'invalid'; message: string }
-  /** この申請は承認または却下できない (UC-208 Alt-1・Alt-2、UC-209 Alt-2)。 */
+  /** この申請は承認または却下できない (UC-208 Alt-1・Alt-2、UC-209 Alt-2、UC-213 Alt-1〜Alt-3・Alt-5・Alt-6)。 */
   | { kind: 'rejected'; message: string }
   /** 保存に失敗した。確認に戻る (UC-208 Ex-2、UC-209 Ex-2)。 */
   | { kind: 'failed'; message: string };
@@ -43,6 +43,18 @@ export async function decide(
         return reject('処理状態が「未処理」でないため');
       case 'PUNCHES_INCONSISTENT':
         return reject('修正後の打刻の一覧が整合していないため');
+      case 'SHIFT_WORKED':
+        return reject('変更前のシフトが勤務済みであるため');
+      case 'SHIFT_DELETED':
+        return reject('変更前のシフトが削除済みであるため');
+      case 'WORK_DATE_IN_PAST':
+        return reject('変更後の勤務日が当日より前であるため');
+      case 'OUTSIDE_SHIFT_PREFERENCE_PERIOD':
+        return reject(
+          '変更後の勤務日が、登録された対象期間に含まれていないため',
+        );
+      case 'SHIFT_OVERLAPPING':
+        return reject('変更後の日時が、登録済みのシフトと重複しているため');
       case 'NOT_FOUND':
         return reject('管理先の従業員の申請でないため');
       case 'FORBIDDEN':

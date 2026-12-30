@@ -117,7 +117,7 @@ describe('fetchRelatedTarget', () => {
   it.each([
     ['SHIFT_PREFERENCE', '/mgr/hopes'],
     ['ATTENDANCE_CORRECTION_REQUEST', '/mgr/corrections?request=5'],
-    ['SHIFT_RESCHEDULE_REQUEST', '/mgr/shift-changes'],
+    ['SHIFT_RESCHEDULE_REQUEST', '/mgr/shift-changes?request=5'],
   ] as const)(
     '管理先の従業員の %s は、勤怠管理者の画面 %s を返す',
     async (type, path) => {

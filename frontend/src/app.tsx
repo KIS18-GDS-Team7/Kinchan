@@ -5,7 +5,6 @@ import { EmployeeAttendance } from './employee-attendance';
 import { EmployeeCorrection } from './employee-correction';
 import { EmployeeCorrections } from './employee-corrections';
 import { EmployeeHome } from './employee-home';
-import { EmployeeRequests } from './employee-requests';
 import { EmployeeShiftChange } from './employee-shift-change';
 import { EmployeeShiftPreferences } from './employee-shift-preferences';
 import { EmployeeShifts } from './employee-shifts';
@@ -119,12 +118,6 @@ function App() {
   } else if (screen === SCREENS['/emp/attendance']) {
     content = (
       <EmployeeAttendance
-        hasOrganizationUnit={currentUser.organization_unit !== null}
-      />
-    );
-  } else if (screen === SCREENS['/emp/requests']) {
-    content = (
-      <EmployeeRequests
         hasOrganizationUnit={currentUser.organization_unit !== null}
       />
     );

@@ -70,10 +70,10 @@ button {
   padding: 0;
   list-style: none;
 }
-.plain-list li + li {
+.plain-list > li + li:not(.card) {
   border-top: 1px solid var(--line);
 }
-.plain-list li,
+.plain-list > li,
 .plain-list a {
   display: flex;
   align-items: center;
@@ -108,7 +108,7 @@ button {
   background: rgba(10, 31, 28, 0.42);
 }
 .dialog h2 {
-  margin: 0;
+  margin: 0 0 16px;
   font-size: 20px;
 }
 .dialog-actions {
@@ -116,6 +116,94 @@ button {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.dialog h3 {
+  margin: 20px 0 8px;
+  font-size: 16px;
+}
+.field {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 16px;
+  font-weight: 400;
+}
+.dialog .field {
+  margin: 16px 0;
+}
+.period-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.form-error {
+  grid-column: 1 / -1;
+  min-height: 1.5em;
+  margin: 0;
+  color: #8e1f23;
+  font-size: 14px;
+}
+.definition-list {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 16px;
+  margin: 0;
+}
+.definition-list dt {
+  color: var(--muted);
+}
+.definition-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.punch-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+.punch-list li {
+  display: flex;
+  gap: 12px;
+}
+.punch-list li span:first-child {
+  min-width: 4em;
+}
+.day-list {
+  display: grid;
+  gap: 12px;
+}
+.day-list > .card {
+  display: block;
+}
+.day-list > .card p {
+  margin: 12px 0 0;
+}
+.day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.day-head h2 {
+  margin: 0;
+}
+.history-list > li {
+  display: block;
+  padding: 12px 0;
 }
 
 .clock-card {

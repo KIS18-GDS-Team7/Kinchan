@@ -25,6 +25,17 @@ function lastDateOfMonth(month: string): string {
   return formatDate(date);
 }
 
+/** 月の初日から末日までの期間を返す。 */
+export function monthPeriod(month: string): Period {
+  return { from: `${month}-01`, to: lastDateOfMonth(month) };
+}
+
+/** 日付を `YYYY/MM/DD（曜日）` にする。 */
+export function formatDateWithWeekday(date: string): string {
+  const weekday = '日月火水木金土'.charAt(parseDate(date).getUTCDay());
+  return `${date.replaceAll('-', '/')}（${weekday}）`;
+}
+
 /** 期間にかかる月を `YYYY-MM` で返す。 */
 export function monthsInPeriod(period: Period): string[] {
   const months: string[] = [];
@@ -58,10 +69,7 @@ export function monthGrid(
     { length: parseDate(first).getUTCDay() },
     () => null,
   );
-  for (const date of datesInPeriod({
-    from: first,
-    to: lastDateOfMonth(month),
-  })) {
+  for (const date of datesInPeriod(monthPeriod(month))) {
     cells.push({
       date,
       day: Number(date.slice(8)),

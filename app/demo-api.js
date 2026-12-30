@@ -77,6 +77,20 @@
     request_reason: '仮の申請', submitted_at: at(shiftDay(-6), '09:00:00'), status: 'REJECTED', rejection_reason: '仮の却下理由', attendance_record: null });
   histories[fixed.id] = [{ id: 1, attendance_record: fixed.id, target_user: user, corrector: { id: 2, name: '仮の勤怠管理者' },
     corrected_at: at(shiftDay(-1), '10:00:00'), correction_reason: '退勤の打刻を忘れたため', request: 1, replaced_punches: fixed.punches.slice(0, 3) }];
+  const other = others[0];
+  const deleted = { id: 901, user, work_date: shiftDay(2), start_time: '09:00', end_time: '18:00', status: 'PUBLISHED', deleted_at: at(shiftDay(-1), '15:00:00'), is_worked: false, is_in_progress: false };
+  const managedRequest = { id: 902, user: other, target_date: shiftDay(-2), corrected_punches: [], request_reason: '仮の申請', submitted_at: at(shiftDay(-1), '13:00:00'), status: 'PENDING', rejection_reason: '', attendance_record: null };
+  const notifications = [
+    ['シフト日時変更申請が却下されました。理由：仮の却下理由', -1, '18:00:00', 'SHIFT_RESCHEDULE_REQUEST', 2],
+    ['シフト希望が却下されました。理由：仮の却下理由', -1, '17:00:00', 'SHIFT_PREFERENCE', 4],
+    ['公開済みのシフトが変更されました。', -1, '16:00:00', 'SHIFT', shiftOn(3)],
+    ['公開済みのシフトが変更されました。', -1, '14:00:00', 'SHIFT', deleted.id],
+    ['仮の従業員Aさんが勤怠修正申請を送信しました。', -1, '13:00:00', 'ATTENDANCE_CORRECTION_REQUEST', managedRequest.id],
+    ['勤怠記録が修正されました。', -1, '10:00:00', 'ATTENDANCE_RECORD', fixed.id],
+    ['勤怠修正申請が却下されました。理由：仮の却下理由', -5, '09:00:00', 'ATTENDANCE_CORRECTION_REQUEST', 3],
+    ['公開済みのシフトが変更されました。', -6, '09:00:00', 'SHIFT', 99999],
+    ['対象期間のシフトが公開されました。', -9, '18:00:00', null, null],
+  ].map(([content, n, time, target_type, target_id], i) => ({ id: i + 1, content, created_at: at(shiftDay(n), time), target_type, target_id }));
   const allowed = { CLOCK_IN: ['OFF_DUTY', 'ON_DUTY'], CLOCK_OUT: ['ON_DUTY', 'OFF_DUTY'], BREAK_START: ['ON_DUTY', 'ON_BREAK'], BREAK_END: ['ON_BREAK', 'ON_DUTY'] };
   function respond(method, url, body) {
     const from = url.searchParams.get('period_start') ?? '', to = url.searchParams.get('period_end') ?? '9999';
@@ -96,6 +110,12 @@
       changes.push({ id: nextId++, ...input, submitted_at: jp(new Date()), status: 'PENDING', rejection_reason: '', shift_change_history: null });
       return [201, null];
     }
+    if (method === 'GET' && path === '/me/notifications') return [200, notifications];
+    if (method === 'GET' && path === '/shifts/901') return [200, deleted];
+    if (method === 'GET' && path === '/attendance-correction-requests/902') return [200, managedRequest];
+    const rec = path.match(/^\/attendance-records\/(\d+)$/);
+    const record = rec && records.find((x) => x.id === Number(rec[1]));
+    if (method === 'GET' && record) return [200, totals(record)];
     if (method === 'GET' && path === '/me/shift-preferences') return [200, within(hopes, 'preferred_date')];
     if (method === 'POST' && path === '/me/shift-preferences') {
       const input = JSON.parse(body);

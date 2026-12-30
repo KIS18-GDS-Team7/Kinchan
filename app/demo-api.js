@@ -79,7 +79,32 @@
     corrected_at: at(shiftDay(-1), '10:00:00'), correction_reason: '退勤の打刻を忘れたため', request: 1, replaced_punches: fixed.punches.slice(0, 3) }];
   const other = others[0];
   const deleted = { id: 901, user, work_date: shiftDay(2), start_time: '09:00', end_time: '18:00', status: 'PUBLISHED', deleted_at: at(shiftDay(-1), '15:00:00'), is_worked: false, is_in_progress: false };
-  const managedRequest = { id: 902, user: other, target_date: shiftDay(-2), corrected_punches: [], request_reason: '仮の申請', submitted_at: at(shiftDay(-1), '13:00:00'), status: 'PENDING', rejection_reason: '', attendance_record: null };
+  // 管理先は 2 つ。4 人目は削除済みユーザー
+  const units = [unit, { id: 2, name: '仮の所属単位' }];
+  const staff = [[user, unit], [others[0], unit], [others[1], units[1]], [{ id: 4, name: '仮の従業員C' }, unit]].map(([u, organization_unit], i) => ({ ...u,
+    attendance_status: 'OFF_DUTY', deleted_at: i === 3 ? at(shiftDay(-3), '18:00:00') : null, organization_unit }));
+  const day = (d, inAt, outAt) => [{ type: 'CLOCK_IN', punched_at: at(d, inAt) }, { type: 'CLOCK_OUT', punched_at: at(d, outAt) }];
+  const otherRecords = [
+    { id: 950, user: others[0], target_date: shiftDay(-2), punches: day(shiftDay(-2), '09:57:10', '19:02:30') },
+    { id: 951, user: others[1], target_date: shiftDay(-3), punches: [] },
+  ];
+  const managedOf = (id, u, n, inAt, outAt, status = 'PENDING', rejection_reason = '') => ({ id, user: { id: u.id, name: u.name }, target_date: shiftDay(n),
+    corrected_punches: day(shiftDay(n), inAt, outAt), request_reason: '仮の申請', submitted_at: at(shiftDay(-1), '13:00:0' + (id - 900)), status, rejection_reason, attendance_record: null });
+  const managedRequest = managedOf(902, others[0], -2, '09:57:10', '19:30:00');
+  const managedRequests = [managedRequest, managedOf(903, others[1], -3, '10:00:00', '15:00:00'), managedOf(904, staff[3], -5, '09:00:00', '18:00:00'),
+    managedOf(905, others[0], -5, '10:00:00', '18:00:00', 'REJECTED', '仮の却下理由')];
+  const allRequests = () => [...requests, ...managedRequests];
+  const allRecords = () => [...records, ...otherRecords];
+  const unitOf = (id) => staff.find((x) => x.id === id).organization_unit.id;
+  const isDeleted = (id) => staff.find((x) => x.id === id).deleted_at !== null;
+  const compare = (x) => {
+    const min = (d) => Math.floor(Date.parse(d) / 60000);
+    const own = [...shifts, ...otherShifts].filter((y) => y.user.id === x.user.id && y.work_date === x.target_date);
+    const works = x.corrected_punches.flatMap((p, k) => p.type === 'CLOCK_IN' ? [[p.punched_at, x.corrected_punches.slice(k).find((q) => q.type === 'CLOCK_OUT').punched_at]] : []);
+    return { contradicts_shift: own.length === 0 && works.length > 0, differences: own.flatMap((y) => works.map(([clock_in_at, clock_out_at]) => ({ shift: y.id, clock_in_at, clock_out_at,
+      start_difference_minutes: min(clock_in_at) - min(at(y.work_date, y.start_time + ':00')),
+      end_difference_minutes: min(clock_out_at) - min(at(y.work_date, y.end_time + ':00')) - (y.end_time < y.start_time ? 1440 : 0) }))) };
+  };
   const notifications = [
     ['シフト日時変更申請が却下されました。理由：仮の却下理由', -1, '18:00:00', 'SHIFT_RESCHEDULE_REQUEST', 2],
     ['シフト希望が却下されました。理由：仮の却下理由', -1, '17:00:00', 'SHIFT_PREFERENCE', 4],
@@ -112,7 +137,32 @@
     }
     if (method === 'GET' && path === '/me/notifications') return [200, notifications];
     if (method === 'GET' && path === '/shifts/901') return [200, deleted];
-    if (method === 'GET' && path === '/attendance-correction-requests/902') return [200, managedRequest];
+    if (method === 'GET' && path === '/managed/organization-units') return [200, units];
+    if (path.startsWith('/managed/') && method === 'GET') {
+      const q = url.searchParams, ids = q.getAll('users').map(Number), one = Number(q.get('organization_unit'));
+      const managed = (id) => (!ids.length || ids.includes(id)) && (!one || unitOf(id) === one) && (q.get('include_deleted') === 'true' || !isDeleted(id));
+      if (path === '/managed/users') return [200, staff.filter((x) => managed(x.id))];
+      if (path === '/managed/attendance-records') return [200, within(allRecords(), 'target_date').filter((x) => managed(x.user.id)).map(totals)];
+      if (path === '/managed/attendance-correction-requests') {
+        const statuses = q.getAll('statuses');
+        return [200, within(allRequests(), 'target_date').filter((x) => managed(x.user.id) && (statuses.length ? statuses.includes(x.status) : x.status !== 'WITHDRAWN'))];
+      }
+    }
+    const dm = path.match(/^\/attendance-correction-requests\/(\d+)\/(approve|reject|shift-comparison)$/);
+    const decided = dm && allRequests().find((x) => x.id === Number(dm[1]));
+    if (decided && dm[2] === 'shift-comparison') return [200, compare(decided)];
+    if (decided && method === 'POST') {
+      if (decided.status !== 'PENDING') return [409, { code: 'NOT_PENDING', message: '' }];
+      if (dm[2] === 'reject') { Object.assign(decided, { status: 'REJECTED', rejection_reason: JSON.parse(body).rejection_reason }); return [204]; }
+      let rec = allRecords().find((x) => x.user.id === decided.user.id && x.target_date === decided.target_date);
+      if (!rec) { rec = { id: nextId++, user: decided.user, target_date: decided.target_date, punches: [] }; (decided.user.id === user.id ? records : otherRecords).push(rec); }
+      (histories[rec.id] ??= []).push({ id: nextId++, attendance_record: rec.id, target_user: decided.user, corrector: user, corrected_at: jp(new Date()),
+        correction_reason: decided.request_reason, request: decided.id, replaced_punches: rec.punches });
+      rec.punches = decided.corrected_punches; Object.assign(decided, { status: 'APPROVED', attendance_record: rec.id }); return [204];
+    }
+    const mr = path.match(/^\/attendance-correction-requests\/(\d+)$/);
+    const mine = mr && managedRequests.find((x) => x.id === Number(mr[1]));
+    if (method === 'GET' && mine) return [200, mine];
     const rec = path.match(/^\/attendance-records\/(\d+)$/);
     const record = rec && records.find((x) => x.id === Number(rec[1]));
     if (method === 'GET' && record) return [200, totals(record)];

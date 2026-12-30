@@ -1,37 +1,20 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { AccountMenu, type Account } from './account-menu';
+import { EmployeeRequestLinks } from './employee-request-links';
 import {
   allowedViews,
   HOMES,
-  MENU_PATH,
   MENUS,
   NOTIFICATIONS,
   SCREENS,
   VIEW_LABELS,
-  type CurrentUser,
   type MenuItem,
   type Screen,
 } from './navigation';
+import { usePopup } from './use-popup';
 
 function MenuEntry({ item, active }: { item: MenuItem; active: boolean }) {
-  const [open, setOpen] = useState(false);
-  const container = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const closeOnOutside = (event: PointerEvent) => {
-      if (!container.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('pointerdown', closeOnOutside);
-    document.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('pointerdown', closeOnOutside);
-      document.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [open]);
-
+  const { open, setOpen, container } = usePopup();
   const className = active ? 'nav-link active' : 'nav-link';
   const content = (
     <>
@@ -42,11 +25,11 @@ function MenuEntry({ item, active }: { item: MenuItem; active: boolean }) {
     </>
   );
 
-  if (item.paths.length === 1) {
+  if (item.path !== null) {
     return (
       <a
         className={className}
-        href={`#${item.paths[0]}`}
+        href={`#${item.path}`}
         aria-current={active ? 'page' : undefined}
       >
         {content}
@@ -65,11 +48,7 @@ function MenuEntry({ item, active }: { item: MenuItem; active: boolean }) {
       </button>
       {open && (
         <div className="nav-dropdown-menu">
-          {item.paths.map((path) => (
-            <a key={path} href={`#${path}`} onClick={() => setOpen(false)}>
-              {SCREENS[path]?.title}
-            </a>
-          ))}
+          <EmployeeRequestLinks onSelect={() => setOpen(false)} />
         </div>
       )}
     </div>
@@ -77,7 +56,7 @@ function MenuEntry({ item, active }: { item: MenuItem; active: boolean }) {
 }
 
 interface ShellProps {
-  user: CurrentUser;
+  user: Account;
   screen: Screen;
   /** 選択中として表示するメニュー。 */
   section: string;
@@ -100,18 +79,7 @@ export function Shell({ user, screen, section, children }: ShellProps) {
         >
           通知
         </a>
-        {screen.view === 'employee' ? (
-          <a
-            className="profile-chip"
-            href={`#${MENU_PATH}`}
-            aria-label={`${user.name}のメニュー`}
-            aria-current={screen === SCREENS[MENU_PATH] ? 'page' : undefined}
-          >
-            {user.name}
-          </a>
-        ) : (
-          <span className="profile-chip">{user.name}</span>
-        )}
+        <AccountMenu user={user} view={screen.view} />
         {views.length > 1 && (
           <nav className="view-switch" aria-label="表示する画面">
             {views.map((view) => (

@@ -10,6 +10,13 @@ export interface RequestFilter {
   status: RequestStatus | '';
 }
 
+/** 条件の処理状態の選択肢。 */
+export const FILTER_STATUSES: readonly RequestStatus[] = [
+  'PENDING',
+  'APPROVED',
+  'REJECTED',
+];
+
 export const NO_FILTER: RequestFilter = { from: '', to: '', status: '' };
 
 /** 条件の誤りの説明を返す。誤りが無ければ null (UC-310 Alt-3、UC-318 Alt-3)。 */

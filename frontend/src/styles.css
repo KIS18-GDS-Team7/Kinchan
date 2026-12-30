@@ -157,6 +157,18 @@ button {
   color: #8e1f23;
   font-size: 14px;
 }
+.check-field {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.check-field input {
+  width: 20px;
+  height: 20px;
+}
 .definition-list {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);

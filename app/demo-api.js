@@ -1,0 +1,75 @@
+// 確認用ページだけで使う仮の API。データはメモリに持ち、読み込み直すと戻る。
+(() => {
+  const jp = (d) => new Date(d.getTime() + 9 * 3600e3).toISOString().slice(0, 19) + '+09:00';
+  const today = jp(new Date()).slice(0, 10);
+  const shiftDay = (n) => jp(new Date(Date.parse(today + 'T00:00:00+09:00') + n * 86400e3)).slice(0, 10);
+  const user = { id: 1, name: '開発用ユーザー' };
+  let status = 'OFF_DUTY', nextId = 100;
+  const records = [], shifts = [], requests = [], histories = {};
+  const at = (date, time) => date + 'T' + time + '+09:00';
+  const addShift = (date, start_time, end_time) => shifts.push({ id: nextId++, user, work_date: date, start_time, end_time,
+    status: 'PUBLISHED', deleted_at: null, is_worked: date < today, is_in_progress: false });
+  const addRecord = (date, punches) => {
+    const r = { id: nextId++, user, target_date: date, punches: punches.map(([type, punched_at]) => ({ type, punched_at })) };
+    records.push(r); return r;
+  };
+  const totals = (r) => {
+    const m = (p) => Math.floor(Date.parse(p.punched_at) / 60000);
+    let work = 0, rest = 0, prev = null;
+    for (const p of r.punches) {
+      if (prev) {
+        const span = m(p) - m(prev);
+        if (prev.type === 'CLOCK_IN' || prev.type === 'BREAK_END') work += span; else rest += span;
+      }
+      prev = p;
+    }
+    return { ...r, work_minutes: work, break_minutes: rest };
+  };
+  for (const n of [-1, -2, -5]) {
+    const d = shiftDay(n); addShift(d, '09:00', '18:00');
+    addRecord(d, [['CLOCK_IN', at(d, '08:58:12')], ['BREAK_START', at(d, '12:00:05')], ['BREAK_END', at(d, '13:00:20')], ['CLOCK_OUT', at(d, '18:03:41')]]);
+  }
+  const night = shiftDay(-8); addShift(night, '22:00', '06:00');
+  addRecord(night, [['CLOCK_IN', at(night, '21:57:30')], ['CLOCK_OUT', at(shiftDay(-7), '06:01:08')]]);
+  addShift(shiftDay(1), '09:00', '18:00');
+  const fixed = records[1];
+  requests.push({ id: 1, user, target_date: fixed.target_date, corrected_punches: fixed.punches, request_reason: '退勤の打刻を忘れたため',
+    submitted_at: at(shiftDay(-1), '09:10:00'), status: 'APPROVED', rejection_reason: '', attendance_record: fixed.id });
+  requests.push({ id: 2, user, target_date: records[2].target_date, corrected_punches: records[2].punches, request_reason: '仮の申請',
+    submitted_at: at(shiftDay(-1), '09:20:00'), status: 'PENDING', rejection_reason: '', attendance_record: null });
+  histories[fixed.id] = [{ id: 1, attendance_record: fixed.id, target_user: user, corrector: { id: 2, name: '仮の勤怠管理者' },
+    corrected_at: at(shiftDay(-1), '10:00:00'), correction_reason: '退勤の打刻を忘れたため', request: 1, replaced_punches: fixed.punches.slice(0, 3) }];
+  const allowed = { CLOCK_IN: ['OFF_DUTY', 'ON_DUTY'], CLOCK_OUT: ['ON_DUTY', 'OFF_DUTY'], BREAK_START: ['ON_DUTY', 'ON_BREAK'], BREAK_END: ['ON_BREAK', 'ON_DUTY'] };
+  function respond(method, url, body) {
+    const from = url.searchParams.get('period_start') ?? '', to = url.searchParams.get('period_end') ?? '9999';
+    const within = (rows, key) => rows.filter((r) => r[key] >= from && r[key] <= to);
+    const path = url.pathname.replace('/api/v1', '');
+    if (method === 'GET' && path === '/me/shifts') return [200, within(shifts, 'work_date')];
+    if (method === 'GET' && path === '/me/attendance-records') return [200, within(records, 'target_date').map(totals)];
+    if (method === 'GET' && path === '/me/attendance-correction-requests') return [200, within(requests, 'target_date')];
+    const h = path.match(/^\/attendance-records\/(\d+)\/correction-histories$/);
+    if (method === 'GET' && h) return [200, histories[h[1]] ?? []];
+    if (method === 'POST' && path === '/me/punches') {
+      const { type } = JSON.parse(body), [need, next] = allowed[type];
+      if (status !== need) return [409, { code: 'PUNCH_TYPE_NOT_ALLOWED', message: '' }];
+      const punched_at = jp(new Date());
+      let r = type === 'CLOCK_IN' ? records.find((x) => x.target_date === punched_at.slice(0, 10)) : records.find((x) => x.id === current);
+      if (!r) r = addRecord(punched_at.slice(0, 10), []);
+      current = r.id; r.punches.push({ type, punched_at }); status = next;
+      return [201, { type, punched_at, attendance_status: status }];
+    }
+    return [404, { code: 'NOT_FOUND', message: '' }];
+  }
+  let current = null;
+  const realFetch = window.fetch.bind(window);
+  window.fetch = async (input, init = {}) => {
+    const url = new URL(typeof input === 'string' ? input : input.url ?? input, location.origin);
+    if (!url.pathname.startsWith('/api/v1/')) return realFetch(input, init);
+    const [code, data] = respond(init.method ?? 'GET', url, init.body);
+    return new Response(JSON.stringify(data), { status: code, headers: { 'content-type': 'application/json' } });
+  };
+  const note = document.createElement('p');
+  note.textContent = '確認用のページです。データはすべて仮のもので、保存されません。';
+  note.style.cssText = 'margin:0;padding:8px 16px;background:#fdebd3;color:#8a4a06;font-size:13px;text-align:center';
+  document.body.prepend(note);
+})();

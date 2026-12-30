@@ -1,7 +1,6 @@
-import { useEffect, useState, type SubmitEvent } from 'react';
+import { useEffect, useState } from 'react';
 import type {
   AttendanceCorrectionRequest,
-  AttendanceCorrectionRequestStatus,
   OrganizationUnit,
 } from './api/generated/model';
 import { REQUEST_STATUS_LABELS, type LoadResult } from './attendance';
@@ -9,84 +8,13 @@ import { formatDateTime, formatDateWithWeekday } from './calendar';
 import {
   fetchRequestDetail,
   fetchRequests,
-  filterError,
   withdrawRequest,
   type RequestDetail,
-  type RequestFilter,
 } from './correction-list';
-import { Dialog } from './dialog';
+import { FilterForm } from './filter-form';
 import { PunchList } from './punch-list';
-
-const NO_FILTER: RequestFilter = { from: '', to: '', status: '' };
-const FILTER_STATUSES: AttendanceCorrectionRequestStatus[] = [
-  'PENDING',
-  'APPROVED',
-  'REJECTED',
-];
-
-function FilterForm({
-  onSubmit,
-}: {
-  onSubmit: (filter: RequestFilter) => void;
-}) {
-  const [filter, setFilter] = useState(NO_FILTER);
-  const [error, setError] = useState<string | null>(null);
-
-  function handleSubmit(event: SubmitEvent) {
-    event.preventDefault();
-    const nextError = filterError(filter);
-    setError(nextError);
-    if (!nextError) onSubmit({ ...filter });
-  }
-
-  return (
-    <form className="card period-form" noValidate onSubmit={handleSubmit}>
-      <label className="field">
-        開始日
-        <input
-          type="date"
-          value={filter.from}
-          onChange={(event) =>
-            setFilter({ ...filter, from: event.target.value })
-          }
-        />
-      </label>
-      <label className="field">
-        終了日
-        <input
-          type="date"
-          value={filter.to}
-          onChange={(event) => setFilter({ ...filter, to: event.target.value })}
-        />
-      </label>
-      <label className="field">
-        処理状態
-        <select
-          value={filter.status}
-          onChange={(event) =>
-            setFilter({
-              ...filter,
-              status: event.target.value as RequestFilter['status'],
-            })
-          }
-        >
-          <option value="">すべて</option>
-          {FILTER_STATUSES.map((status) => (
-            <option key={status} value={status}>
-              {REQUEST_STATUS_LABELS[status]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <button type="submit" className="btn btn-primary">
-        表示する
-      </button>
-      <p className="form-error" role="alert">
-        {error}
-      </p>
-    </form>
-  );
-}
+import { RequestDialog } from './request-dialog';
+import { NO_FILTER, type RequestFilter } from './request-filter';
 
 function RequestList({
   requests,
@@ -185,8 +113,8 @@ function RequestSummary({
   );
 }
 
-function RequestDialog({
-  selected,
+function CorrectionDialog({
+  selected: { id, target_date: date },
   organizationUnit,
   onClose,
   onFinish,
@@ -194,14 +122,9 @@ function RequestDialog({
   selected: AttendanceCorrectionRequest;
   organizationUnit: OrganizationUnit;
   onClose: () => void;
-  /** 一覧を取得し直す。message は一覧に表示する結果。 */
   onFinish: (message: string | null) => void;
 }) {
-  const { id, target_date: date } = selected;
   const [detail, setDetail] = useState<LoadResult<RequestDetail> | null>(null);
-  const [withdrawing, setWithdrawing] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -213,95 +136,32 @@ function RequestDialog({
     };
   }, [id, date]);
 
-  async function withdraw() {
-    setBusy(true);
-    setError(null);
-    const outcome = await withdrawRequest(id);
-    setBusy(false);
-    if (outcome.kind === 'failed') setError(outcome.message);
-    else {
-      onFinish(
-        outcome.kind === 'withdrawn' ? '取り下げました。' : outcome.message,
-      );
-    }
-  }
-
-  if (withdrawing && detail?.kind === 'loaded') {
-    // 失敗の後は取り下げ済みの場合があるため、キャンセルの完了を表示しない
-    const cancel = () => {
-      if (!busy) onFinish(error ? null : '取り下げをキャンセルしました。');
-    };
-    return (
-      <Dialog
-        key="withdraw"
-        title="勤怠修正申請の取り下げ確認"
-        onClose={cancel}
-      >
-        <RequestSummary
-          detail={detail.value}
-          organizationUnit={organizationUnit}
-        />
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-        <div className="dialog-actions">
-          <button
-            type="button"
-            className="btn"
-            disabled={busy}
-            onClick={cancel}
-          >
-            キャンセル
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={busy}
-            onClick={() => void withdraw()}
-          >
-            取り下げる
-          </button>
-        </div>
-      </Dialog>
-    );
-  }
   return (
-    <Dialog key="detail" title="勤怠修正申請の詳細" onClose={onClose}>
-      {detail === null && <p>読み込み中です。</p>}
-      {detail?.kind === 'failed' && <p>{detail.message}</p>}
-      {detail?.kind === 'loaded' && (
-        <RequestSummary
-          detail={detail.value}
-          organizationUnit={organizationUnit}
-        />
-      )}
-      <div className="dialog-actions">
-        <button type="button" className="btn" onClick={onClose}>
-          閉じる
-        </button>
-        {detail?.kind === 'loaded' &&
-          detail.value.request.status === 'PENDING' && (
-            <>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => setWithdrawing(true)}
-              >
-                取り下げる
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => {
-                  window.location.hash = `/emp/correction?date=${date}&request=${id}`;
-                }}
-              >
-                申請を変更する
-              </button>
-            </>
-          )}
-      </div>
-    </Dialog>
+    <RequestDialog
+      label="勤怠修正申請"
+      detail={
+        detail?.kind === 'loaded'
+          ? {
+              kind: 'loaded',
+              value: {
+                status: detail.value.request.status,
+                summary: (
+                  <RequestSummary
+                    detail={detail.value}
+                    organizationUnit={organizationUnit}
+                  />
+                ),
+              },
+            }
+          : detail
+      }
+      withdraw={() => withdrawRequest(id)}
+      onChange={() => {
+        window.location.hash = `/emp/correction?date=${date}&request=${id}`;
+      }}
+      onClose={onClose}
+      onFinish={onFinish}
+    />
   );
 }
 
@@ -373,7 +233,7 @@ export function EmployeeCorrections({
         )}
       </div>
       {selected && (
-        <RequestDialog
+        <CorrectionDialog
           selected={selected}
           organizationUnit={organizationUnit}
           onClose={() => setSelected(null)}

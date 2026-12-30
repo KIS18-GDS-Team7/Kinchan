@@ -5,6 +5,7 @@ import { EmployeeAttendance } from './employee-attendance';
 import { EmployeeCorrection } from './employee-correction';
 import { EmployeeCorrections } from './employee-corrections';
 import { EmployeeHome } from './employee-home';
+import { EmployeeShiftChange } from './employee-shift-change';
 import { EmployeeShifts } from './employee-shifts';
 import { resolve, SCREENS, type CurrentUser } from './navigation';
 import { Shell } from './shell';
@@ -47,7 +48,11 @@ function App() {
   );
   // 勤怠修正申請画面での結果を、移動先の一覧に表示するため、画面の外で持つ
   const [correctionNotice, setCorrectionNotice] = useState<string | null>(null);
-  if (correctionNotice !== null && screen?.section !== 'requests') {
+  if (
+    correctionNotice !== null &&
+    screen !== SCREENS['/emp/correction'] &&
+    screen !== SCREENS['/emp/corrections']
+  ) {
     setCorrectionNotice(null);
   }
 
@@ -63,6 +68,7 @@ function App() {
       </main>
     );
   }
+  const params = new URLSearchParams(path.split('?')[1]);
   let content = <p className="card">この画面は未実装です。</p>;
   if (screen === SCREENS['/emp/home']) {
     content = (
@@ -86,7 +92,6 @@ function App() {
       />
     );
   } else if (screen === SCREENS['/emp/correction']) {
-    const params = new URLSearchParams(path.split('?')[1]);
     const date = params.get('date') ?? '';
     const requestId = params.get('request');
     content = (
@@ -107,6 +112,15 @@ function App() {
         organizationUnit={currentUser.organization_unit}
         notice={correctionNotice}
         onNoticeChange={setCorrectionNotice}
+      />
+    );
+  } else if (screen === SCREENS['/emp/shift-change']) {
+    const shiftId = params.get('shift');
+    content = (
+      <EmployeeShiftChange
+        user={currentUser}
+        organizationUnit={currentUser.organization_unit}
+        shiftId={shiftId === null ? null : Number(shiftId)}
       />
     );
   }

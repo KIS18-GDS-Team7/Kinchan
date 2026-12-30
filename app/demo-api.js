@@ -37,6 +37,9 @@
     submitted_at: at(shiftDay(-1), '09:10:00'), status: 'APPROVED', rejection_reason: '', attendance_record: fixed.id });
   requests.push({ id: 2, user, target_date: records[2].target_date, corrected_punches: records[2].punches, request_reason: '仮の申請',
     submitted_at: at(shiftDay(-1), '09:20:00'), status: 'PENDING', rejection_reason: '', attendance_record: null });
+  requests.push({ id: 3, user, target_date: records[3].target_date, corrected_punches: [
+    { type: 'CLOCK_IN', punched_at: at(night, '21:30:00') }, { type: 'CLOCK_OUT', punched_at: at(shiftDay(-7), '07:00:00') }],
+    request_reason: '仮の申請', submitted_at: at(shiftDay(-6), '09:00:00'), status: 'REJECTED', rejection_reason: '仮の却下理由', attendance_record: null });
   histories[fixed.id] = [{ id: 1, attendance_record: fixed.id, target_user: user, corrector: { id: 2, name: '仮の勤怠管理者' },
     corrected_at: at(shiftDay(-1), '10:00:00'), correction_reason: '退勤の打刻を忘れたため', request: 1, replaced_punches: fixed.punches.slice(0, 3) }];
   const allowed = { CLOCK_IN: ['OFF_DUTY', 'ON_DUTY'], CLOCK_OUT: ['ON_DUTY', 'OFF_DUTY'], BREAK_START: ['ON_DUTY', 'ON_BREAK'], BREAK_END: ['ON_BREAK', 'ON_DUTY'] };
@@ -67,6 +70,14 @@
       current = r.id; r.punches.push({ type, punched_at }); status = next;
       return [201, { type, punched_at, attendance_status: status }];
     }
+    const m = path.match(/^\/attendance-correction-requests\/(\d+)(\/withdraw)?$/);
+    const found = m && requests.find((x) => x.id === Number(m[1]));
+    if (found) {
+      if (method === 'GET' && !m[2]) return [200, found];
+      if (found.status !== 'PENDING') return [409, { code: 'NOT_PENDING', message: '' }];
+      if (method === 'PUT' && !m[2]) { Object.assign(found, JSON.parse(body), { submitted_at: jp(new Date()) }); return [204]; }
+      if (method === 'POST' && m[2]) { found.status = 'WITHDRAWN'; return [204]; }
+    }
     return [404, { code: 'NOT_FOUND', message: '' }];
   }
   let current = null;
@@ -75,7 +86,7 @@
     const url = new URL(typeof input === 'string' ? input : input.url ?? input, location.origin);
     if (!url.pathname.startsWith('/api/v1/')) return realFetch(input, init);
     const [code, data] = respond(init.method ?? 'GET', url, init.body);
-    return new Response(JSON.stringify(data), { status: code, headers: { 'content-type': 'application/json' } });
+    return new Response(code === 204 ? null : JSON.stringify(data), { status: code, headers: { 'content-type': 'application/json' } });
   };
   const note = document.createElement('p');
   note.textContent = '確認用のページです。データはすべて仮のもので、保存されません。';

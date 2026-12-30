@@ -1,13 +1,11 @@
 import { useState, type SubmitEvent } from 'react';
 import { REQUEST_STATUS_LABELS } from './attendance';
 import {
+  FILTER_STATUSES,
   filterError,
   NO_FILTER,
   type RequestFilter,
-  type RequestStatus,
 } from './request-filter';
-
-const FILTER_STATUSES: RequestStatus[] = ['PENDING', 'APPROVED', 'REJECTED'];
 
 /** 申請の一覧の条件 (期間、処理状態) を入力するフォーム。 */
 export function FilterForm({

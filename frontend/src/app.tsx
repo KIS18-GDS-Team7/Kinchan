@@ -8,6 +8,7 @@ import { EmployeeHome } from './employee-home';
 import { EmployeeShiftChange } from './employee-shift-change';
 import { EmployeeShiftPreferences } from './employee-shift-preferences';
 import { EmployeeShifts } from './employee-shifts';
+import { ManagerCorrections } from './manager-corrections';
 import {
   NOTIFICATIONS,
   resolve,
@@ -149,6 +150,15 @@ function App() {
         key={path}
         user={currentUser}
         organizationUnit={currentUser.organization_unit}
+      />
+    );
+  } else if (screen === SCREENS['/mgr/corrections']) {
+    const requestId = params.get('request');
+    content = (
+      <ManagerCorrections
+        key={path}
+        userId={currentUser.id}
+        requestId={requestId === null ? null : Number(requestId)}
       />
     );
   }

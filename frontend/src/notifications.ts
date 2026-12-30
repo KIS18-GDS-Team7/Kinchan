@@ -113,7 +113,7 @@ async function resolveTarget(
       if (request.status !== 200) return null;
       return request.data.user.id === userId
         ? { type, id, date: request.data.target_date }
-        : { type: 'MANAGED', path: '/mgr/corrections' };
+        : { type: 'MANAGED', path: `/mgr/corrections?request=${id}` };
     }
     case 'SHIFT_RESCHEDULE_REQUEST': {
       // 申請は従業員を持たないので、対象のシフトの従業員で見分ける

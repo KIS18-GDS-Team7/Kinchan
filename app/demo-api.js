@@ -178,6 +178,16 @@
         return [200, within(allRequests(), 'target_date').filter((x) => managed(x.user.id) && (statuses.length ? statuses.includes(x.status) : x.status !== 'WITHDRAWN'))];
       }
     }
+    const pm = path.match(/^\/managed\/users\/(\d+)\/attendance-records\/(\d{4}-\d\d-\d\d)$/);
+    const who = pm && staff.find((x) => x.id === Number(pm[1]));
+    if (who && method === 'PUT') {
+      const input = JSON.parse(body), person = { id: who.id, name: who.name };
+      let rec = allRecords().find((x) => x.user.id === who.id && x.target_date === pm[2]);
+      if (!rec) { rec = { id: nextId++, user: person, target_date: pm[2], punches: [] }; (who.id === user.id ? records : otherRecords).push(rec); }
+      (histories[rec.id] ??= []).unshift({ id: nextId++, attendance_record: rec.id, target_user: person, corrector: user, corrected_at: jp(new Date()),
+        correction_reason: input.correction_reason, request: null, replaced_punches: rec.punches });
+      rec.punches = input.punches; return [204];
+    }
     const dm = path.match(/^\/attendance-correction-requests\/(\d+)\/(approve|reject|shift-comparison)$/);
     const decided = dm && allRequests().find((x) => x.id === Number(dm[1]));
     if (decided && dm[2] === 'shift-comparison') return [200, compare(decided)];

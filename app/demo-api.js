@@ -106,6 +106,12 @@
   const range = (d, a, b) => [Date.parse(at(d, a + ':00')), Date.parse(at(d, b + ':00')) + (b < a ? 86400e3 : 0)];
   const overlapsOf = (x) => { const [a, b] = range(x.new_work_date, x.new_start_time, x.new_end_time);
     return allShifts().filter((y) => { const [c, d] = range(y.work_date, y.start_time, y.end_time); return y.id !== x.shift && y.user.id === ownerOf(x) && !y.deleted_at && a < d && c < b; }); };
+  // 仮の従業員B の希望は他のシフトと重複し、仮の従業員C は削除済み
+  const c4 = { id: 4, name: '仮の従業員C' };
+  hopes.push(hope(931, hopeDay(1), '10:00', '19:00', 'PENDING', { user: others[0] }), hope(932, shiftDay(1), '20:00', '23:00', 'PENDING', { user: others[1] }),
+    hope(933, hopeDay(2), '09:00', '18:00', 'PENDING', { user: c4 }), hope(934, hopeDay(3), '09:00', '18:00', 'REJECTED', { user: others[0], rejection_reason: '仮の却下理由' }));
+  otherShifts.push({ id: 911, user: others[0], work_date: shiftDay(1), start_time: '06:00', end_time: '09:00', status: 'DRAFT', deleted_at: null, is_worked: false, is_in_progress: false });
+  const managedPeriods = () => [...periods, ...periods.map((x) => ({ ...x, id: x.id + 10, organization_unit: units[1] }))];
   const allRequests = () => [...requests, ...managedRequests];
   const allRecords = () => [...records, ...otherRecords];
   const unitOf = (id) => staff.find((x) => x.id === id).organization_unit.id;
@@ -125,6 +131,7 @@
     ['公開済みのシフトが変更されました。', -1, '14:00:00', 'SHIFT', deleted.id],
     ['仮の従業員Aさんが勤怠修正申請を送信しました。', -1, '13:00:00', 'ATTENDANCE_CORRECTION_REQUEST', managedRequest.id],
     ['仮の従業員Aさんがシフト日時変更申請を送信しました。', -1, '12:00:00', 'SHIFT_RESCHEDULE_REQUEST', 921],
+    ['仮の従業員Aさんがシフト希望を送信しました。', -1, '11:00:00', 'SHIFT_PREFERENCE', 931],
     ['勤怠記録が修正されました。', -1, '10:00:00', 'ATTENDANCE_RECORD', fixed.id],
     ['勤怠修正申請が却下されました。理由：仮の却下理由', -5, '09:00:00', 'ATTENDANCE_CORRECTION_REQUEST', 3],
     ['公開済みのシフトが変更されました。', -6, '09:00:00', 'SHIFT', 99999],
@@ -137,7 +144,7 @@
     const path = url.pathname.replace('/api/v1', '');
     if (method === 'GET' && path === '/me/shifts') return [200, within(shifts, 'work_date')];
     if (method === 'GET' && path === '/me/organization-unit/shift-preference-periods') return [200, periods];
-    if (method === 'GET' && path === '/me/organization-unit/shifts') return [200, within(allShifts().filter((x) => !x.deleted_at), 'work_date')];
+    if (method === 'GET' && path === '/me/organization-unit/shifts') return [200, within(allShifts().filter((x) => !x.deleted_at && x.status === 'PUBLISHED'), 'work_date')];
     if (method === 'GET' && path === '/me/shift-reschedule-requests') {
       const statuses = url.searchParams.getAll('statuses');
       return [200, changes.filter((x) => ownerOf(x) === user.id && beforeDay(x) >= from && beforeDay(x) <= to && (!statuses.length || statuses.includes(x.status)))];
@@ -156,6 +163,12 @@
       const managed = (id) => (!ids.length || ids.includes(id)) && (!one || unitOf(id) === one) && (q.get('include_deleted') === 'true' || !isDeleted(id));
       if (path === '/managed/users') return [200, staff.filter((x) => managed(x.id))];
       if (path === '/managed/attendance-records') return [200, within(allRecords(), 'target_date').filter((x) => managed(x.user.id)).map(totals)];
+      if (path === '/managed/shift-preference-periods') return [200, managedPeriods().filter((x) => !one || x.organization_unit.id === one)];
+      if (path === '/managed/shifts') return [200, within(allShifts(), 'work_date').filter((x) => !x.deleted_at && managed(x.user.id))];
+      if (path === '/managed/shift-preferences') {
+        const statuses = q.getAll('statuses');
+        return [200, within(hopes, 'preferred_date').filter((x) => x.status !== 'DRAFT' && managed(x.user.id) && (statuses.length ? statuses.includes(x.status) : x.status !== 'WITHDRAWN'))];
+      }
       if (path === '/managed/shift-reschedule-requests') {
         const statuses = q.getAll('statuses');
         return [200, changes.filter((x) => managed(ownerOf(x)) && beforeDay(x) >= from && beforeDay(x) <= to && (statuses.length ? statuses.includes(x.status) : x.status !== 'WITHDRAWN'))];
@@ -183,10 +196,10 @@
     const rec = path.match(/^\/attendance-records\/(\d+)$/);
     const record = rec && records.find((x) => x.id === Number(rec[1]));
     if (method === 'GET' && record) return [200, totals(record)];
-    if (method === 'GET' && path === '/me/shift-preferences') return [200, within(hopes, 'preferred_date')];
+    if (method === 'GET' && path === '/me/shift-preferences') return [200, within(hopes.filter((x) => x.user.id === user.id), 'preferred_date')];
     if (method === 'POST' && path === '/me/shift-preferences') {
       const input = JSON.parse(body);
-      const active = (d) => hopes.find((x) => x.preferred_date === d && x.status !== 'WITHDRAWN');
+      const active = (d) => hopes.find((x) => x.user.id === user.id && x.preferred_date === d && x.status !== 'WITHDRAWN');
       const fixedStatuses = ['APPROVED', 'REJECTED', ...(input.status === 'DRAFT' ? ['PENDING'] : [])];
       if (!periods.find((p) => p.id === input.shift_preference_period)?.is_accepting) return [409, { code: 'OUTSIDE_ACCEPTANCE_PERIOD', message: '' }];
       if (input.shift_preferences.some((x) => fixedStatuses.includes(active(x.preferred_date)?.status))) return [409, { code: 'SHIFT_PREFERENCE_NOT_EDITABLE', message: '' }];
@@ -196,6 +209,19 @@
         Object.assign(h, x, { status: input.status, submitted_at: input.status === 'DRAFT' ? null : jp(new Date()) });
       }
       return [204];
+    }
+    const hm = path.match(/^\/shift-preferences\/(\d+)\/(approve|reject)$/);
+    const asked = hm && hopes.find((x) => x.id === Number(hm[1]));
+    if (asked && method === 'POST') {
+      const no = (code) => [409, { code, message: '' }];
+      if (asked.status !== 'PENDING') return no('NOT_PENDING');
+      if (hm[2] === 'reject') { Object.assign(asked, { status: 'REJECTED', rejection_reason: JSON.parse(body).rejection_reason }); return [204]; }
+      if (isDeleted(asked.user.id)) return no('USER_DELETED');
+      if (asked.preferred_date < today) return no('WORK_DATE_IN_PAST');
+      const [a, b] = range(asked.preferred_date, asked.preferred_start_time, asked.preferred_end_time);
+      if (allShifts().some((y) => { const [c, d] = range(y.work_date, y.start_time, y.end_time); return y.user.id === asked.user.id && !y.deleted_at && a < d && c < b; })) return no('SHIFT_OVERLAPPING');
+      const made = { id: nextId++, user: asked.user, work_date: asked.preferred_date, start_time: asked.preferred_start_time, end_time: asked.preferred_end_time, status: 'PUBLISHED', deleted_at: null, is_worked: false, is_in_progress: false };
+      (asked.user.id === user.id ? shifts : otherShifts).push(made); Object.assign(asked, { status: 'APPROVED', shift: made.id }); return [204];
     }
     const w = path.match(/^\/shift-preferences\/(\d+)(\/withdraw)?$/);
     const wish = w && hopes.find((x) => x.id === Number(w[1]));

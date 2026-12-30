@@ -2,8 +2,14 @@ import {
   createAttendanceCorrectionRequest,
   listMyAttendanceCorrectionRequests,
   listMyAttendanceRecords,
+  updateAttendanceCorrectionRequest,
 } from './api/generated/kinchan';
-import type { ErrorResponse, Punch, PunchType } from './api/generated/model';
+import type {
+  AttendanceCorrectionRequest,
+  ErrorResponse,
+  Punch,
+  PunchType,
+} from './api/generated/model';
 import { canRequestCorrection, type LoadResult } from './attendance';
 import { formatDateTime, isValidDate, monthsInPeriod } from './calendar';
 
@@ -13,24 +19,27 @@ export interface PunchInput {
   at: string;
 }
 
-/** 対象日の現在の打刻と、「未処理」の勤怠修正申請の有無。 */
+/** 対象日の現在の打刻と、「未処理」の勤怠修正申請。 */
 export interface CorrectionTarget {
   punches: Punch[];
-  hasPendingRequest: boolean;
+  /** 無ければ null。 */
+  pendingRequest: AttendanceCorrectionRequest | null;
 }
 
 export type SubmitOutcome =
   | { kind: 'submitted' }
-  /** 入力に誤りがある。入力に戻る (UC-306 Alt-4)。 */
+  /** 入力に誤りがある。入力に戻る (UC-306 Alt-4・Alt-6)。 */
   | { kind: 'invalid'; message: string }
-  /** この対象日には送信できない (UC-306 Alt-2・Alt-3)。 */
+  /** 送信または変更できない (UC-306 Alt-2・Alt-3・Alt-5・Alt-7)。 */
   | { kind: 'rejected'; message: string }
-  /** 保存に失敗した。入力を保持して確認に戻る (UC-306 Ex-2)。 */
+  /** 保存に失敗した。入力を保持して確認に戻る (UC-306 Ex-2・Ex-3)。 */
   | { kind: 'failed'; message: string };
 
 const DEADLINE_MESSAGE =
-  '修正申請の期限を過ぎているため、勤怠修正を申請できません。';
+  '修正申請の期限を過ぎているため、勤怠修正申請を送信または変更できません。';
 const FUTURE_MESSAGE = '当日より後の日の勤怠修正は申請できません。';
+export const NOT_PENDING_MESSAGE =
+  '処理状態が「未処理」でないため、勤怠修正申請を変更できません。';
 export const PENDING_MESSAGE =
   '対象日に未処理の勤怠修正申請があります。勤怠修正申請一覧から変更できます。';
 
@@ -131,7 +140,7 @@ export function correctionError(
   return reason.trim() ? null : '申請理由を入力してください。';
 }
 
-/** 対象日の現在の打刻と、「未処理」の勤怠修正申請の有無を取得する。 */
+/** 対象日の現在の打刻と、「未処理」の勤怠修正申請を取得する。 */
 export async function fetchCorrectionTarget(
   date: string,
 ): Promise<LoadResult<CorrectionTarget>> {
@@ -146,7 +155,7 @@ export async function fetchCorrectionTarget(
         kind: 'loaded',
         value: {
           punches: records.data[0]?.punches ?? [],
-          hasPendingRequest: requests.data.length > 0,
+          pendingRequest: requests.data[0] ?? null,
         },
       };
     }
@@ -172,6 +181,13 @@ function failure(error: Partial<ErrorResponse>): SubmitOutcome {
       return { kind: 'rejected', message: DEADLINE_MESSAGE };
     case 'PENDING_REQUEST_EXISTS':
       return { kind: 'rejected', message: PENDING_MESSAGE };
+    case 'NOT_PENDING':
+      return { kind: 'rejected', message: NOT_PENDING_MESSAGE };
+    case 'NOT_FOUND':
+      return {
+        kind: 'rejected',
+        message: '変更する勤怠修正申請が見つかりません。',
+      };
     case 'ORGANIZATION_UNIT_NOT_SET':
       return {
         kind: 'rejected',
@@ -190,27 +206,34 @@ function failure(error: Partial<ErrorResponse>): SubmitOutcome {
   }
 }
 
-/** 勤怠修正申請を送信する。 */
+/** 勤怠修正申請を送信する。requestId を渡すと、その勤怠修正申請を変更する。 */
 export async function submitCorrection(
   date: string,
   inputs: PunchInput[],
   reason: string,
+  requestId: number | null,
 ): Promise<SubmitOutcome> {
+  const content = {
+    corrected_punches: inputs.map(toPunch),
+    request_reason: reason.trim(),
+  };
   try {
-    const response = await createAttendanceCorrectionRequest({
-      target_date: date,
-      corrected_punches: inputs.map(toPunch),
-      request_reason: reason.trim(),
-    });
-    return response.status === 201
+    const response =
+      requestId === null
+        ? await createAttendanceCorrectionRequest({
+            target_date: date,
+            ...content,
+          })
+        : await updateAttendanceCorrectionRequest(requestId, content);
+    return response.status === 201 || response.status === 204
       ? { kind: 'submitted' }
       : failure(response.data);
   } catch {
-    // 応答を受け取れなかっただけで、backend では登録済みの場合がある
+    // 応答を受け取れなかっただけで、backend では保存済みの場合がある
     return {
       kind: 'failed',
       message:
-        '通信に失敗し、送信の結果を受け取れませんでした。勤怠修正申請が登録されている場合があります。',
+        '通信に失敗し、送信の結果を受け取れませんでした。勤怠修正申請が登録または変更されている場合があります。',
     };
   }
 }

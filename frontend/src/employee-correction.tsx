@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
-import type { Punch, PunchType } from './api/generated/model';
+import type {
+  AttendanceCorrectionRequest,
+  Punch,
+  PunchType,
+} from './api/generated/model';
 import type { LoadResult } from './attendance';
 import { dateInJapan, formatDateWithWeekday } from './calendar';
 import {
   correctionError,
   fetchCorrectionTarget,
   nextPunchInput,
+  NOT_PENDING_MESSAGE,
   PENDING_MESSAGE,
   submitCorrection,
   targetDateError,
@@ -27,7 +32,7 @@ const PUNCH_TYPES: PunchType[] = [
   'CLOCK_OUT',
 ];
 
-/** 入力を続けられないときと、送信・キャンセルの完了に表示する。 */
+/** 送信または変更できないときに表示する。 */
 function Notice({ message }: { message: string }) {
   return (
     <section className="card">
@@ -124,24 +129,32 @@ function PunchRows({
 function CorrectionForm({
   date,
   punches,
-  onFinish,
+  request,
+  onComplete,
+  onReject,
 }: {
   date: string;
   punches: Punch[];
-  /** 送信・キャンセルの完了と、送信できない理由を渡す。入力は破棄する。 */
-  onFinish: (message: string) => void;
+  /** 変更する勤怠修正申請。新しく送信するときは null。 */
+  request: AttendanceCorrectionRequest | null;
+  /** 送信またはキャンセルの完了を渡す。 */
+  onComplete: (message: string) => void;
+  /** 送信または変更できない理由を渡す。入力は破棄する。 */
+  onReject: (message: string) => void;
 }) {
   const current = punches.map(toPunchInput);
   const [rows, setRows] = useState<Row[]>(() =>
-    current.map((input, key) => ({ ...input, key })),
+    (request?.corrected_punches.map(toPunchInput) ?? current).map(
+      (input, key) => ({ ...input, key }),
+    ),
   );
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useState(request?.request_reason ?? '');
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
 
-  const cancel = () => onFinish('勤怠修正申請をキャンセルしました。');
+  const cancel = () => onComplete('勤怠修正申請をキャンセルしました。');
 
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
@@ -154,14 +167,19 @@ function CorrectionForm({
   async function send() {
     setBusy(true);
     setSendError(null);
-    const outcome = await submitCorrection(date, rows, reason);
+    const outcome = await submitCorrection(
+      date,
+      rows,
+      reason,
+      request?.id ?? null,
+    );
     setBusy(false);
     switch (outcome.kind) {
       case 'submitted':
-        onFinish('勤怠修正申請を送信しました。');
+        onComplete('勤怠修正申請を送信しました。');
         break;
       case 'rejected':
-        onFinish(outcome.message);
+        onReject(outcome.message);
         break;
       case 'invalid':
         setConfirming(false);
@@ -266,13 +284,19 @@ function CorrectionForm({
 interface EmployeeCorrectionProps {
   /** 対象日。URL で指定されていなければ空。 */
   date: string;
+  /** 変更する勤怠修正申請の ID。新しく送信するときは null。 */
+  requestId: number | null;
   hasOrganizationUnit: boolean;
+  /** 送信またはキャンセルの完了を渡す。 */
+  onComplete: (message: string) => void;
 }
 
-/** 従業員の勤怠修正申請画面 (UC-306)。対象日ごとに描画し直す。 */
+/** 従業員の勤怠修正申請画面 (UC-306)。対象日と勤怠修正申請ごとに描画し直す。 */
 export function EmployeeCorrection({
   date,
+  requestId,
   hasOrganizationUnit,
+  onComplete,
 }: EmployeeCorrectionProps) {
   const [blocked] = useState(() =>
     hasOrganizationUnit
@@ -282,7 +306,7 @@ export function EmployeeCorrection({
   const [target, setTarget] = useState<LoadResult<CorrectionTarget> | null>(
     null,
   );
-  const [finished, setFinished] = useState<string | null>(null);
+  const [rejected, setRejected] = useState<string | null>(null);
 
   useEffect(() => {
     if (blocked) return;
@@ -295,18 +319,24 @@ export function EmployeeCorrection({
     };
   }, [blocked, date]);
 
-  const message = blocked ?? finished;
+  const message = blocked ?? rejected;
   if (message) return <Notice message={message} />;
   if (!target) return <p className="card">読み込み中です。</p>;
   if (target.kind === 'failed') return <Notice message={target.message} />;
-  if (target.value.hasPendingRequest) {
+  const { punches, pendingRequest } = target.value;
+  if (requestId === null && pendingRequest) {
     return <Notice message={PENDING_MESSAGE} />;
+  }
+  if (requestId !== null && pendingRequest?.id !== requestId) {
+    return <Notice message={NOT_PENDING_MESSAGE} />;
   }
   return (
     <CorrectionForm
       date={date}
-      punches={target.value.punches}
-      onFinish={setFinished}
+      punches={punches}
+      request={pendingRequest}
+      onComplete={onComplete}
+      onReject={setRejected}
     />
   );
 }

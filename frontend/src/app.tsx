@@ -11,6 +11,7 @@ import { EmployeeShifts } from './employee-shifts';
 import { attendanceOrigin } from './managed-attendance';
 import { ManagerAttendance } from './manager-attendance';
 import { ManagerCorrections } from './manager-corrections';
+import { ManagerHome } from './manager-home';
 import { ManagerPreferences } from './manager-preferences';
 import { ManagerShiftChanges } from './manager-shift-changes';
 import { ManagerShifts } from './manager-shifts';
@@ -202,6 +203,8 @@ function App() {
         }}
       />
     );
+  } else if (screen === SCREENS['/mgr/home']) {
+    content = <ManagerHome />;
   } else if (screen === SCREENS['/mgr/shifts']) {
     content = <ManagerShifts />;
   } else if (screen === SCREENS['/mgr/work']) {

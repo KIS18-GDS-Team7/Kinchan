@@ -5,6 +5,7 @@ import {
   formatDateTime,
   formatDateWithWeekday,
   initialDay,
+  isValidDate,
   monthGrid,
   monthPeriod,
   monthsInPeriod,
@@ -93,5 +94,17 @@ describe('monthPeriod', () => {
 describe('formatDateWithWeekday', () => {
   it('曜日を付ける', () => {
     expect(formatDateWithWeekday('2026-12-30')).toBe('2026/12/30（水）');
+  });
+});
+
+describe('isValidDate', () => {
+  it.each([
+    ['2028-02-29', true],
+    ['2026-02-29', false],
+    ['2026-13-01', false],
+    ['2026-1-1', false],
+    ['', false],
+  ])('「%s」は %s', (value, expected) => {
+    expect(isValidDate(value)).toBe(expected);
   });
 });

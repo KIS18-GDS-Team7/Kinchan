@@ -17,6 +17,9 @@ import { ManagerShiftChanges } from './manager-shift-changes';
 import { ManagerShifts } from './manager-shifts';
 import { ManagerWork } from './manager-work';
 import { MasterUnits } from './master-units';
+import { MasterUser } from './master-user';
+import { MasterUserNew } from './master-user-new';
+import { MasterUsers } from './master-users';
 import {
   NOTIFICATIONS,
   resolve,
@@ -26,6 +29,7 @@ import {
 import { NotificationList } from './notification-list';
 import { Shell } from './shell';
 import './styles.css';
+import { INITIAL_SEARCH } from './users';
 import { initialWorkFilter } from './work';
 
 // 認証の方式と、ログインしているユーザーの取得は API の仕様で TBD。
@@ -72,18 +76,19 @@ function App() {
   ) {
     setCorrectionNotice(null);
   }
-  // 勤怠修正画面での結果を、移動先の画面に表示するため、画面の外で持つ
-  const [managerNotice, setManagerNotice] = useState<{
+  // 勤怠修正画面とユーザー登録画面での結果を、移動先の画面に表示するため、画面の外で持つ
+  const [moveNotice, setMoveNotice] = useState<{
     path: string;
     message: string;
   } | null>(null);
-  if (managerNotice && screen !== SCREENS[managerNotice.path]) {
-    setManagerNotice(null);
+  if (moveNotice && screen !== SCREENS[moveNotice.path]) {
+    setMoveNotice(null);
   }
-  // 勤怠修正画面から戻っても同じ条件で表示するため、画面の外で持つ
+  // 勤怠修正画面とユーザー詳細画面から戻っても同じ条件で表示するため、画面の外で持つ
   const [workFilter, setWorkFilter] = useState(() =>
     initialWorkFilter(new Date()),
   );
+  const [userSearch, setUserSearch] = useState(INITIAL_SEARCH);
 
   useEffect(() => {
     if (hash !== path) window.history.replaceState(null, '', `#${path}`);
@@ -181,7 +186,7 @@ function App() {
       <ManagerCorrections
         key={path}
         userId={currentUser.id}
-        initialNotice={managerNotice?.message ?? null}
+        initialNotice={moveNotice?.message ?? null}
         requestId={requestId === null ? null : Number(requestId)}
       />
     );
@@ -200,8 +205,40 @@ function App() {
           // 先に移動する。移動の前に渡すと、移動先以外の画面として消される
           const origin = `/mgr/${from}`;
           window.location.hash = origin;
-          setManagerNotice({ path: origin, message });
+          setMoveNotice({ path: origin, message });
         }}
+      />
+    );
+  } else if (screen === SCREENS['/adm/users']) {
+    content = (
+      <MasterUsers
+        search={userSearch}
+        notice={moveNotice?.message ?? null}
+        onSearchChange={setUserSearch}
+      />
+    );
+  } else if (screen === SCREENS['/adm/users-new']) {
+    content = (
+      <MasterUserNew
+        onRegistered={(id) => {
+          const destination = id === null ? '/adm/users' : '/adm/user';
+          window.location.hash =
+            id === null ? destination : `${destination}?id=${id}`;
+          setMoveNotice({
+            path: destination,
+            message: 'ユーザーを登録しました。',
+          });
+        }}
+      />
+    );
+  } else if (screen === SCREENS['/adm/user']) {
+    const targetId = params.get('id');
+    content = (
+      <MasterUser
+        key={path}
+        userId={targetId === null ? null : Number(targetId)}
+        ownId={currentUser.id}
+        initialNotice={moveNotice?.message ?? null}
       />
     );
   } else if (screen === SCREENS['/adm/units']) {
@@ -215,7 +252,7 @@ function App() {
       <ManagerWork
         filter={workFilter}
         onFilterChange={setWorkFilter}
-        initialNotice={managerNotice?.message ?? null}
+        initialNotice={moveNotice?.message ?? null}
       />
     );
   } else if (screen === SCREENS['/mgr/hopes']) {

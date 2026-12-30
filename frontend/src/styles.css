@@ -236,6 +236,9 @@ button {
   font-weight: 700;
   white-space: nowrap;
 }
+.user-operations {
+  margin-top: 20px;
+}
 .row-actions-start {
   justify-content: flex-start;
 }

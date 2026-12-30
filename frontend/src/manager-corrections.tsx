@@ -1,7 +1,12 @@
 import type { AttendanceCorrectionRequest } from './api/generated/model';
 import { REQUEST_STATUS_LABELS } from './attendance';
 import { formatDateTime, formatDateWithWeekday } from './calendar';
-import { managedUserName, type ManagedDirectory } from './managed';
+import {
+  isDeletedUser,
+  managedUserName,
+  type ManagedDirectory,
+} from './managed';
+import { attendancePath } from './managed-attendance';
 import {
   approveCorrection,
   fetchManagedCorrection,
@@ -15,6 +20,7 @@ import {
   type RequestDescription,
   type RequestRow,
 } from './managed-requests';
+import { TargetPicker } from './manager-attendance';
 import { formatShiftTime } from './punch';
 import { PunchList } from './punch-list';
 
@@ -166,6 +172,21 @@ function row(
     id: request.id,
     name: managedUserName(request.user, users),
     subject: date,
+    actions: !isDeletedUser(request.user.id, users) && (
+      <button
+        type="button"
+        className="btn"
+        aria-label={`${request.user.name}の${date}の勤怠を修正する`}
+        onClick={() => {
+          window.location.hash = attendancePath(
+            request.user.id,
+            request.target_date,
+          );
+        }}
+      >
+        勤怠を修正する
+      </button>
+    ),
     content: (
       <dl className="definition-list">
         <dt>対象日</dt>
@@ -192,6 +213,7 @@ function row(
 export function ManagerCorrections(props: {
   userId: number;
   requestId: number | null;
+  initialNotice: string | null;
 }) {
   return (
     <ManagedRequests
@@ -201,6 +223,9 @@ export function ManagerCorrections(props: {
       fetchDetail={fetchManagedCorrection}
       approve={approveCorrection}
       reject={rejectCorrection}
+      toolbar={({ users }, setNotice) => (
+        <TargetPicker users={users} onCancel={setNotice} />
+      )}
       row={row}
       describe={describe}
     />

@@ -105,17 +105,19 @@ describe('punchesError', () => {
 
 describe('correctionError', () => {
   it('変更と申請理由があれば受け付ける', () => {
-    expect(correctionError(WORK, '打刻忘れ', DATE, [])).toBeNull();
+    expect(correctionError(WORK, '打刻忘れ', DATE, [], '申請理由')).toBeNull();
   });
 
   it('現在の打刻と同じ内容は誤りにする', () => {
-    expect(correctionError(WORK, '打刻忘れ', DATE, [...WORK])).toContain(
-      '同じ内容',
-    );
+    expect(
+      correctionError(WORK, '打刻忘れ', DATE, [...WORK], '申請理由'),
+    ).toContain('同じ内容');
   });
 
-  it('空白だけの申請理由は誤りにする', () => {
-    expect(correctionError(WORK, ' 　\n', DATE, [])).toContain('申請理由');
+  it('空白だけの理由は、渡した項目名で誤りにする', () => {
+    expect(correctionError(WORK, ' 　\n', DATE, [], '修正理由')).toContain(
+      '修正理由',
+    );
   });
 });
 

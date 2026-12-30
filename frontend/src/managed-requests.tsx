@@ -18,6 +18,8 @@ export interface RequestRow {
   /** 詳細のボタンの読み上げで、同じ従業員の申請を区別する文字列。 */
   subject: string;
   content: ReactNode;
+  /** 詳細のボタンに並べる操作。 */
+  actions?: ReactNode;
 }
 
 /** 詳細と、承認・却下の確認の表示。 */
@@ -44,6 +46,13 @@ interface ManagedRequestsProps<Item, Detail> {
   ) => Promise<LoadResult<Detail>>;
   approve: (id: number) => Promise<DecisionOutcome>;
   reject: (id: number, reason: string) => Promise<DecisionOutcome>;
+  /** 最初に表示する、他の画面での操作の結果。無ければ null。 */
+  initialNotice?: string | null;
+  /** 条件の上に表示する操作。setNotice は結果を表示する。 */
+  toolbar?: (
+    directory: ManagedDirectory,
+    setNotice: (message: string) => void,
+  ) => ReactNode;
   row: (item: Item, directory: ManagedDirectory) => RequestRow;
   describe: (detail: Detail, directory: ManagedDirectory) => RequestDescription;
 }
@@ -113,18 +122,21 @@ function RequestList({
   }
   return (
     <ul className="plain-list day-list">
-      {rows.map(({ id, name, subject, content }) => (
+      {rows.map(({ id, name, subject, content, actions }) => (
         <li key={id} className="card">
           <div className="day-head">
             <h2>{name}</h2>
-            <button
-              type="button"
-              className="btn"
-              aria-label={`${name}の${subject}の${label}の詳細`}
-              onClick={() => onSelect(id)}
-            >
-              詳細
-            </button>
+            <div className="row-actions">
+              {actions}
+              <button
+                type="button"
+                className="btn"
+                aria-label={`${name}の${subject}の${label}の詳細`}
+                onClick={() => onSelect(id)}
+              >
+                詳細
+              </button>
+            </div>
           </div>
           {content}
         </li>
@@ -134,8 +146,16 @@ function RequestList({
 }
 
 function RequestScreen<Item, Detail>(props: ScreenProps<Item, Detail>) {
-  const { label, requestId, fetchList, row, directory } = props;
-  const [notice, setNotice] = useState<string | null>(null);
+  const {
+    label,
+    requestId,
+    initialNotice,
+    fetchList,
+    toolbar,
+    row,
+    directory,
+  } = props;
+  const [notice, setNotice] = useState(initialNotice ?? null);
   // 同じ条件でも取得し直せるように、指定するたびに新しいオブジェクトにする
   const [filter, setFilter] = useState(PENDING_FILTER);
   // 取得した条件も持ち、別の条件の結果を表示しないようにする
@@ -159,6 +179,7 @@ function RequestScreen<Item, Detail>(props: ScreenProps<Item, Detail>) {
   return (
     <div className="stack">
       <div role="status">{notice && <p className="card">{notice}</p>}</div>
+      {toolbar?.(directory, setNotice)}
       <ManagedFilterForm
         directory={directory}
         onSubmit={(next) => {

@@ -28,11 +28,11 @@ export interface CorrectionTarget {
 
 export type SubmitOutcome =
   | { kind: 'submitted' }
-  /** 入力に誤りがある。入力に戻る (UC-306 Alt-4・Alt-6)。 */
+  /** 入力に誤りがある。入力に戻る (UC-306 Alt-4・Alt-6、UC-210 Alt-3・Alt-4)。 */
   | { kind: 'invalid'; message: string }
   /** 送信または変更できない (UC-306 Alt-2・Alt-3・Alt-5・Alt-7)。 */
   | { kind: 'rejected'; message: string }
-  /** 保存に失敗した。入力を保持して確認に戻る (UC-306 Ex-2・Ex-3)。 */
+  /** 保存に失敗した。入力を保持して確認に戻る (UC-306 Ex-2・Ex-3、UC-210 Ex-2)。 */
   | { kind: 'failed'; message: string };
 
 const DEADLINE_MESSAGE =
@@ -126,6 +126,7 @@ export function correctionError(
   reason: string,
   date: string,
   current: PunchInput[],
+  reasonLabel: string,
 ): string | null {
   const error = punchesError(inputs, date);
   if (error) return error;
@@ -137,7 +138,7 @@ export function correctionError(
   ) {
     return '現在の打刻と同じ内容です。修正後の打刻を入力してください。';
   }
-  return reason.trim() ? null : '申請理由を入力してください。';
+  return reason.trim() ? null : `${reasonLabel}を入力してください。`;
 }
 
 /** 対象日の現在の打刻と、「未処理」の勤怠修正申請を取得する。 */

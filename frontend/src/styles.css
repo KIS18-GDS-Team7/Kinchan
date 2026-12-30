@@ -157,6 +157,12 @@ button {
   color: #8e1f23;
   font-size: 14px;
 }
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
 .check-field {
   display: flex;
   gap: 8px;
@@ -341,6 +347,16 @@ button {
 .overlap ul {
   margin: 8px 0 0;
   padding-left: 20px;
+}
+.overlap .definition-list {
+  margin-top: 8px;
+}
+/* 枠の内側は狭く、横に並べると打刻の時刻が途中で折り返す */
+@media (max-width: 600px) {
+  .overlap .definition-list {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 4px;
+  }
 }
 .definition-list + .dialog-actions,
 .overlap + .dialog-actions {

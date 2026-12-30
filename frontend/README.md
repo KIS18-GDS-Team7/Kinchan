@@ -48,6 +48,10 @@ npm ci
 | `src/preference-form.tsx`            | シフト希望の入力フォーム                                                 |
 | `src/shift-preference.ts`            | シフト希望の入力の検査と、API の呼び出し                                 |
 | `src/manager-corrections.tsx`        | 勤怠管理者の勤怠修正申請画面 (承認と却下を含む)                          |
+| `src/manager-attendance.tsx`         | 勤怠管理者の勤怠修正画面と、修正する従業員と対象日の指定                 |
+| `src/managed-attendance.ts`          | 管理先の従業員の勤怠記録の取得と修正                                     |
+| `src/correction-form.tsx`            | 勤怠修正申請と勤怠修正で共通の、修正後の打刻と理由の入力フォーム         |
+| `src/correction-histories.tsx`       | 勤怠記録の修正履歴の一覧                                                 |
 | `src/managed-corrections.ts`         | 管理先の従業員の勤怠修正申請の取得、承認、却下                           |
 | `src/manager-shift-changes.tsx`      | 勤怠管理者のシフト日時変更申請画面 (承認と却下を含む)                    |
 | `src/managed-shift-changes.ts`       | 管理先の従業員のシフト日時変更申請の取得、承認、却下                     |

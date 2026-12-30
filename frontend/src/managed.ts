@@ -70,7 +70,8 @@ export function managedUserName(
   return isDeletedUser(user.id, users) ? `${user.name}（削除済み）` : user.name;
 }
 
-function isDeletedUser(id: number, users: ManagedUser[]): boolean {
+/** 削除済みユーザーか。 */
+export function isDeletedUser(id: number, users: ManagedUser[]): boolean {
   return users.some((user) => user.id === id && user.deleted_at !== null);
 }
 

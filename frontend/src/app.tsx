@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { AttendanceStatus, OrganizationUnit } from './api/generated/model';
 import { EmployeeAttendance } from './employee-attendance';
+import { EmployeeCorrection } from './employee-correction';
 import { EmployeeHome } from './employee-home';
 import { resolve, SCREENS, type CurrentUser } from './navigation';
 import { Shell } from './shell';
@@ -65,6 +66,15 @@ function App() {
   } else if (screen === SCREENS['/emp/attendance']) {
     content = (
       <EmployeeAttendance
+        hasOrganizationUnit={currentUser.organization_unit !== null}
+      />
+    );
+  } else if (screen === SCREENS['/emp/correction']) {
+    const date = new URLSearchParams(path.split('?')[1]).get('date') ?? '';
+    content = (
+      <EmployeeCorrection
+        key={date}
+        date={date}
         hasOrganizationUnit={currentUser.organization_unit !== null}
       />
     );

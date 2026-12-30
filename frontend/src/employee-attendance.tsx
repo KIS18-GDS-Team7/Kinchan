@@ -1,11 +1,10 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
-import type { AttendanceCorrectionHistory, Punch } from './api/generated/model';
+import type { AttendanceCorrectionHistory } from './api/generated/model';
 import {
   canRequestCorrection,
   fetchAttendanceDays,
   fetchCorrectionHistories,
   formatMinutes,
-  formatPunchTime,
   periodError,
   REQUEST_STATUS_LABELS,
   type AttendanceDay,
@@ -19,24 +18,11 @@ import {
   type Period,
 } from './calendar';
 import { Dialog } from './dialog';
-import { formatShiftTime, PUNCH_LABELS } from './punch';
+import { formatShiftTime } from './punch';
+import { PunchList } from './punch-list';
 
 function openCorrection(date: string) {
   window.location.hash = `/emp/correction?date=${date}`;
-}
-
-function PunchList({ punches, date }: { punches: Punch[]; date: string }) {
-  if (punches.length === 0) return <>なし</>;
-  return (
-    <ul className="punch-list">
-      {punches.map((punch) => (
-        <li key={`${punch.punched_at}-${punch.type}`}>
-          <span>{PUNCH_LABELS[punch.type]}</span>
-          <span>{formatPunchTime(punch.punched_at, date)}</span>
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 function shiftsText(day: AttendanceDay): string {

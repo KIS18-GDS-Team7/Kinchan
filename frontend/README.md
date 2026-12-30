@@ -32,6 +32,9 @@ npm ci
 | `src/employee-home.tsx`       | 従業員のホーム画面 (打刻)                     |
 | `src/employee-attendance.tsx` | 従業員の勤怠記録画面                          |
 | `src/attendance.ts`           | 勤怠記録の API の呼び出しと、日ごとの組み立て |
+| `src/employee-correction.tsx` | 従業員の勤怠修正申請画面                      |
+| `src/correction.ts`           | 勤怠修正申請の入力の検査と、API の呼び出し    |
+| `src/punch-list.tsx`          | 共通の打刻の一覧                              |
 | `src/dialog.tsx`              | 共通のダイアログ                              |
 | `src/punch.ts`                | 打刻の規則と、打刻の API の呼び出し           |
 | `src/calendar.ts`             | DOM に依存しない日付計算                      |

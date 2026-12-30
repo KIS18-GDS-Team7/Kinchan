@@ -15,6 +15,13 @@ function parseDate(date: string): Date {
   return new Date(`${date}T00:00:00Z`);
 }
 
+/** 実在する日付の `YYYY-MM-DD` か。 */
+export function isValidDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = parseDate(value);
+  return !Number.isNaN(date.getTime()) && formatDate(date) === value;
+}
+
 function formatDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }

@@ -34,6 +34,8 @@ npm ci
 | `src/attendance.ts`                  | 勤怠記録の API の呼び出しと、日ごとの組み立て                            |
 | `src/employee-correction.tsx`        | 従業員の勤怠修正申請画面                                                 |
 | `src/correction.ts`                  | 勤怠修正申請の入力の検査と、API の呼び出し                               |
+| `src/employee-requests.tsx`          | 従業員の申請画面                                                         |
+| `src/employee-summary.ts`            | 自分の未処理の申請の件数の取得                                           |
 | `src/employee-corrections.tsx`       | 従業員の勤怠修正申請一覧画面 (取り下げを含む)                            |
 | `src/correction-list.ts`             | 勤怠修正申請の一覧・詳細・取り下げの API の呼び出し                      |
 | `src/employee-shifts.tsx`            | 従業員のシフト画面                                                       |

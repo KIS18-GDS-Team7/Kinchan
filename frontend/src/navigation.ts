@@ -37,6 +37,7 @@ export const SCREENS: Readonly<Record<string, Screen>> = {
     section: 'attendance',
   },
   '/emp/shifts': { view: 'employee', title: 'シフト', section: 'shifts' },
+  '/emp/requests': { view: 'employee', title: '申請', section: 'requests' },
   '/emp/corrections': {
     view: 'employee',
     title: '勤怠修正申請一覧',
@@ -141,7 +142,12 @@ export const MENUS: Readonly<Record<View, MenuItem[]>> = {
       section: 'requests',
       label: '申請',
       icon: '✓',
-      paths: ['/emp/corrections', '/emp/hopes', '/emp/shift-change'],
+      paths: [
+        '/emp/requests',
+        '/emp/corrections',
+        '/emp/hopes',
+        '/emp/shift-change',
+      ],
     },
   ],
   attendanceManager: [

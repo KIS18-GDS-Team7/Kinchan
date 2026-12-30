@@ -50,6 +50,9 @@ npm ci
 | `src/manager-corrections.tsx`        | 勤怠管理者の勤怠修正申請画面 (承認と却下を含む)                          |
 | `src/manager-attendance.tsx`         | 勤怠管理者の勤怠修正画面と、修正する従業員と対象日の指定                 |
 | `src/managed-attendance.ts`          | 管理先の従業員の勤怠記録の取得と修正                                     |
+| `src/manager-work.tsx`               | 勤怠管理者の勤務実態画面 (CSV の出力を含む)                              |
+| `src/work.ts`                        | 管理先の従業員の勤務実態の取得と、CSV の組み立て                         |
+| `src/managed-user-fields.tsx`        | 管理先・従業員・削除済みを含めるかの入力欄                               |
 | `src/correction-form.tsx`            | 勤怠修正申請と勤怠修正で共通の、修正後の打刻と理由の入力フォーム         |
 | `src/correction-histories.tsx`       | 勤怠記録の修正履歴の一覧                                                 |
 | `src/managed-corrections.ts`         | 管理先の従業員の勤怠修正申請の取得、承認、却下                           |

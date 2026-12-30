@@ -8,10 +8,12 @@ import { EmployeeHome } from './employee-home';
 import { EmployeeShiftChange } from './employee-shift-change';
 import { EmployeeShiftPreferences } from './employee-shift-preferences';
 import { EmployeeShifts } from './employee-shifts';
+import { attendanceOrigin } from './managed-attendance';
 import { ManagerAttendance } from './manager-attendance';
 import { ManagerCorrections } from './manager-corrections';
 import { ManagerPreferences } from './manager-preferences';
 import { ManagerShiftChanges } from './manager-shift-changes';
+import { ManagerWork } from './manager-work';
 import {
   NOTIFICATIONS,
   resolve,
@@ -21,6 +23,7 @@ import {
 import { NotificationList } from './notification-list';
 import { Shell } from './shell';
 import './styles.css';
+import { initialWorkFilter } from './work';
 
 // 認証の方式と、ログインしているユーザーの取得は API の仕様で TBD。
 // 決まるまで、開発サーバーでだけ全画面を開ける仮のユーザーを使う。
@@ -66,11 +69,18 @@ function App() {
   ) {
     setCorrectionNotice(null);
   }
-  // 勤怠修正画面での結果を、移動先の勤怠修正申請画面に表示するため、画面の外で持つ
-  const [managerNotice, setManagerNotice] = useState<string | null>(null);
-  if (managerNotice !== null && screen !== SCREENS['/mgr/corrections']) {
+  // 勤怠修正画面での結果を、移動先の画面に表示するため、画面の外で持つ
+  const [managerNotice, setManagerNotice] = useState<{
+    path: string;
+    message: string;
+  } | null>(null);
+  if (managerNotice && screen !== SCREENS[managerNotice.path]) {
     setManagerNotice(null);
   }
+  // 勤怠修正画面から戻っても同じ条件で表示するため、画面の外で持つ
+  const [workFilter, setWorkFilter] = useState(() =>
+    initialWorkFilter(new Date()),
+  );
 
   useEffect(() => {
     if (hash !== path) window.history.replaceState(null, '', `#${path}`);
@@ -85,6 +95,8 @@ function App() {
     );
   }
   const params = new URLSearchParams(path.split('?')[1]);
+  // 勤怠修正画面では、開いた画面のメニューを選択中にする (ADR-0067)
+  let section = screen.section;
   let content = <p className="card">この画面は未実装です。</p>;
   if (screen === SCREENS['/emp/home']) {
     content = (
@@ -166,23 +178,35 @@ function App() {
       <ManagerCorrections
         key={path}
         userId={currentUser.id}
-        initialNotice={managerNotice}
+        initialNotice={managerNotice?.message ?? null}
         requestId={requestId === null ? null : Number(requestId)}
       />
     );
   } else if (screen === SCREENS['/mgr/attendance']) {
     const targetUserId = params.get('user');
+    const from = attendanceOrigin(params.get('from'));
+    section = SCREENS[`/mgr/${from}`]?.section ?? section;
     content = (
       <ManagerAttendance
         key={path}
         userId={currentUser.id}
         targetUserId={targetUserId === null ? null : Number(targetUserId)}
         date={params.get('date') ?? ''}
+        from={from}
         onComplete={(message) => {
           // 先に移動する。移動の前に渡すと、移動先以外の画面として消される
-          window.location.hash = '/mgr/corrections';
-          setManagerNotice(message);
+          const origin = `/mgr/${from}`;
+          window.location.hash = origin;
+          setManagerNotice({ path: origin, message });
         }}
+      />
+    );
+  } else if (screen === SCREENS['/mgr/work']) {
+    content = (
+      <ManagerWork
+        filter={workFilter}
+        onFilterChange={setWorkFilter}
+        initialNotice={managerNotice?.message ?? null}
       />
     );
   } else if (screen === SCREENS['/mgr/hopes']) {
@@ -205,7 +229,7 @@ function App() {
     );
   }
   return (
-    <Shell user={currentUser} screen={screen}>
+    <Shell user={currentUser} screen={screen} section={section}>
       {content}
     </Shell>
   );

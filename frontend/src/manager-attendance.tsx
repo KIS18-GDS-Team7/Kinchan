@@ -11,8 +11,10 @@ import {
   correctAttendance,
   fetchManagedAttendance,
   targetError,
+  type AttendanceOrigin,
   type ManagedAttendance,
 } from './managed-attendance';
+import { SCREENS } from './navigation';
 import { PunchList } from './punch-list';
 
 const CANCELLED_MESSAGE = '勤怠の修正をキャンセルしました。';
@@ -20,9 +22,11 @@ const CANCELLED_MESSAGE = '勤怠の修正をキャンセルしました。';
 /** 従業員と対象日を指定するフォーム。指定すると、勤怠修正画面に移動する。 */
 function TargetForm({
   users,
+  from,
   onCancel,
 }: {
   users: ManagedUser[];
+  from: AttendanceOrigin;
   onCancel: () => void;
 }) {
   const [today] = useState(() => dateInJapan(new Date()));
@@ -35,7 +39,7 @@ function TargetForm({
     const nextError = targetError(userId, date, users, today);
     setError(nextError);
     if (userId !== null && !nextError) {
-      window.location.hash = attendancePath(userId, date);
+      window.location.hash = attendancePath(userId, date, from);
     }
   }
 
@@ -88,9 +92,12 @@ function TargetForm({
 /** 従業員と対象日を指定するポップアップと、それを開くボタン。 */
 export function TargetPicker({
   users,
+  from,
   onCancel,
 }: {
   users: ManagedUser[];
+  /** このボタンを置く画面。 */
+  from: AttendanceOrigin;
   /** キャンセルの完了を渡す。 */
   onCancel: (message: string) => void;
 }) {
@@ -110,7 +117,7 @@ export function TargetPicker({
       </button>
       {open && (
         <Dialog title="修正する従業員と対象日の指定" onClose={cancel}>
-          <TargetForm users={users} onCancel={cancel} />
+          <TargetForm users={users} from={from} onCancel={cancel} />
         </Dialog>
       )}
     </div>
@@ -118,11 +125,18 @@ export function TargetPicker({
 }
 
 /** 勤怠を修正できないときに表示する。 */
-function Notice({ message }: { message: string }) {
+function Notice({
+  message,
+  from,
+}: {
+  message: string;
+  from: AttendanceOrigin;
+}) {
+  const path = `/mgr/${from}`;
   return (
     <section className="card">
       <p role="status">{message}</p>
-      <a href="#/mgr/corrections">勤怠修正申請</a>
+      <a href={`#${path}`}>{SCREENS[path]?.title}</a>
     </section>
   );
 }
@@ -233,6 +247,7 @@ interface ManagerAttendanceProps {
   targetUserId: number | null;
   /** 対象日。URL で指定されていなければ空。 */
   date: string;
+  from: AttendanceOrigin;
   /** 修正またはキャンセルの完了を渡す。 */
   onComplete: (message: string) => void;
 }
@@ -241,11 +256,13 @@ function TargetAttendance({
   user,
   date,
   isOwn,
+  from,
   onComplete,
 }: {
   user: ManagedUser;
   date: string;
   isOwn: boolean;
+  from: AttendanceOrigin;
   onComplete: (message: string) => void;
 }) {
   const [attendance, setAttendance] =
@@ -262,10 +279,10 @@ function TargetAttendance({
     };
   }, [user.id, date]);
 
-  if (rejected) return <Notice message={rejected} />;
+  if (rejected) return <Notice message={rejected} from={from} />;
   if (!attendance) return <p className="card">読み込み中です。</p>;
   if (attendance.kind === 'failed') {
-    return <Notice message={attendance.message} />;
+    return <Notice message={attendance.message} from={from} />;
   }
   return (
     <AttendanceForm
@@ -284,6 +301,7 @@ export function ManagerAttendance({
   userId,
   targetUserId,
   date,
+  from,
   onComplete,
 }: ManagerAttendanceProps) {
   const [directory, setDirectory] =
@@ -301,7 +319,7 @@ export function ManagerAttendance({
 
   if (!directory) return <p className="card">読み込み中です。</p>;
   if (directory.kind === 'failed') {
-    return <Notice message={directory.message} />;
+    return <Notice message={directory.message} from={from} />;
   }
   const { units, users } = directory.value;
   if (units.length === 0) {
@@ -312,6 +330,7 @@ export function ManagerAttendance({
       <section className="card">
         <TargetForm
           users={users}
+          from={from}
           onCancel={() => onComplete(CANCELLED_MESSAGE)}
         />
       </section>
@@ -319,12 +338,13 @@ export function ManagerAttendance({
   }
   const error = targetError(targetUserId, date, users, dateInJapan(new Date()));
   const user = users.find(({ id }) => id === targetUserId);
-  if (error || !user) return <Notice message={error ?? ''} />;
+  if (error || !user) return <Notice message={error ?? ''} from={from} />;
   return (
     <TargetAttendance
       user={user}
       date={date}
       isOwn={user.id === userId}
+      from={from}
       onComplete={onComplete}
     />
   );

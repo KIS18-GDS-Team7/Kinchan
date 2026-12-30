@@ -218,8 +218,24 @@ button {
   gap: 12px;
   margin-bottom: 12px;
 }
-.day-head h2 {
+.day-head h2,
+.day-head h3 {
   margin: 0;
+}
+.day-head h3 {
+  font-size: 16px;
+}
+.status-chip {
+  padding: 4px 12px;
+  border-radius: 999px;
+  color: var(--teal-900);
+  background: var(--teal-50);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.row-actions-start {
+  justify-content: flex-start;
 }
 .history-list > li {
   display: block;

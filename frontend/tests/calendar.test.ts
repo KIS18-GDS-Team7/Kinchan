@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addDays,
   dateInJapan,
   datesInPeriod,
   formatDateTime,
@@ -106,5 +107,12 @@ describe('isValidDate', () => {
     ['', false],
   ])('「%s」は %s', (value, expected) => {
     expect(isValidDate(value)).toBe(expected);
+  });
+});
+
+describe('addDays', () => {
+  it('月や年をまたいで日数を足す', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2028-03-01', -1)).toBe('2028-02-29');
   });
 });

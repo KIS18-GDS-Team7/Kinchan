@@ -66,6 +66,13 @@ export function datesInPeriod(period: Period): string[] {
   return dates;
 }
 
+/** 日付に日数を足す。負の日数なら前の日付を返す。 */
+export function addDays(date: string, days: number): string {
+  const result = parseDate(date);
+  result.setUTCDate(result.getUTCDate() + days);
+  return formatDate(result);
+}
+
 /** 日曜始まりの月のカレンダーを返す。前後の月にあたるマスは null。 */
 export function monthGrid(
   period: Period,

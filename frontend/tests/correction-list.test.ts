@@ -2,12 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   fetchRequestDetail,
   fetchRequests,
-  filterError,
   withdrawRequest,
-  type RequestFilter,
 } from '../src/correction-list';
-
-const NO_FILTER: RequestFilter = { from: '', to: '', status: '' };
+import { filterError, NO_FILTER } from '../src/request-filter';
 
 afterEach(() => {
   vi.unstubAllGlobals();

@@ -14,7 +14,9 @@ import {
   type ManagedDirectory,
 } from './managed';
 import { ManagedShiftDialog } from './managed-shift-dialog';
+import { PeriodRegistrationDialog } from './period-registration';
 import { PeriodSelect } from './period-select';
+import { PublishDialog } from './publish-dialog';
 import { formatShiftTime } from './punch';
 import {
   buildRoster,
@@ -25,6 +27,7 @@ import {
   type RosterRow,
 } from './roster';
 import { ShiftFormDialog } from './shift-form';
+import { draftShifts, NO_DRAFT_MESSAGE } from './shift-periods';
 import { targetPeriod } from './shifts';
 
 const MODES = [
@@ -194,7 +197,9 @@ function ShiftList({ rows, period, nameOf, onSelect }: ShiftViewProps) {
 /** 開いているダイアログ。 */
 type Opened =
   | { kind: 'detail'; shiftId: number }
-  | { kind: 'form'; before: Shift | null; workDate: string };
+  | { kind: 'form'; before: Shift | null; workDate: string }
+  | { kind: 'publish'; target: ShiftPreferencePeriod; drafts: Shift[] }
+  | { kind: 'period' };
 
 /** 選んだ対象期間のシフト。対象期間ごとに描画し直す。 */
 function PeriodShifts({
@@ -202,12 +207,14 @@ function PeriodShifts({
   directory,
   version,
   onOpen,
+  onNotice,
 }: {
   target: ShiftPreferencePeriod;
   directory: ManagedDirectory;
   /** シフトを保存するたびに変わる値。変わると取得し直す。 */
   version: number;
   onOpen: (opened: Opened) => void;
+  onNotice: (message: string) => void;
 }) {
   const unitId = target.organization_unit.id;
   const period = targetPeriod(target);
@@ -235,8 +242,18 @@ function PeriodShifts({
     nameOf: ({ user }) => managedUserName(user, directory.users),
     onSelect: ({ id }) => onOpen({ kind: 'detail', shiftId: id }),
   };
+  const publish = () => {
+    const drafts = draftShifts(result.value);
+    if (drafts.length === 0) onNotice(NO_DRAFT_MESSAGE);
+    else onOpen({ kind: 'publish', target, drafts });
+  };
   return (
     <section className="card shifts-card">
+      <div className="roster-publish">
+        <button type="button" className="btn" onClick={publish}>
+          下書きを公開する
+        </button>
+      </div>
       <div className="mode-switch" role="group" aria-label="シフトの表示形式">
         {MODES.map(([value, label]) => (
           <button
@@ -286,6 +303,8 @@ function ShiftScreen({ directory }: { directory: ManagedDirectory }) {
     result: LoadResult<ShiftPreferencePeriod[]>;
   } | null>(null);
   const [periodId, setPeriodId] = useState<number | null>(null);
+  // 登録した対象期間は、一覧を取得し直すまで無いので、開始日で探して選ぶ
+  const [registeredFrom, setRegisteredFrom] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [opened, setOpened] = useState<Opened | null>(null);
@@ -306,7 +325,9 @@ function ShiftScreen({ directory }: { directory: ManagedDirectory }) {
   const result = loaded && loaded.unitId === unitId ? loaded.result : null;
   const periods = result?.kind === 'loaded' ? result.value : [];
   const target =
-    periods.find(({ id }) => id === periodId) ?? initialPeriod(periods, today);
+    periods.find(({ id }) => id === periodId) ??
+    periods.find((period) => period.target_start_date === registeredFrom) ??
+    initialPeriod(periods, today);
   const open = (next: Opened) => {
     setNotice(null);
     setOpened(next);
@@ -328,6 +349,7 @@ function ShiftScreen({ directory }: { directory: ManagedDirectory }) {
             onChange={(event) => {
               setUnitId(Number(event.target.value));
               setPeriodId(null);
+              setRegisteredFrom(null);
               setNotice(null);
             }}
           >
@@ -361,6 +383,13 @@ function ShiftScreen({ directory }: { directory: ManagedDirectory }) {
             シフトを登録する
           </button>
         )}
+        <button
+          type="button"
+          className="btn"
+          onClick={() => open({ kind: 'period' })}
+        >
+          対象期間・受付期間を登録する
+        </button>
       </div>
       {!result && <p className="card">読み込み中です。</p>}
       {result?.kind === 'failed' && <p className="card">{result.message}</p>}
@@ -374,6 +403,7 @@ function ShiftScreen({ directory }: { directory: ManagedDirectory }) {
           directory={directory}
           version={version}
           onOpen={open}
+          onNotice={setNotice}
         />
       )}
       {opened?.kind === 'detail' && (
@@ -385,6 +415,29 @@ function ShiftScreen({ directory }: { directory: ManagedDirectory }) {
             setOpened({ kind: 'form', before, workDate: before.work_date })
           }
           onFinish={finish}
+        />
+      )}
+      {opened?.kind === 'publish' && (
+        <PublishDialog
+          periodId={opened.target.id}
+          period={targetPeriod(opened.target)}
+          unitName={unit.name}
+          drafts={opened.drafts}
+          onFinish={finish}
+        />
+      )}
+      {opened?.kind === 'period' && (
+        <PeriodRegistrationDialog
+          units={units}
+          initialUnitId={unit.id}
+          onFinish={(message, registered) => {
+            if (registered) {
+              setUnitId(registered.unitId);
+              setPeriodId(null);
+              setRegisteredFrom(registered.from);
+            }
+            finish(message);
+          }}
         />
       )}
       {opened?.kind === 'form' && (
@@ -413,7 +466,7 @@ function ShiftScreen({ directory }: { directory: ManagedDirectory }) {
   );
 }
 
-/** 勤怠管理者のシフト管理画面 (UC-201・UC-202・UC-203)。 */
+/** 勤怠管理者のシフト管理画面 (UC-201・UC-202・UC-203・UC-215・UC-216)。 */
 export function ManagerShifts() {
   const [directory, setDirectory] =
     useState<LoadResult<ManagedDirectory> | null>(null);

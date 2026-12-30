@@ -13,6 +13,7 @@ import { ManagerAttendance } from './manager-attendance';
 import { ManagerCorrections } from './manager-corrections';
 import { ManagerPreferences } from './manager-preferences';
 import { ManagerShiftChanges } from './manager-shift-changes';
+import { ManagerShifts } from './manager-shifts';
 import { ManagerWork } from './manager-work';
 import {
   NOTIFICATIONS,
@@ -201,6 +202,8 @@ function App() {
         }}
       />
     );
+  } else if (screen === SCREENS['/mgr/shifts']) {
+    content = <ManagerShifts />;
   } else if (screen === SCREENS['/mgr/work']) {
     content = (
       <ManagerWork

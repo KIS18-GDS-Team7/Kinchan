@@ -32,6 +32,7 @@
 - 用語集 (`docs/requirements/requirements.md` の 4 章) で定義されていない語を新たに持ち込まない。未定義なら TBD と書く。根拠は `docs/ADR/0003-avoid-ambiguous-terms.md`。
 - 要件定義書はシステムで何ができるか (UC、FR) と用語の定義を扱う。画面の構成やボタン配置は画面設計で扱う。
 - 設計判断をしたら ADR を追加する。
+- ADR のステータスは最初から「決定」と書き、「提案」は使わない。既存の ADR は、ステータスの行を含めて原則として書き換えず、置き換えは新しい ADR の決定に、どの ADR のどの部分かを書く。根拠は `docs/ADR/0050-adr-status-and-existing-adrs.md`。
 
 ## 自動化
 
